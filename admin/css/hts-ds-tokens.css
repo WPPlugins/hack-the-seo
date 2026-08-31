@@ -1,0 +1,1051 @@
+/* ═══════════════════════════════════════════════════════════════
+   HTS DESIGN SYSTEM — TOKENS CSS (v5.7)
+   Source of truth: hts-design-system-storybook-v5__7_.jsx
+   Light mode default. Dark mode via [data-hts-theme="dark"]
+   ═══════════════════════════════════════════════════════════════ */
+
+:root,
+[data-hts-theme="light"] {
+  /* ── Surfaces ── */
+  --hts-bg:          #FFFFFF;
+  --hts-surface:     #F9FAFB;
+  --hts-elevated:    #FBFBFD;
+
+  /* ── Typography ── */
+  --hts-text:        #111827;
+  --hts-text-2:      #6B7280;
+  --hts-text-3:      #9CA3AF;
+  --hts-faint:       #D2D2D7;
+
+  /* ── Borders ── */
+  --hts-border:      #E5E7EB;
+  --hts-border-sub:  #F3F4F6;
+
+  /* ── Semantic backgrounds ── */
+  --hts-accent-bg:   #EBF3FF;
+  --hts-success-bg:  #D5FFE8;
+  --hts-caution-bg:  #FFF4CC;
+  --hts-danger-bg:   #FFE0E6;
+  --hts-info-bg:     #DBEFFB;
+  --hts-geo-soft:    #F5F3FF;
+  --hts-geo-border:  #E8E4FF;
+  --hts-geo-text:    #4F46E5;
+
+  /* ── Grays ── */
+  --hts-gray-50:     #F8FAFC;
+  --hts-gray-100:    #F1F5F9;
+  --hts-gray-200:    #E2E8F0;
+  --hts-gray-400:    #94A3B8;
+  --hts-gray-600:    #475569;
+  --hts-gray-800:    #1E293B;
+
+  /* ── Shadows ── */
+  --hts-shadow:      0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --hts-shadow-md:   0 4px 6px -1px rgba(0,0,0,.07), 0 2px 4px -2px rgba(0,0,0,.05);
+  --hts-shadow-lg:   0 10px 15px -3px rgba(0,0,0,.08), 0 4px 6px -4px rgba(0,0,0,.04);
+
+  /* ── Pill / ModeSwitcher ── */
+  --hts-pill-bg:     #fff;
+  --hts-pill-shadow:  0 1px 3px rgba(0,0,0,.08), 0 1px 1px rgba(0,0,0,.06), 0 0 0 .5px rgba(0,0,0,.04);
+  --hts-pill-track:  rgba(120,120,128,.08);
+}
+
+/* ── Dark mode ── */
+[data-hts-theme="dark"] {
+  --hts-bg:          #141417;
+  --hts-surface:     #1C1C20;
+  --hts-elevated:    #222228;
+
+  --hts-text:        #F0F0F5;
+  --hts-text-2:      #9CA3AF;
+  --hts-text-3:      #6B7280;
+  --hts-faint:       #3A3A42;
+
+  --hts-border:      #2D2D35;
+  --hts-border-sub:  #222228;
+
+  --hts-accent-bg:   rgba(45,127,249,.12);
+  --hts-success-bg:  rgba(0,210,106,.1);
+  --hts-caution-bg:  rgba(255,149,0,.1);
+  --hts-danger-bg:   rgba(255,77,106,.1);
+  --hts-info-bg:     rgba(0,194,255,.1);
+
+  /* En thème sombre les encres redeviennent les couleurs vives : sur un fond
+     foncé, ce sont elles qui sont lisibles, et les versions assombries du thème
+     clair y disparaîtraient. */
+  --hts-success-ink: #00D26A;
+  --hts-caution-ink: #FF9500;
+  --hts-danger-ink:  #FF4D6A;
+  --hts-info-ink:    #00C2FF;
+  --hts-geo-soft:    rgba(99,102,241,.08);
+  --hts-geo-border:  rgba(99,102,241,.2);
+  --hts-geo-text:    #A5B4FC;
+
+  --hts-gray-50:     #18181C;
+  --hts-gray-100:    #1E1E24;
+  --hts-gray-200:    #2A2A32;
+  --hts-gray-400:    #6B7280;
+  --hts-gray-600:    #9CA3AF;
+  --hts-gray-800:    #E2E8F0;
+
+  --hts-shadow:      0 1px 3px rgba(0,0,0,.3), 0 1px 2px rgba(0,0,0,.2);
+  --hts-shadow-md:   0 4px 6px -1px rgba(0,0,0,.35), 0 2px 4px -2px rgba(0,0,0,.25);
+  --hts-shadow-lg:   0 10px 15px -3px rgba(0,0,0,.4), 0 4px 6px -4px rgba(0,0,0,.3);
+
+  --hts-pill-bg:     rgba(255,255,255,.12);
+  --hts-pill-shadow: 0 1px 3px rgba(0,0,0,.2), 0 1px 1px rgba(0,0,0,.15), 0 0 0 .5px rgba(255,255,255,.06);
+  --hts-pill-track:  rgba(255,255,255,.06);
+}
+
+/* ── Shared / theme-agnostic ── */
+:root {
+  /* Status colors (fluorescent 2026 — same in light/dark) */
+  --hts-accent:      #2D7FF9;
+  --hts-accent-2:    #1B6EF3;
+  --hts-success:     #00D26A;
+  --hts-caution:     #FF9500;
+  /* Warning (orange) — porté à l'identique du payant (health « À régler »).
+     Valeur et bg alignés sur le fallback utilisé côté payant. */
+  --hts-warning:     #fb923c;
+  --hts-warning-bg:  rgba(251,146,60,.12);
+  --hts-danger:      #FF4D6A;
+  --hts-info:        #00C2FF;
+  --hts-geo:         #6366F1;
+
+  /* Encres de statut — versions LISIBLES des couleurs ci-dessus.
+     Les couleurs fluo servent aux pastilles, aux jauges et aux aplats : ce sont
+     des objets graphiques. Employées comme TEXTE elles échouent toutes au seuil
+     AA de 4.5:1 sur blanc (success 2.01:1, caution 2.20:1, danger 3.22:1,
+     info 2.07:1) — c'est ce qui rendait les encadrés d'alerte illisibles.
+     Ces encres sont les mêmes teintes, assombries jusqu'à passer le seuil sur
+     blanc ET sur le fond teinté correspondant.
+       success 4.41:1 blanc / 4.05:1 sur -bg
+       caution 5.02:1 / 4.56:1   danger 5.72:1 / 4.65:1   info 5.93:1 / 5.02:1 */
+  --hts-success-ink: #0F8A4C;
+  --hts-caution-ink: #B45309;
+  --hts-danger-ink:  #C2264A;
+  --hts-info-ink:    #0369A1;
+
+  /* Typography */
+  --hts-font:        -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --hts-mono:        'SF Mono', ui-monospace, 'Cascadia Code', monospace;
+
+  /* Spacing */
+  --hts-sp-1: 4px;
+  --hts-sp-2: 8px;
+  --hts-sp-3: 12px;
+  --hts-sp-4: 16px;
+  --hts-sp-5: 20px;
+  --hts-sp-6: 24px;
+  --hts-sp-8: 32px;
+
+  /* Radius */
+  --hts-radius:      12px;
+  --hts-radius-sm:   8px;
+  --hts-radius-xs:   6px;
+  --hts-radius-lg:   16px;
+  --hts-radius-xl:   22px;
+  --hts-radius-hero: 28px;
+  --hts-radius-pill: 20px;
+
+  /* Animation — Easing */
+  --hts-ease-out:     cubic-bezier(.16,1,.3,1);
+  --hts-ease-in-out:  cubic-bezier(.4,.14,.3,1);
+  --hts-ease-spring:  cubic-bezier(.34,1.56,.64,1);
+  --hts-ease-snap:    cubic-bezier(.2,.7,.4,1);
+
+  /* Animation — Duration */
+  --hts-dur-fast:    120ms;
+  --hts-dur-normal:  200ms;
+  --hts-dur-medium:  300ms;
+  --hts-dur-slow:    450ms;
+
+  /* Breakpoints (for reference in @media) */
+  /* --hts-bp-mobile: 640px; --hts-bp-tablet: 1024px; --hts-bp-desktop: 1280px; */
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HERO (dark gradient — used on most pages)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-hero {
+  background: linear-gradient(135deg, #1D1D1F 0%, #2D2D30 60%, #1D1D1F 100%);
+  border-radius: var(--hts-radius-hero);
+  padding: 32px 36px;
+  margin-bottom: var(--hts-sp-6);
+}
+.hts-hero__title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #fff;
+  margin: 0;
+  letter-spacing: -.03em;
+}
+.hts-hero__sub {
+  font-size: 14px;
+  color: rgba(255,255,255,.5);
+  margin: 6px 0 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CARD
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-card {
+  background: var(--hts-bg);
+  border-radius: var(--hts-radius-lg);
+  border: 1px solid var(--hts-border);
+  box-shadow: var(--hts-shadow);
+}
+.hts-ds-card--flush { padding: 0; }
+.hts-ds-card__header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--hts-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.hts-ds-card__body { padding: 24px; }
+.hts-ds-card__title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--hts-text);
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.3;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BADGE (outline only — never filled, never border-left)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: var(--hts-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  background: transparent;
+  border: 1.5px solid var(--hts-text-3);
+  color: var(--hts-text-3);
+}
+.hts-ds-badge--success { border-color: var(--hts-success); color: var(--hts-success); }
+.hts-ds-badge--caution { border-color: var(--hts-caution); color: var(--hts-caution); }
+.hts-ds-badge--danger  { border-color: var(--hts-danger);  color: var(--hts-danger);  }
+.hts-ds-badge--accent  { border-color: var(--hts-accent);  color: var(--hts-accent);  }
+.hts-ds-badge--info    { border-color: var(--hts-info);    color: var(--hts-info);    }
+.hts-ds-badge--geo     { border-color: var(--hts-geo);     color: var(--hts-geo);     }
+
+/* Dot inside badge */
+.hts-ds-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BUTTON
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--hts-radius-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: var(--hts-font);
+  cursor: pointer;
+  border: 1px solid var(--hts-border);
+  background: var(--hts-bg);
+  color: var(--hts-text-2);
+  transition: all var(--hts-dur-fast) var(--hts-ease-out);
+}
+.hts-ds-btn:hover { border-color: var(--hts-text-3); }
+.hts-ds-btn--sm  { padding: 5px 12px; font-size: 11px; }
+.hts-ds-btn--lg  { padding: 10px 20px; font-size: 14px; }
+/* Variants */
+.hts-ds-btn--primary { background: var(--hts-accent); color: #fff; border: none; }
+.hts-ds-btn--geo     { background: var(--hts-geo);    color: #fff; border: none; }
+.hts-ds-btn--success { background: var(--hts-success); color: #fff; border: none; }
+.hts-ds-btn--danger  { background: var(--hts-danger);  color: #fff; border: none; }
+.hts-ds-btn--dark    { background: var(--hts-text);    color: #fff; border: none; }
+.hts-ds-btn--ghost   { background: transparent; color: var(--hts-accent); border: none; }
+.hts-ds-btn--outline { background: transparent; color: var(--hts-text-2); border: 1px solid var(--hts-border); }
+
+/* ═══════════════════════════════════════════════════════════════
+   TOGGLE SWITCH (Apple-style)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--hts-gray-200);
+  cursor: pointer;
+  transition: background var(--hts-dur-normal) var(--hts-ease-in-out);
+  flex-shrink: 0;
+}
+.hts-ds-toggle--on { background: var(--hts-success); }
+.hts-ds-toggle__knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.15);
+  transition: transform var(--hts-dur-normal) var(--hts-ease-spring);
+}
+.hts-ds-toggle--on .hts-ds-toggle__knob { transform: translateX(18px); }
+
+/* iOS toggle bâti sur un vrai checkbox (label > input + .sl).
+   Porté à l'identique du payant (une seule fois) : géométrie 40x22,
+   knob 18px, vert quand coché. Utilisé par l'écran Santé. */
+.hts-onb-toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; display: inline-block; }
+.hts-onb-toggle input { opacity: 0; width: 0; height: 0; position: absolute; pointer-events: none; }
+.hts-onb-toggle .sl { position: absolute; inset: 0; background: var(--hts-gray-200); border-radius: 11px; cursor: pointer; transition: background var(--hts-dur-normal) var(--hts-ease-in-out); }
+.hts-onb-toggle .sl::after { content: ''; position: absolute; width: 18px; height: 18px; background: #fff; border-radius: 50%; top: 2px; left: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.15); transition: transform var(--hts-dur-normal) var(--hts-ease-spring); }
+.hts-onb-toggle input:checked + .sl { background: var(--hts-success); }
+.hts-onb-toggle input:checked + .sl::after { transform: translateX(18px); }
+
+/* ═══════════════════════════════════════════════════════════════
+   STATUS DOT
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.hts-ds-dot--ok   { background: var(--hts-success); }
+.hts-ds-dot--warn { background: var(--hts-caution); }
+.hts-ds-dot--fail { background: var(--hts-danger);  }
+
+/* ═══════════════════════════════════════════════════════════════
+   PROGRESS BAR
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-progress {
+  height: 4px;
+  background: var(--hts-border-sub);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.hts-ds-progress__bar {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--hts-accent);
+  transition: width var(--hts-dur-slow) var(--hts-ease-out);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MODE SWITCHER (pill segmented control)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--hts-pill-track);
+  border-radius: 10px;
+}
+.hts-ds-tabs__item {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: rgba(60,60,67,.45);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--hts-font);
+  cursor: pointer;
+  transition: all var(--hts-dur-fast) var(--hts-ease-out);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.hts-ds-tabs__item--active {
+  background: var(--hts-pill-bg);
+  box-shadow: var(--hts-pill-shadow);
+  color: var(--hts-text);
+  font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INPUT / SELECT
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-input {
+  padding: 7px 12px;
+  border-radius: var(--hts-radius-sm);
+  border: 1px solid var(--hts-border);
+  font-size: 13px;
+  font-family: var(--hts-font);
+  color: var(--hts-text);
+  background: var(--hts-bg);
+  outline: none;
+  transition: border-color var(--hts-dur-fast) var(--hts-ease-out);
+}
+.hts-ds-input:focus { border-color: var(--hts-accent); }
+.hts-ds-input--sm { padding: 5px 10px; font-size: 12px; }
+.hts-ds-input--mono { font-family: var(--hts-mono); }
+
+.hts-ds-select {
+  padding: 6px 12px;
+  border-radius: var(--hts-radius-sm);
+  border: 1px solid var(--hts-border);
+  font-size: 12px;
+  font-family: var(--hts-font);
+  color: var(--hts-text);
+  background: var(--hts-bg);
+  cursor: pointer;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ROW (setting row — label left, control right)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--hts-border-sub);
+  gap: 16px;
+}
+.hts-ds-row:last-child,
+.hts-ds-row--last { border-bottom: none; }
+.hts-ds-row__left { flex: 1; }
+.hts-ds-row__label { font-size: 14px; font-weight: 500; color: var(--hts-text); }
+.hts-ds-row__desc  { font-size: 12px; color: var(--hts-text-3); margin-top: 2px; line-height: 1.4; }
+.hts-ds-row__right { flex-shrink: 0; display: flex; align-items: center; gap: 8px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SECTION TITLE
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-section-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--hts-text);
+  margin-bottom: 4px;
+}
+.hts-ds-section-desc {
+  font-size: 12px;
+  color: var(--hts-text-3);
+  line-height: 1.4;
+  margin-bottom: 20px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INFO BOX
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-info {
+  padding: 12px 16px;
+  border-radius: var(--hts-radius-sm);
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--hts-accent-bg);
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+}
+.hts-ds-info--geo {
+  background: var(--hts-geo-soft);
+  border-color: #c4b5fd;
+  color: #4338ca;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CHECKBOX (DS style)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-checkbox {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid var(--hts-faint);
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all var(--hts-dur-fast) var(--hts-ease-spring);
+}
+.hts-ds-checkbox--on {
+  border-color: var(--hts-success);
+  background: var(--hts-success);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EMPTY STATE
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-empty {
+  text-align: center;
+  padding: 48px 20px;
+}
+.hts-ds-empty__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--hts-text-2);
+  margin-bottom: 4px;
+}
+.hts-ds-empty__desc {
+  font-size: 13px;
+  color: var(--hts-text-3);
+  margin-bottom: 16px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TABLE (minimal)
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hts-ds-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--hts-text-2);
+  border-bottom: 2px solid var(--hts-border);
+  background: var(--hts-surface);
+}
+.hts-ds-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--hts-border-sub);
+  color: var(--hts-text);
+}
+.hts-ds-table tr:last-child td { border-bottom: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   UTILITY
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-mono { font-family: var(--hts-mono); }
+.hts-ds-code {
+  font-family: var(--hts-mono);
+  font-size: 11px;
+  color: var(--hts-text-3);
+  background: var(--hts-border-sub);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.hts-ds-flex { display: flex; align-items: center; }
+.hts-ds-gap-2 { gap: 8px; }
+.hts-ds-gap-3 { gap: 12px; }
+.hts-ds-gap-4 { gap: 16px; }
+.hts-ds-mt-4 { margin-top: 16px; }
+.hts-ds-mt-6 { margin-top: 24px; }
+.hts-ds-mb-4 { margin-bottom: 16px; }
+.hts-ds-mb-6 { margin-bottom: 24px; }
+.hts-ds-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hts-ds-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.hts-ds-text-center { text-align: center; }
+.hts-ds-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ═══════════════════════════════════════════════════════════════
+   ANIMATIONS (keyframes for toggle, spinner, pulse)
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes htsSpin {
+  to { transform: rotate(360deg); }
+}
+@keyframes htsPulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: .5; }
+}
+@keyframes htsWave {
+  0%, 100% { transform: scaleY(.6); }
+  50%      { transform: scaleY(1); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE WRAPPER
+   ═══════════════════════════════════════════════════════════════ */
+.hts-ds-page {
+  max-width: 800px;
+  margin: 0 auto;
+  font-family: var(--hts-font);
+  color: var(--hts-text);
+  padding: 24px 24px 64px;
+}
+.hts-ds-page--wide { max-width: 1100px; }
+
+/* System info footer */
+.hts-ds-footer {
+  text-align: center;
+  padding: 24px 16px 0;
+  color: var(--hts-text-3);
+  font-size: 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   COUCHE D'INTERACTION (survol / actif / focus / desactive)
+   ───────────────────────────────────────────────────────────────
+   AJOUT PUR : aucune regle ci-dessus n'est modifiee, aucune classe
+   n'est renommee ni supprimee. Tout ce qui suit ne fait que S'AJOUTER.
+
+   Deux problemes traites ici.
+
+   1. wp-admin repeint le texte de nos boutons-liens.
+      wp-admin/css/common.css declare `a:hover, a:active { color:#135e96 }`
+      et `a:focus { color:#043959; border-radius:2px; box-shadow:… }`.
+      Specificite (0,1,1). Nos variantes pleines pesent (0,1,0)
+      (`.hts-ds-btn--primary`) : elles PERDENT. Resultat mesure sur
+      `<a class="hts-ds-btn hts-ds-btn--primary">` : au survol le texte
+      passe de #fff a #135e96 sur fond #2D7FF9, soit un contraste de
+      1.80:1 — le « texte de la meme couleur que le fond ». Au focus, le
+      bouton perd aussi ses coins arrondis (border-radius force a 2px).
+      Correction : on requalifie avec `a.hts-ds-btn…`, specificite (0,2,1),
+      qui bat (0,1,1) de facon deterministe. Aucun !important.
+
+   2. Le seul survol existant etait `.hts-ds-btn:hover{border-color}`,
+      sans effet sur les variantes pleines (elles declarent border:none).
+      On ajoute un voile d'assombrissement pose en `background-image`,
+      qui n'ecrase jamais le `background-color` de la variante : une
+      seule regle couvre donc toutes les variantes, presentes et futures.
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Tokens derives (aucune palette parallele : uniquement des voiles
+      neutres et des renvois vers les tokens de statut existants) ── */
+:root,
+[data-hts-theme="light"] {
+  /* Valeurs choisies au contraste, pas a l'oeil : -18 % amene le survol de
+     --primary a 5.34:1 et celui de --danger a 4.61:1 (mesures navigateur),
+     donc au-dessus du 4.5:1 exige pour du texte. -14 % laissait --danger a
+     4.25:1, sous le seuil. */
+  --hts-shade:        rgba(0,0,0,.18);      /* voile d'assombrissement — variantes pleines */
+  --hts-shade-strong: rgba(0,0,0,.28);      /* idem, etat :active */
+  --hts-wash:         rgba(17,24,39,.06);   /* fond leger — variantes fantome / contour */
+  --hts-wash-strong:  rgba(17,24,39,.10);   /* idem, etat :active */
+  --hts-focus:        var(--hts-accent);    /* couleur de l'anneau de focus */
+  --hts-on-fill:      #fff;                 /* texte sur variante pleine coloree */
+  --hts-on-dark-fill: #fff;                 /* texte sur variante --dark */
+  --hts-link:         var(--hts-accent-2);  /* lien texte : 4.59:1 sur fond blanc */
+}
+[data-hts-theme="dark"] {
+  --hts-shade:        rgba(0,0,0,.24);
+  --hts-shade-strong: rgba(0,0,0,.36);
+  --hts-wash:         rgba(255,255,255,.07);
+  --hts-wash-strong:  rgba(255,255,255,.12);
+  --hts-on-dark-fill: var(--hts-bg);        /* --dark a un fond CLAIR en theme sombre */
+  --hts-link:         var(--hts-accent);    /* 4.83:1 sur fond #141417 */
+}
+
+/* ───────────────────────────────────────────────
+   BOUTON — 1. neutraliser le repeint de wp-admin
+   `a.hts-ds-btn:hover` = (0,2,1) > `a:hover` = (0,1,1)
+   ─────────────────────────────────────────────── */
+a.hts-ds-btn {
+  color: var(--hts-text-2);
+  text-decoration: none;
+  border-radius: var(--hts-radius-sm);
+}
+/* Au survol le libelle se FONCE (4.28:1 mesure si on le laissait tel quel sur
+   le fond legerement teinte ; var(--hts-gray-600) remonte a 6.71:1). */
+a.hts-ds-btn:hover,
+a.hts-ds-btn:focus,
+a.hts-ds-btn:active {
+  color: var(--hts-gray-600);
+  text-decoration: none;
+  border-radius: var(--hts-radius-sm);
+}
+/* Meme specificite que la regle ci-dessus : l'ordre source tranche,
+   la variante gagne. */
+a.hts-ds-btn--primary,
+a.hts-ds-btn--primary:hover,
+a.hts-ds-btn--primary:focus,
+a.hts-ds-btn--primary:active,
+a.hts-ds-btn--geo,
+a.hts-ds-btn--geo:hover,
+a.hts-ds-btn--geo:focus,
+a.hts-ds-btn--geo:active,
+a.hts-ds-btn--success,
+a.hts-ds-btn--success:hover,
+a.hts-ds-btn--success:focus,
+a.hts-ds-btn--success:active,
+a.hts-ds-btn--danger,
+a.hts-ds-btn--danger:hover,
+a.hts-ds-btn--danger:focus,
+a.hts-ds-btn--danger:active { color: var(--hts-on-fill); }
+
+a.hts-ds-btn--dark,
+a.hts-ds-btn--dark:hover,
+a.hts-ds-btn--dark:focus,
+a.hts-ds-btn--dark:active { color: var(--hts-on-dark-fill); }
+
+a.hts-ds-btn--ghost,
+a.hts-ds-btn--ghost:hover,
+a.hts-ds-btn--ghost:focus,
+a.hts-ds-btn--ghost:active { color: var(--hts-accent); }
+
+/* En theme sombre la variante --dark a un fond CLAIR (var(--hts-text)
+   vaut #F0F0F5) : garder color:#fff donnerait 1.06:1, invisible.
+   Regle additive, meme specificite que l'originale, posee apres. */
+.hts-ds-btn--dark { color: var(--hts-on-dark-fill); }
+
+/* ───────────────────────────────────────────────
+   BOUTON — 2. etat de survol reel pour CHAQUE variante
+   ─────────────────────────────────────────────── */
+/* Fantomes, contour et defaut : fond leger + libelle plus fonce.
+   `background-image` n'ecrase jamais `background-color`. */
+.hts-ds-btn:hover,
+.hts-ds-btn:active {
+  background-image: linear-gradient(var(--hts-wash), var(--hts-wash));
+  color: var(--hts-gray-600);
+}
+/* Variantes pleines : assombrissement mesure (-18 %) du fond existant,
+   couleur de texte reaffirmee. Meme specificite que la regle ci-dessus,
+   posee apres : l'ordre source tranche. */
+.hts-ds-btn--primary:hover,
+.hts-ds-btn--primary:active,
+.hts-ds-btn--geo:hover,
+.hts-ds-btn--geo:active,
+.hts-ds-btn--success:hover,
+.hts-ds-btn--success:active,
+.hts-ds-btn--danger:hover,
+.hts-ds-btn--danger:active {
+  background-image: linear-gradient(var(--hts-shade), var(--hts-shade));
+  color: var(--hts-on-fill);
+}
+.hts-ds-btn--dark:hover,
+.hts-ds-btn--dark:active {
+  background-image: linear-gradient(var(--hts-shade), var(--hts-shade));
+  color: var(--hts-on-dark-fill);
+}
+/* Fantome : le libelle garde sa couleur d'accent, seul le fond apparait. */
+.hts-ds-btn--ghost:hover,
+.hts-ds-btn--ghost:active { color: var(--hts-accent); }
+
+/* ───────────────────────────────────────────────
+   BOUTON — 3. :active (enfoncement discret)
+   ─────────────────────────────────────────────── */
+.hts-ds-btn:active {
+  background-image: linear-gradient(var(--hts-wash-strong), var(--hts-wash-strong));
+  transform: translateY(1px);
+}
+.hts-ds-btn--primary:active,
+.hts-ds-btn--geo:active,
+.hts-ds-btn--success:active,
+.hts-ds-btn--danger:active,
+.hts-ds-btn--dark:active {
+  background-image: linear-gradient(var(--hts-shade-strong), var(--hts-shade-strong));
+}
+
+/* ───────────────────────────────────────────────
+   BOUTON — 4. :focus-visible (clavier uniquement)
+   L'anneau est double : 2px de la couleur du fond de page (separateur)
+   puis 2px d'accent. Il reste donc visible quelle que soit la variante,
+   y compris sur un bouton deja bleu. `outline: transparent` est le
+   repli du mode contraste eleve de Windows (meme technique que WP core).
+   ─────────────────────────────────────────────── */
+.hts-ds-btn:focus-visible,
+a.hts-ds-btn:focus-visible,
+.hts-ds-focusable:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+}
+/* Pas d'anneau au clic souris — et on retire celui que wp-admin pose
+   sur `a:focus`. (0,3,1) bat (0,1,1). */
+.hts-ds-btn:focus:not(:focus-visible),
+a.hts-ds-btn:focus:not(:focus-visible),
+a.hts-ds-tabs__item:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+/* ───────────────────────────────────────────────
+   BOUTON — 5. desactive
+   Aucun `pointer-events:none` : ce serait un changement de
+   comportement, pas de design.
+   ─────────────────────────────────────────────── */
+.hts-ds-btn[disabled],
+.hts-ds-btn[aria-disabled="true"],
+.hts-ds-btn.hts-is-disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.hts-ds-btn[disabled]:hover,
+.hts-ds-btn[disabled]:active,
+.hts-ds-btn[aria-disabled="true"]:hover,
+.hts-ds-btn[aria-disabled="true"]:active,
+.hts-ds-btn.hts-is-disabled:hover,
+.hts-ds-btn.hts-is-disabled:active {
+  background-image: none;
+  border-color: var(--hts-border);
+  transform: none;
+}
+
+/* ───────────────────────────────────────────────
+   LIEN TEXTE
+   ─────────────────────────────────────────────── */
+.hts-ds-link,
+a.hts-ds-link {
+  color: var(--hts-link);
+  text-decoration: none;
+  text-underline-offset: 2px;
+  transition: color var(--hts-dur-fast) var(--hts-ease-out);
+}
+a.hts-ds-link:hover,
+a.hts-ds-link:focus,
+a.hts-ds-link:active {
+  color: var(--hts-link);
+  text-decoration: underline;
+}
+a.hts-ds-link:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+  border-radius: var(--hts-radius-xs);
+}
+a.hts-ds-link:focus:not(:focus-visible) { box-shadow: none; }
+
+/* ───────────────────────────────────────────────
+   CARTE CLIQUABLE (opt-in : .hts-ds-card--interactive)
+   ─────────────────────────────────────────────── */
+.hts-ds-card--interactive {
+  cursor: pointer;
+  transition: border-color var(--hts-dur-fast) var(--hts-ease-out),
+              box-shadow   var(--hts-dur-fast) var(--hts-ease-out),
+              background-color var(--hts-dur-fast) var(--hts-ease-out);
+}
+.hts-ds-card--interactive:hover {
+  border-color: var(--hts-text-2);   /* 4.83:1 sur fond blanc — bordure porteuse d'etat */
+  box-shadow: var(--hts-shadow-md);
+}
+.hts-ds-card--interactive:active { box-shadow: var(--hts-shadow); }
+.hts-ds-card--interactive:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+}
+
+/* Carte volontairement en retrait (reglages avances, zone secondaire).
+   Sert a sortir un bloc du flux principal SANS lui coller une couleur
+   d'alerte qui annoncerait une destruction inexistante. */
+.hts-ds-card--muted {
+  background: var(--hts-surface);
+  box-shadow: none;
+  border-color: var(--hts-border-sub);
+}
+
+/* ───────────────────────────────────────────────
+   LIGNE DE REGLAGE CLIQUABLE (opt-in)
+   ─────────────────────────────────────────────── */
+.hts-ds-row--interactive {
+  cursor: pointer;
+  margin: 0 -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: var(--hts-radius-xs);
+  transition: background-color var(--hts-dur-fast) var(--hts-ease-out);
+}
+.hts-ds-row--interactive:hover { background-color: var(--hts-surface); }
+.hts-ds-row--interactive:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+}
+
+/* ───────────────────────────────────────────────
+   LIGNES DE TABLEAU
+   Convention des tableaux d'administration ; le texte reste
+   var(--hts-text) sur var(--hts-surface) = 16.98:1.
+   ─────────────────────────────────────────────── */
+.hts-ds-table tbody tr {
+  transition: background-color var(--hts-dur-fast) var(--hts-ease-out);
+}
+.hts-ds-table tbody tr:hover > td { background-color: var(--hts-surface); }
+
+/* ───────────────────────────────────────────────
+   ONGLETS
+   L'etat au repos etait rgba(60,60,67,.45) = 2.34:1 sur la piste :
+   illisible. Regle additive posee apres l'originale (meme
+   specificite, l'ordre source tranche) : 6.95:1.
+   ─────────────────────────────────────────────── */
+.hts-ds-tabs__item:not(.hts-ds-tabs__item--active) { color: var(--hts-gray-600); }
+.hts-ds-tabs__item:not(.hts-ds-tabs__item--active):hover {
+  color: var(--hts-text);
+  background-color: var(--hts-wash);
+}
+.hts-ds-tabs__item:not(.hts-ds-tabs__item--active):active {
+  background-color: var(--hts-wash-strong);
+}
+a.hts-ds-tabs__item,
+a.hts-ds-tabs__item:hover,
+a.hts-ds-tabs__item:focus,
+a.hts-ds-tabs__item:active {
+  text-decoration: none;
+  border-radius: 8px;
+}
+.hts-ds-tabs__item:focus-visible,
+a.hts-ds-tabs__item:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+}
+
+/* ───────────────────────────────────────────────
+   BADGE CLIQUABLE (opt-in) — la couleur du texte ne bouge pas,
+   seul un fond leger apparait : le contraste est donc conserve.
+   ─────────────────────────────────────────────── */
+.hts-ds-badge--clickable {
+  cursor: pointer;
+  transition: background-color var(--hts-dur-fast) var(--hts-ease-out);
+}
+.hts-ds-badge--clickable:hover { background-color: var(--hts-wash); }
+.hts-ds-badge--clickable:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+}
+
+/* ───────────────────────────────────────────────
+   CHAMPS
+   `:not([readonly])` porte la specificite a (0,3,1) : on passe devant
+   `input[type="text"]:focus` de wp-admin/css/forms.css, qui pese
+   (0,2,1), sans dependre de l'ordre de chargement des feuilles.
+   ─────────────────────────────────────────────── */
+.hts-ds-input:hover:not(:focus),
+.hts-ds-select:hover:not(:focus) { border-color: var(--hts-text-3); }
+
+input.hts-ds-input:not([readonly]):focus,
+textarea.hts-ds-input:not([readonly]):focus,
+select.hts-ds-select:not([disabled]):focus,
+.hts-ds-input:focus-visible,
+.hts-ds-select:focus-visible {
+  border-color: var(--hts-accent);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px var(--hts-accent-bg);
+}
+.hts-ds-input[disabled],
+.hts-ds-input[readonly],
+.hts-ds-select[disabled] {
+  opacity: .6;
+  background: var(--hts-surface);
+}
+.hts-ds-input[disabled],
+.hts-ds-select[disabled] { cursor: not-allowed; }
+
+/* Case a cocher et interrupteur : anneau de focus au clavier. */
+/* `:not(--on)` : sans cela, survoler une case COCHEE repeindrait sa bordure
+   en gris par-dessus le vert de .hts-ds-checkbox--on (meme specificite,
+   regle posee plus loin dans le fichier). */
+.hts-ds-checkbox:not(.hts-ds-checkbox--on):hover { border-color: var(--hts-text-3); }
+.hts-ds-checkbox:focus-visible,
+.hts-onb-toggle input:focus-visible + .sl,
+.hts-ds-toggle:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--hts-bg), 0 0 0 4px var(--hts-focus);
+}
+.hts-onb-toggle .sl:hover,
+.hts-ds-toggle:hover { filter: brightness(.97); }
+
+/* ───────────────────────────────────────────────
+   FIL D'ETAPES (socle pour un vrai assistant : progression,
+   etape courante, etapes restantes). Aucune chaine, aucune
+   dependance : uniquement de la structure et des etats.
+   Couleurs choisies pour tenir le 3:1 des reperes graphiques :
+   fait = var(--hts-text) 17.74:1, en cours = var(--hts-accent) 3.81:1.
+   ─────────────────────────────────────────────── */
+.hts-ds-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  margin-bottom: var(--hts-sp-6);
+}
+.hts-ds-steps__item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  text-align: center;
+  min-width: 0;
+}
+/* Trait de liaison, tire derriere le repere. */
+.hts-ds-steps__item::before,
+.hts-ds-steps__item::after {
+  content: '';
+  position: absolute;
+  top: 13px;
+  height: 2px;
+  background: var(--hts-border);
+}
+.hts-ds-steps__item::before { left: 0; right: 50%; margin-right: 18px; }
+.hts-ds-steps__item::after  { left: 50%; right: 0; margin-left: 18px; }
+.hts-ds-steps__item:first-child::before,
+.hts-ds-steps__item:last-child::after { display: none; }
+.hts-ds-steps__item--done::after,
+.hts-ds-steps__item--done::before,
+.hts-ds-steps__item--current::before { background: var(--hts-text); }
+
+.hts-ds-steps__marker {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--hts-font);
+  background: var(--hts-bg);
+  border: 2px solid var(--hts-border);
+  color: var(--hts-text-2);
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.hts-ds-steps__item--done .hts-ds-steps__marker {
+  background: var(--hts-text);
+  border-color: var(--hts-text);
+  color: var(--hts-bg);
+}
+.hts-ds-steps__item--current .hts-ds-steps__marker {
+  background: var(--hts-accent);
+  border-color: var(--hts-accent);
+  color: #fff;
+}
+.hts-ds-steps__label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  /* --hts-text-2 donnait 4.24:1 sur le fond d'admin, sous le seuil AA de 4.5:1.
+     Un fil d'étapes vit HORS carte, jamais sur du blanc : c'est le fond d'admin
+     qu'il faut prendre comme référence. --hts-gray-600 = 6.65:1. */
+  color: var(--hts-gray-600);
+  padding: 0 6px;
+}
+.hts-ds-steps__item--current .hts-ds-steps__label { color: var(--hts-text); }
+
+/* ───────────────────────────────────────────────
+   MOUVEMENT REDUIT
+   ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .hts-ds-btn,
+  .hts-ds-btn:active,
+  .hts-ds-card,
+  .hts-ds-card--interactive,
+  .hts-ds-row--interactive,
+  .hts-ds-table tbody tr,
+  .hts-ds-tabs__item,
+  .hts-ds-input,
+  .hts-ds-select,
+  .hts-ds-link,
+  .hts-ds-badge--clickable,
+  .hts-ds-toggle,
+  .hts-ds-toggle__knob,
+  .hts-ds-checkbox,
+  .hts-ds-progress__bar,
+  .hts-onb-toggle .sl,
+  .hts-onb-toggle .sl::after {
+    transition: none;
+  }
+  .hts-ds-btn:active { transform: none; }
+}

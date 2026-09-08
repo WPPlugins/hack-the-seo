@@ -1,19 +1,25 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 /**
- * HTS Compatibility Layer v4.0 — Detector & Alert Only
+ * HTS Compatibility Layer — Detecteur.
  *
- * Philosophy v4.0 (breaking change from v3.x):
- *   HTS is the SOLE SEO plugin. After migration, the competitor MUST be deactivated.
- *   This class only DETECTS competing plugins and WARNS the admin.
- *   No more feature-by-feature filter neutralization.
+ * ⚠️ LA DOCTRINE « HTS EST LE SEUL PLUGIN SEO » EST CADUQUE.
  *
- * Migration Wizard handles:
- *   1. Import ALL data (meta, robots, canonical, OG, redirections, global settings)
- *   2. Guide user to deactivate the competitor
+ * Elle datait de la v4.0 et disait : apres migration, le concurrent DOIT etre
+ * desactive. Ce n'est plus vrai. La cohabitation est desormais le comportement
+ * PAR DEFAUT du plugin, et elle est implementee ailleurs :
+ * HTSFree_Meta_Tags::htsfree_owns() n'emet un module que si aucun concurrent ne
+ * le gere deja (meta_tags, sitemap, canonical, schema, breadcrumbs, robots,
+ * hreflang). Il n'y a donc NI double balise title, NI double canonical, NI
+ * double schema — c'est precisement ce que cette couche empeche.
  *
- * v3.x (removed): should_hts_handle(), apply(), $feature_registry filters
- * v4.0 (current): detect(), warn, conflict report for dashboard
+ * Cette classe ne fait plus que DETECTER : elle ne neutralise rien elle-meme, et
+ * elle ne doit plus reclamer la desactivation du concurrent comme si les
+ * doublons existaient. Le message d'alerte a ete corrige en consequence
+ * (cf. maybe_warn_competitor_active).
+ *
+ * L'assistant de migration importe les donnees ; l'ecran « Recouvrements »
+ * (admin.php?page=htsfree-coexistence) laisse reprendre chaque module a la main.
  *
  * @since 3.2.1
  * @updated 4.0.0
@@ -162,16 +168,30 @@ class HTSFree_Compat {
         $competitor = self::get_competing_name();
 
         if ( $migration_state === 'completed' ) {
-            // Migration done but competitor still active → urgent warning
-            echo '<div class="notice notice-error">';
-            echo '<p><strong> Hack The SEO</strong> — ';
+            /*
+             * MESSAGE CORRIGE. L'ancienne version affichait un notice-error rouge
+             * annoncant « duplicate meta, duplicate schema, conflicting canonical »
+             * si le concurrent restait actif. Ces trois doublons N'ARRIVENT PAS :
+             * HTSFree_Meta_Tags::htsfree_owns() fait s'effacer HTS sur tout module
+             * deja gere par un concurrent. Le message decrivait donc un danger que
+             * le plugin empeche, et il contredisait l'ecran « Recouvrements » qui
+             * dit l'inverse a deux clics de la.
+             *
+             * Ce qui est VRAI apres une migration terminee : les donnees sont dans
+             * HTS mais c'est encore le concurrent qui produit la sortie, donc
+             * l'import ne se voit pas. C'est une information, pas une urgence :
+             * bandeau d'avertissement refermable, et non plus une erreur.
+             */
+            echo '<div class="notice notice-warning is-dismissible">';
+            echo '<p><strong>Hack The SEO</strong> — ';
             echo wp_kses_post( sprintf(
                 /* translators: 1: name of the still-active competing SEO plugin. 2: same plugin name. */
-                __( '%1$s is still active! The migration is complete, you must <strong>deactivate %2$s</strong> to avoid SEO conflicts (duplicate meta, duplicate schema, conflicting canonical). ', 'hack-the-seo' ),
+                __( 'Your data has been imported, but %1$s still handles the output, so the import is not visible on your pages yet. Nothing is broken and nothing is duplicated: Hack The SEO steps aside wherever %2$s is in charge. Deactivate it when you are ready, or keep both and choose module by module.', 'hack-the-seo' ),
                 esc_html( $competitor ),
                 esc_html( $competitor )
             ) );
-            echo '<a href="' . esc_url( admin_url( 'plugins.php' ) ) . '"><strong>' . esc_html__( 'Go to plugins →', 'hack-the-seo' ) . '</strong></a>';
+            echo ' <a href="' . esc_url( admin_url( 'admin.php?page=htsfree-coexistence' ) ) . '"><strong>' . esc_html__( 'Choose who handles what', 'hack-the-seo' ) . '</strong></a>';
+            echo ' &middot; <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">' . esc_html__( 'Go to plugins', 'hack-the-seo' ) . '</a>';
             echo '</p></div>';
         }
         // Note: if migration not started, the Migration Wizard's own notice handles the prompt
@@ -211,8 +231,10 @@ class HTSFree_Compat {
             return array(
                 'status'    => 'conflict',
                 'message'   => sprintf(
+                    // Fonction sans appelant aujourd'hui, mais la chaine vit dans
+                    // les catalogues et serait fausse si on la rebranchait.
                     /* translators: %s: comma-separated list of detected competing SEO plugins. */
-                    __( '%s is still active! Deactivate it to avoid conflicts. The HTS migration is complete.', 'hack-the-seo' ),
+                    __( 'The migration is complete. %s is still active and still produces the output, so the import is not visible yet. Nothing is duplicated.', 'hack-the-seo' ),
                     implode( ', ', $detected )
                 ),
                 'plugins'   => $detected,

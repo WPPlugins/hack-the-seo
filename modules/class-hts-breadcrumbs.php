@@ -429,6 +429,10 @@ class HTSFree_Breadcrumbs {
      * ══════════════════════════════════════════════ */
 
     public function inject_jsonld() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'breadcrumbs' ) ) {
+			return;
+		}
         // v2.10.59: Always output minimal breadcrumb on home (parity Yoast/RankMath)
         if ( is_front_page() || is_home() ) {
             $home_bc = array(

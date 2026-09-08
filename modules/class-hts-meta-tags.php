@@ -127,10 +127,29 @@ class HTSFree_Meta_Tags {
     public static function htsfree_owns( $module ) {
         $choices = get_option( self::OPTION_COEXISTENCE, array() );
         if ( is_array( $choices ) && isset( $choices[ $module ] ) ) {
-            if ( 'hts' === $choices[ $module ] )        return true;
-            if ( 'concurrent' === $choices[ $module ] ) return false;
+            if ( 'hts' === $choices[ $module ] ) {
+                return true;
+            }
+            if ( 'concurrent' === $choices[ $module ] ) {
+                /*
+                 * ⚠️ FILET DE SÉCURITÉ — sans lui, une page pouvait perdre son
+                 * title et sa meta description SANS UN MOT.
+                 *
+                 * Le choix « c'est l'autre extension qui s'en charge » était
+                 * absolu : il rendait false quoi qu'il arrive. Le jour où
+                 * l'utilisateur désactivait ou supprimait cette extension,
+                 * PERSONNE n'émettait plus la sortie — ni elle, puisqu'elle
+                 * n'est plus là, ni nous, puisqu'on s'était effacés pour de bon.
+                 * Silencieux, et catastrophique sur du SEO.
+                 *
+                 * Le choix exprime une PRÉFÉRENCE (« je préfère l'autre »), pas
+                 * un souhait de vide. On la respecte tant que l'autre est là, et
+                 * on reprend la main sinon.
+                 */
+                return '' === self::competitor_for( $module );
+            }
         }
-        // Défaut FR-9 : « HTS s'efface ».
+        // Défaut FR-9 : « HTS s'efface » tant qu'un concurrent gère la sortie.
         return '' === self::competitor_for( $module );
     }
 
@@ -905,6 +924,10 @@ class HTSFree_Meta_Tags {
     }
 
     public function inject_meta_tags() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'meta_tags' ) ) {
+			return;
+		}
         if ( is_admin() ) return;
 
         // FR-9 — garde de sécurité : jamais de sortie front en double si un
@@ -1929,6 +1952,10 @@ HTSJS;
      * Covers: archive pages, paginated single posts (<!--nextpage-->).
      */
     public function inject_rel_prev_next() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'rel_prev_next' ) ) {
+			return;
+		}
         if ( is_admin() ) return;
         if ( get_option( 'htsfree_rel_prev_next', '1' ) !== '1' ) return;
 
@@ -1979,6 +2006,10 @@ HTSJS;
      * Inject hreflang link tags for multilingual sites.
      */
     public function inject_hreflang() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'hreflang' ) ) {
+			return;
+		}
         if ( is_admin() ) return;
         if ( get_option( 'htsfree_hreflang', '1' ) !== '1' ) return;
 

@@ -615,6 +615,10 @@ class HTSFree_Schema_Markup {
      * ═══════════════════════════════════════════════════════════════ */
 
     public function inject_global_schemas() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'schema_global' ) ) {
+			return;
+		}
         if ( is_admin() ) {
             $this->debug_log( 'global', 'Skipped — is_admin()' );
             return;
@@ -1076,6 +1080,10 @@ class HTSFree_Schema_Markup {
      * ═══════════════════════════════════════════════════════════════ */
 
     public function inject_page_schemas() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'schema_page' ) ) {
+			return;
+		}
         if ( is_admin() ) {
             $this->debug_log( 'page', 'Skipped — is_admin()' );
             return;

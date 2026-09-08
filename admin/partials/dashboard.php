@@ -88,14 +88,22 @@ if ( ! function_exists( 'htsfree_up_url' ) ) {
 	 * @return string
 	 */
 	function htsfree_up_url( $base, $content ) {
-		return add_query_arg(
-			array(
-				'utm_source'  => 'free_dashboard',
-				'utm_medium'  => 'pro_wall',
-				'utm_content' => $content,
-			),
-			$base
-		);
+		/*
+		 * MESURE FANTOME SUPPRIMEE. Cette fonction posait utm_source,
+		 * utm_medium et utm_content sur $base, qui vaut
+		 * admin_url( 'admin.php?page=htsfree-upgrade' ) : une URL INTERNE
+		 * d'administration. Des parametres UTM sur une URL interne ne sont vus
+		 * par aucun outil de mesure et ne quittent jamais le site — ils ne
+		 * mesuraient donc rien, tout en donnant l'illusion du contraire.
+		 *
+		 * On pose desormais le jeton d'origine, que la page de vente RELIT pour
+		 * le reporter en utm_term sur ses vrais liens sortants. La signature
+		 * est conservee : les cinq appelants de cet ecran n'ont pas a changer.
+		 */
+		if ( ! class_exists( 'HTSFree_Attribution' ) ) {
+			return $base;
+		}
+		return HTSFree_Attribution::interne( 'dashboard', 'htsfree-upgrade', $content );
 	}
 }
 

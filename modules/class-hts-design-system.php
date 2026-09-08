@@ -115,7 +115,26 @@ CSS
 	 */
 	public static function page_open( $wide = false ) {
 		$class = 'hts-ds-page' . ( $wide ? ' hts-ds-page--wide' : '' );
-		return '<div class="' . $class . '">';
+
+		/*
+		 * ⚠️ `wp-header-end` N'EST PAS DECORATIF : c'est le marqueur qui dit a
+		 * WordPress OU poser les bandeaux d'administration.
+		 *
+		 * wp-admin/js/common.js fait exactement ceci :
+		 *   $headerEnd = $( '.wp-header-end' );
+		 *   if ( ! $headerEnd.length ) { $headerEnd = $( '.wrap h1, .wrap h2' ).first(); }
+		 *   $( 'div.updated, div.error, div.notice' )...insertAfter( $headerEnd );
+		 *
+		 * Sans ce marqueur, WordPress se rabattait sur le PREMIER titre trouve —
+		 * or hero() pose son <h1> A L'INTERIEUR de la carte sombre. Les bandeaux
+		 * atterrissaient donc dedans, entre le titre et son sous-titre, y compris
+		 * ceux des autres extensions. Constate le 08/09 sur l'ecran Recouvrements.
+		 *
+		 * Le marqueur est pose ICI, avant le heros : les bandeaux reprennent leur
+		 * place normale, en haut, et tous les ecrans du plugin sont corriges d'un
+		 * coup puisqu'ils passent tous par page_open().
+		 */
+		return '<div class="' . $class . '"><hr class="wp-header-end" style="display:none">';
 	}
 
 	public static function page_close() {
@@ -149,12 +168,35 @@ CSS
 	 */
 	public static function footer() {
 		$version = defined( 'HTSFREE_VERSION' ) ? HTSFREE_VERSION : '1.0.0';
-		return '<div class="hts-ds-footer">'
+		$html = '<div class="hts-ds-footer">'
 			. '<strong>Hack The SEO</strong> v' . esc_html( $version )
 			. ' &middot; WordPress ' . esc_html( get_bloginfo( 'version' ) )
 			. ' &middot; PHP ' . esc_html( PHP_VERSION )
 			. ' &middot; ' . esc_html( wp_parse_url( home_url(), PHP_URL_HOST ) )
 			. '</div>';
+
+		/*
+		 * Le composeur de retour vit ICI et nulle part ailleurs : les onze
+		 * ecrans appellent deja ce pied de page, donc un seul point d'insertion
+		 * suffit et aucun ecran n'a a etre modifie. C'est aussi pourquoi ce
+		 * n'est PAS un bandeau : un lien de pied de page ne sollicite personne
+		 * et n'a donc pas besoin d'une politique de sollicitation, qui n'existe
+		 * pas encore.
+		 */
+		if ( class_exists( 'HTSFree_Feedback' ) ) {
+			$bloc = HTSFree_Feedback::rendu();
+			if ( '' !== $bloc ) {
+				if ( function_exists( 'htsfree_inline_css' ) ) {
+					htsfree_inline_css( HTSFree_Feedback::css() );
+				}
+				if ( function_exists( 'htsfree_inline_js' ) ) {
+					htsfree_inline_js( HTSFree_Feedback::js() );
+				}
+				$html .= $bloc;
+			}
+		}
+
+		return $html;
 	}
 
 

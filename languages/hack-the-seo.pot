@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Hack The SEO 1.0.24\n"
+"Project-Id-Version: Hack The SEO 1.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hack-the-seo\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-08-15T00:22:41+00:00\n"
+"POT-Creation-Date: 2026-09-08T12:51:30+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: hack-the-seo\n"
@@ -17,10 +17,11 @@ msgstr ""
 #. Plugin Name of the plugin
 #. Author of the plugin
 #: hack-the-seo.php
-#: admin/partials/upgrade.php:154
-#: hack-the-seo.php:949
-#: hack-the-seo.php:950
-#: hack-the-seo.php:1006
+#: admin/partials/upgrade.php:176
+#: hack-the-seo.php:999
+#: hack-the-seo.php:1000
+#: hack-the-seo.php:1058
+#: modules/class-hts-mcp-server.php:239
 #: modules/class-hts-term-meta.php:79
 msgid "Hack The SEO"
 msgstr ""
@@ -77,10 +78,10 @@ msgid "Content"
 msgstr ""
 
 #: admin/partials/audit.php:209
-#: admin/partials/dashboard.php:700
+#: admin/partials/dashboard.php:708
 #: admin/partials/seo-settings.php:137
 #: admin/partials/visites-ia.php:598
-#: modules/class-hts-robots.php:743
+#: modules/class-hts-robots.php:747
 #: modules/class-hts-tour.php:67
 msgid "AI visibility"
 msgstr ""
@@ -164,7 +165,7 @@ msgid "Analyze your pages to get a to-do list built from your own content. Every
 msgstr ""
 
 #: admin/partials/audit.php:298
-#: admin/partials/dashboard.php:812
+#: admin/partials/dashboard.php:820
 msgid "No page under 50, no 404, no competing pages, no missing alt text."
 msgstr ""
 
@@ -206,7 +207,7 @@ msgstr ""
 #: admin/partials/audit.php:412
 #: admin/partials/cannibalization.php:286
 #: admin/partials/cannibalization.php:440
-#: admin/partials/dashboard.php:1077
+#: admin/partials/dashboard.php:1085
 msgid "Analyze my pages"
 msgstr ""
 
@@ -247,8 +248,8 @@ msgid "No local action is pending. Analyze your pages again after publishing new
 msgstr ""
 
 #: admin/partials/audit.php:480
-#: modules/class-hts-schema-markup.php:3098
-#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3106
+#: modules/class-hts-schema-markup.php:3319
 msgid "Product"
 msgstr ""
 
@@ -290,7 +291,7 @@ msgstr ""
 
 #: admin/partials/audit.php:546
 #: admin/partials/migration-wizard.php:329
-#: admin/partials/migration-wizard.php:1135
+#: admin/partials/migration-wizard.php:1148
 #: admin/partials/redirections.php:1279
 msgid "Apply"
 msgstr ""
@@ -315,15 +316,15 @@ msgstr ""
 #: admin/partials/audit.php:684
 #: admin/partials/audit.php:697
 #: admin/partials/cannibalization.php:363
-#: admin/partials/dashboard.php:684
-#: admin/partials/dashboard.php:844
-#: admin/partials/dashboard.php:963
+#: admin/partials/dashboard.php:692
+#: admin/partials/dashboard.php:852
+#: admin/partials/dashboard.php:971
 #: admin/partials/redirections.php:165
-#: admin/partials/seo-settings.php:1550
-#: admin/partials/upgrade.php:283
+#: admin/partials/seo-settings.php:1558
+#: admin/partials/upgrade.php:305
 #: admin/partials/visites-ia.php:561
-#: modules/class-hts-design-system.php:440
-#: modules/class-hts-design-system.php:450
+#: modules/class-hts-design-system.php:482
+#: modules/class-hts-design-system.php:492
 msgid "See plans"
 msgstr ""
 
@@ -366,7 +367,7 @@ msgstr ""
 #. translators: %s: human-readable time since the log entry.
 #. translators: %s: human readable time difference (e.g. "12 mins").
 #: admin/partials/audit.php:648
-#: admin/partials/dashboard.php:430
+#: admin/partials/dashboard.php:438
 #, php-format
 msgid "%s ago"
 msgstr ""
@@ -420,7 +421,7 @@ msgstr ""
 
 #: admin/partials/audit.php:904
 #: admin/partials/cannibalization.php:1157
-#: admin/partials/dashboard.php:1240
+#: admin/partials/dashboard.php:1248
 #: admin/partials/onboarding.php:625
 msgid "Analysis complete"
 msgstr ""
@@ -451,7 +452,7 @@ msgstr ""
 
 #: admin/partials/cannibalization.php:90
 #: admin/partials/health.php:95
-#: admin/partials/seo-settings.php:1774
+#: admin/partials/seo-settings.php:1850
 msgid "It is not loaded on this installation."
 msgstr ""
 
@@ -491,7 +492,7 @@ msgstr ""
 
 #: admin/partials/cannibalization.php:218
 #: admin/partials/onboarding.php:235
-#: hack-the-seo.php:970
+#: hack-the-seo.php:1020
 msgid "Competing pages"
 msgstr ""
 
@@ -611,7 +612,7 @@ msgid "Confirm"
 msgstr ""
 
 #: admin/partials/cannibalization.php:459
-#: admin/partials/migration-wizard.php:468
+#: admin/partials/migration-wizard.php:481
 msgid "Close"
 msgstr ""
 
@@ -653,7 +654,7 @@ msgid "Clicks 30 d"
 msgstr ""
 
 #: admin/partials/cannibalization.php:1139
-#: admin/partials/dashboard.php:668
+#: admin/partials/dashboard.php:676
 #: admin/partials/visites-ia.php:569
 msgid "Impressions"
 msgstr ""
@@ -826,17 +827,17 @@ msgid "Density and link metrics are measured by the Pro engine. Ultra inserts th
 msgstr ""
 
 #: admin/partials/cocoons.php:606
-#: admin/partials/dashboard.php:354
+#: admin/partials/dashboard.php:362
 msgid "Your main topic"
 msgstr ""
 
 #: admin/partials/cocoons.php:612
-#: admin/partials/dashboard.php:355
+#: admin/partials/dashboard.php:363
 msgid "Your services"
 msgstr ""
 
 #: admin/partials/cocoons.php:613
-#: admin/partials/dashboard.php:356
+#: admin/partials/dashboard.php:364
 msgid "Your guides"
 msgstr ""
 
@@ -982,8 +983,8 @@ msgid "No local score yet"
 msgstr ""
 
 #: admin/partials/cocoons.php:856
-#: admin/partials/dashboard.php:660
-#: admin/partials/dashboard.php:869
+#: admin/partials/dashboard.php:668
+#: admin/partials/dashboard.php:877
 #: admin/partials/visites-ia.php:560
 msgid "Example"
 msgstr ""
@@ -1093,240 +1094,243 @@ msgstr ""
 msgid "The Meta Tags module is missing, so overlaps cannot be calculated."
 msgstr ""
 
-#: admin/partials/coexistence.php:82
-msgid "Recommended setting restored. Hack The SEO automatically steps aside on the output your SEO plugin already handles."
+#: admin/partials/coexistence.php:84
+msgid "Your choices are cleared. Each output goes back to the plugin that already handles it."
 msgstr ""
 
-#: admin/partials/coexistence.php:108
+#: admin/partials/coexistence.php:103
+msgid "Hack The SEO now handles every output below. Your other plugin stays active and untouched."
+msgstr ""
+
+#: admin/partials/coexistence.php:129
 msgid "Your choices are saved."
 msgstr ""
 
 #. translators: %s: JSON summary of the saved choices.
-#: admin/partials/coexistence.php:118
+#: admin/partials/coexistence.php:139
 #, php-format
 msgid "Coexistence choices saved: %s"
 msgstr ""
 
-#: admin/partials/coexistence.php:134
+#: admin/partials/coexistence.php:155
 msgid "Title, description and social sharing"
 msgstr ""
 
-#: admin/partials/coexistence.php:135
+#: admin/partials/coexistence.php:156
 msgid "The title tag, the meta description and the Open Graph and Twitter tags on your pages."
 msgstr ""
 
-#: admin/partials/coexistence.php:139
+#: admin/partials/coexistence.php:160
 #: admin/partials/health.php:297
 #: admin/partials/onboarding.php:228
 #: admin/partials/seo-settings.php:177
-#: admin/partials/seo-settings.php:1204
-#: admin/partials/seo-settings.php:1234
+#: admin/partials/seo-settings.php:1212
+#: admin/partials/seo-settings.php:1242
 #: admin/partials/_helpers.php:756
 #: modules/class-hts-health-check.php:88
 msgid "XML sitemap"
 msgstr ""
 
-#: admin/partials/coexistence.php:140
+#: admin/partials/coexistence.php:161
 msgid "The site map you submit to search engines."
 msgstr ""
 
-#: admin/partials/coexistence.php:144
-#: modules/class-hts-canonical.php:321
+#: admin/partials/coexistence.php:165
+#: modules/class-hts-canonical.php:325
 #: modules/class-hts-global-score.php:327
 msgid "Canonical URL"
 msgstr ""
 
-#: admin/partials/coexistence.php:145
+#: admin/partials/coexistence.php:166
 msgid "The tag that points to the reference version of a page when duplicates exist."
 msgstr ""
 
-#: admin/partials/coexistence.php:149
+#: admin/partials/coexistence.php:170
 #: admin/partials/onboarding.php:227
-#: admin/partials/seo-settings.php:704
-#: admin/partials/seo-settings.php:904
+#: admin/partials/seo-settings.php:712
+#: admin/partials/seo-settings.php:912
 msgid "Structured data"
 msgstr ""
 
-#: admin/partials/coexistence.php:150
+#: admin/partials/coexistence.php:171
 msgid "The JSON-LD that feeds Google rich results."
 msgstr ""
 
-#: admin/partials/coexistence.php:154
+#: admin/partials/coexistence.php:175
 #: admin/partials/onboarding.php:230
 #: admin/partials/seo-settings.php:183
-#: admin/partials/seo-settings.php:707
-#: admin/partials/seo-settings.php:985
+#: admin/partials/seo-settings.php:715
+#: admin/partials/seo-settings.php:993
+#: modules/class-hts-feedback.php:58
 #: admin/js/hts-breadcrumbs-block.js:34
 #: admin/js/hts-breadcrumbs-block.js:57
 msgid "Breadcrumbs"
 msgstr ""
 
-#: admin/partials/coexistence.php:155
+#: admin/partials/coexistence.php:176
 msgid "The BreadcrumbList markup shown under your link in search results."
 msgstr ""
 
-#: admin/partials/coexistence.php:159
+#: admin/partials/coexistence.php:180
 msgid "Robots tag"
 msgstr ""
 
-#: admin/partials/coexistence.php:160
+#: admin/partials/coexistence.php:181
 msgid "The index or noindex instruction sent to search engines for each page."
 msgstr ""
 
-#: admin/partials/coexistence.php:164
-#: admin/partials/seo-settings.php:1175
+#: admin/partials/coexistence.php:185
+#: admin/partials/seo-settings.php:1183
 msgid "hreflang tags"
 msgstr ""
 
-#: admin/partials/coexistence.php:165
+#: admin/partials/coexistence.php:186
 msgid "The links between translated versions of the same page. Your multilingual plugin outputs these itself, so Hack The SEO adds none, to avoid two sets on the page."
 msgstr ""
 
-#: admin/partials/coexistence.php:189
-#: admin/partials/coexistence.php:202
+#: admin/partials/coexistence.php:210
+#: admin/partials/coexistence.php:223
 msgid "Overlaps"
 msgstr ""
 
-#: admin/partials/coexistence.php:190
+#: admin/partials/coexistence.php:211
 msgid "Who handles what, when another SEO plugin is already in place on this site."
 msgstr ""
 
-#: admin/partials/coexistence.php:204
+#: admin/partials/coexistence.php:225
 msgid "No overlaps detected"
 msgstr ""
 
-#: admin/partials/coexistence.php:205
+#: admin/partials/coexistence.php:226
 msgid "No other SEO plugin handles this output on this site. Hack The SEO takes care of all of it."
 msgstr ""
 
-#: admin/partials/coexistence.php:207
+#: admin/partials/coexistence.php:228
 msgid "What Hack The SEO outputs, alongside your current SEO plugin."
 msgstr ""
 
 #. translators: %s: name of the detected plugin(s).
-#: admin/partials/coexistence.php:223
+#: admin/partials/coexistence.php:244
 #, php-format
 msgid "%s is already in place on this site. By default, Hack The SEO steps aside on the output below: it adds nothing twice and never deactivates your plugin. Your analysis (scores, keyword cannibalization, AI crawler visits) keeps working either way."
 msgstr ""
 
 #. translators: %s: name of the detected competing plugin.
-#: admin/partials/coexistence.php:255
-#, php-format
-msgid "Recommended: let %s handle it"
-msgstr ""
-
-#. translators: %s: name of the detected competing plugin.
-#: admin/partials/coexistence.php:260
+#: admin/partials/coexistence.php:292
 #, php-format
 msgid "%s handles it"
 msgstr ""
 
-#: admin/partials/coexistence.php:263
+#: admin/partials/coexistence.php:295
 msgid "Hack The SEO handles it"
 msgstr ""
 
-#: admin/partials/coexistence.php:279
+#: admin/partials/coexistence.php:311
 msgid "Hack The SEO outputs"
 msgstr ""
 
 #. translators: %s: name of the detected competing plugin.
-#: admin/partials/coexistence.php:283
+#: admin/partials/coexistence.php:315
 #, php-format
 msgid "%s outputs"
 msgstr ""
 
-#: admin/partials/coexistence.php:302
+#: admin/partials/coexistence.php:342
 #: admin/partials/health.php:609
 #: admin/partials/onboarding.php:423
 msgid "Save"
 msgstr ""
 
-#: admin/partials/coexistence.php:305
-msgid "Back to the recommended setting"
+#: admin/partials/coexistence.php:345
+msgid "Hand everything to Hack The SEO"
 msgstr ""
 
-#: admin/partials/coexistence.php:314
+#: admin/partials/coexistence.php:352
+msgid "Undo my choices"
+msgstr ""
+
+#: admin/partials/coexistence.php:361
 msgid "If you hand an output to Hack The SEO while your current plugin also produces it, Hack The SEO suppresses the other output to avoid duplicates. That is the only case where it touches it."
 msgstr ""
 
-#: admin/partials/coexistence.php:323
+#: admin/partials/coexistence.php:370
 #: admin/partials/migration-wizard.php:196
 msgid "Who handles what"
 msgstr ""
 
-#: admin/partials/coexistence.php:325
+#: admin/partials/coexistence.php:372
 msgid "One choice per output. Nothing is overwritten without your approval."
 msgstr ""
 
 #. translators: 1: AI engine name (ChatGPT, Claude…), 2: page title.
-#: admin/partials/dashboard.php:389
+#: admin/partials/dashboard.php:397
 #, php-format
 msgid "%1$s explored %2$s"
 msgstr ""
 
-#: admin/partials/dashboard.php:393
+#: admin/partials/dashboard.php:401
 msgid "AI watch"
 msgstr ""
 
-#: admin/partials/dashboard.php:407
+#: admin/partials/dashboard.php:415
 msgid "Log"
 msgstr ""
 
-#: admin/partials/dashboard.php:493
+#: admin/partials/dashboard.php:501
 msgid "Right now"
 msgstr ""
 
-#: admin/partials/dashboard.php:498
+#: admin/partials/dashboard.php:506
 #: modules/class-hts-tour.php:52
 msgid "Welcome to Hack The SEO"
 msgstr ""
 
-#: admin/partials/dashboard.php:500
+#: admin/partials/dashboard.php:508
 msgid "First step: analyze your pages"
 msgstr ""
 
-#: admin/partials/dashboard.php:502
+#: admin/partials/dashboard.php:510
 msgid "Your site is making progress."
 msgstr ""
 
-#: admin/partials/dashboard.php:504
+#: admin/partials/dashboard.php:512
 msgid "Your site is on a roll, let's keep up the pace."
 msgstr ""
 
-#: admin/partials/dashboard.php:506
+#: admin/partials/dashboard.php:514
 msgid "Your site needs attention."
 msgstr ""
 
-#: admin/partials/dashboard.php:513
+#: admin/partials/dashboard.php:521
 msgid "Publish some content, then come back: the visibility score is calculated from your published pages."
 msgstr ""
 
 #. translators: %s: number of pages awaiting analysis.
-#: admin/partials/dashboard.php:517
+#: admin/partials/dashboard.php:525
 #, php-format
 msgid "%s published page(s) are waiting for their first analysis. It runs locally and takes a few seconds."
 msgstr ""
 
 #. translators: %s: number of actions in the local to-do list.
-#: admin/partials/dashboard.php:523
+#: admin/partials/dashboard.php:531
 #, php-format
 msgid "%s action to take on your site."
 msgid_plural "%s actions to take on your site."
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/partials/dashboard.php:527
+#: admin/partials/dashboard.php:535
 msgid "Nothing needs your attention right now."
 msgstr ""
 
-#: admin/partials/dashboard.php:534
-#: admin/partials/dashboard.php:634
+#: admin/partials/dashboard.php:542
+#: admin/partials/dashboard.php:642
 #: admin/partials/onboarding.php:514
 msgid "Analyze my site"
 msgstr ""
 
 #. translators: %s: number of actions in the local to-do list.
-#: admin/partials/dashboard.php:541
+#: admin/partials/dashboard.php:549
 #, php-format
 msgid "See my %s action"
 msgid_plural "See my %s actions"
@@ -1334,18 +1338,18 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: visibility score out of 100.
-#: admin/partials/dashboard.php:561
+#: admin/partials/dashboard.php:569
 #, php-format
 msgid "Visibility score: %d out of 100"
 msgstr ""
 
-#: admin/partials/dashboard.php:566
+#: admin/partials/dashboard.php:574
 #: admin/partials/onboarding.php:236
 msgid "Visibility score"
 msgstr ""
 
 #. translators: %s: number of analysed articles.
-#: admin/partials/dashboard.php:572
+#: admin/partials/dashboard.php:580
 #, php-format
 msgid "%s article"
 msgid_plural "%s articles"
@@ -1353,91 +1357,91 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: score points gained, 2: number of weeks.
-#: admin/partials/dashboard.php:586
+#: admin/partials/dashboard.php:594
 #, php-format
 msgid "+%1$s pts over %2$s weeks"
 msgstr ""
 
 #. translators: 1: score points lost (negative), 2: number of weeks.
-#: admin/partials/dashboard.php:597
+#: admin/partials/dashboard.php:605
 #, php-format
 msgid "%1$s pts over %2$s weeks"
 msgstr ""
 
 #. translators: %s: number of pages not yet analysed.
-#: admin/partials/dashboard.php:619
+#: admin/partials/dashboard.php:627
 #: admin/partials/onboarding.php:499
 #, php-format
 msgid "Your %s page(s) have not been analyzed yet"
 msgstr ""
 
-#: admin/partials/dashboard.php:624
+#: admin/partials/dashboard.php:632
 #: admin/partials/onboarding.php:504
 msgid "The analysis runs on your server, sends no data anywhere, and calculates your visibility score."
 msgstr ""
 
-#: admin/partials/dashboard.php:658
+#: admin/partials/dashboard.php:666
 #: admin/partials/visites-ia.php:497
 #: admin/partials/visites-ia.php:558
 msgid "Google"
 msgstr ""
 
-#: admin/partials/dashboard.php:659
-#: admin/partials/dashboard.php:978
-#: admin/partials/dashboard.php:1138
-#: admin/partials/seo-settings.php:1543
-#: admin/partials/upgrade.php:442
-#: admin/partials/upgrade.php:533
+#: admin/partials/dashboard.php:667
+#: admin/partials/dashboard.php:986
+#: admin/partials/dashboard.php:1146
+#: admin/partials/seo-settings.php:1551
+#: admin/partials/upgrade.php:464
+#: admin/partials/upgrade.php:554
 msgid "Pro"
 msgstr ""
 
-#: admin/partials/dashboard.php:667
+#: admin/partials/dashboard.php:675
 #: admin/partials/visites-ia.php:568
 msgid "Clicks"
 msgstr ""
 
-#: admin/partials/dashboard.php:669
+#: admin/partials/dashboard.php:677
 #: admin/partials/visites-ia.php:570
 msgid "Avg. position"
 msgstr ""
 
-#: admin/partials/dashboard.php:670
+#: admin/partials/dashboard.php:678
 #: admin/partials/visites-ia.php:571
 msgid "Avg. CTR"
 msgstr ""
 
-#: admin/partials/dashboard.php:682
+#: admin/partials/dashboard.php:690
 msgid "Example figures. Connect Search Console with the Pro plan to see your real clicks, impressions and positions."
 msgstr ""
 
-#: admin/partials/dashboard.php:708
+#: admin/partials/dashboard.php:716
 #: admin/partials/visites-ia.php:605
 msgid "Visits from AI chats"
 msgstr ""
 
-#: admin/partials/dashboard.php:712
+#: admin/partials/dashboard.php:720
 #: admin/partials/visites-ia.php:609
 msgid "Articles cited by AI"
 msgstr ""
 
-#: admin/partials/dashboard.php:737
+#: admin/partials/dashboard.php:745
 #: admin/partials/visites-ia.php:634
 msgid "Tracking has started. Visits coming from ChatGPT, Perplexity or Gemini will appear here."
 msgstr ""
 
-#: admin/partials/dashboard.php:755
+#: admin/partials/dashboard.php:763
 msgid "To do"
 msgstr ""
 
-#: admin/partials/dashboard.php:756
-#: admin/partials/dashboard.php:871
+#: admin/partials/dashboard.php:764
+#: admin/partials/dashboard.php:879
 #: admin/partials/redirections.php:204
 #: admin/partials/redirections.php:213
 msgid "View all"
 msgstr ""
 
 #. translators: %s: number of pages.
-#: admin/partials/dashboard.php:764
+#: admin/partials/dashboard.php:772
 #, php-format
 msgid "%s page to optimize"
 msgid_plural "%s pages to optimize"
@@ -1445,20 +1449,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of pages.
-#: admin/partials/dashboard.php:765
+#: admin/partials/dashboard.php:773
 msgid "Their visibility score is under 50/100. They hold the whole site back."
 msgstr ""
 
-#: admin/partials/dashboard.php:766
+#: admin/partials/dashboard.php:774
 msgid "The strongest lever on your score"
 msgstr ""
 
-#: admin/partials/dashboard.php:767
+#: admin/partials/dashboard.php:775
 msgid "Audit"
 msgstr ""
 
 #. translators: %s: number of 404 errors.
-#: admin/partials/dashboard.php:775
+#: admin/partials/dashboard.php:783
 #, php-format
 msgid "%s 404 error to redirect"
 msgid_plural "%s 404 errors to redirect"
@@ -1466,12 +1470,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of 404 errors.
-#: admin/partials/dashboard.php:776
+#: admin/partials/dashboard.php:784
 msgid "Visitors and robots are landing on missing pages."
 msgstr ""
 
 #. translators: %s: number of redirects to create.
-#: admin/partials/dashboard.php:777
+#: admin/partials/dashboard.php:785
 #, php-format
 msgid "%s redirect to create"
 msgid_plural "%s redirects to create"
@@ -1479,14 +1483,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of redirects to create.
-#: admin/partials/dashboard.php:778
+#: admin/partials/dashboard.php:786
 #: admin/partials/redirections.php:1273
 #: modules/class-hts-cannibalization.php:584
 msgid "Redirect"
 msgstr ""
 
 #. translators: %s: number of groups of competing pages.
-#: admin/partials/dashboard.php:786
+#: admin/partials/dashboard.php:794
 #: admin/partials/_helpers.php:691
 #, php-format
 msgid "%s group of competing pages"
@@ -1495,20 +1499,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of groups of competing pages.
-#: admin/partials/dashboard.php:787
+#: admin/partials/dashboard.php:795
 msgid "These pages target the same keyword and fight for the same Google position."
 msgstr ""
 
-#: admin/partials/dashboard.php:788
+#: admin/partials/dashboard.php:796
 msgid "Positions to consolidate"
 msgstr ""
 
-#: admin/partials/dashboard.php:789
+#: admin/partials/dashboard.php:797
 msgid "Resolve"
 msgstr ""
 
 #. translators: %s: number of images without alt text.
-#: admin/partials/dashboard.php:797
+#: admin/partials/dashboard.php:805
 #, php-format
 msgid "%s image without alt text"
 msgid_plural "%s images without alt text"
@@ -1516,12 +1520,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of images without alt text.
-#: admin/partials/dashboard.php:798
+#: admin/partials/dashboard.php:806
 msgid "Google does not index images without a description."
 msgstr ""
 
 #. translators: %s: number of images to describe.
-#: admin/partials/dashboard.php:799
+#: admin/partials/dashboard.php:807
 #, php-format
 msgid "%s image to describe"
 msgid_plural "%s images to describe"
@@ -1529,215 +1533,217 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of images to describe.
-#: admin/partials/dashboard.php:800
+#: admin/partials/dashboard.php:808
 #: admin/partials/redirections.php:1263
 msgid "Fix"
 msgstr ""
 
-#: admin/partials/dashboard.php:811
+#: admin/partials/dashboard.php:819
 msgid "All clear"
 msgstr ""
 
-#: admin/partials/dashboard.php:838
+#: admin/partials/dashboard.php:846
 msgid "Internal links to create automatically"
 msgstr ""
 
-#: admin/partials/dashboard.php:841
+#: admin/partials/dashboard.php:849
 msgid "Ultra generates and places them for you, in the right spot, on your pages."
 msgstr ""
 
-#: admin/partials/dashboard.php:842
+#: admin/partials/dashboard.php:850
 msgid "Automatic internal linking"
 msgstr ""
 
 #. translators: %s: number of actions in the local to-do list.
-#: admin/partials/dashboard.php:855
+#: admin/partials/dashboard.php:863
 #, php-format
 msgid "See the %s action"
 msgid_plural "See the %s actions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/partials/dashboard.php:868
-#: hack-the-seo.php:969
+#: admin/partials/dashboard.php:876
+#: hack-the-seo.php:1019
 msgid "Content groups"
 msgstr ""
 
 #. translators: %s: number of clicks (demo preview value).
-#: admin/partials/dashboard.php:880
-#: admin/partials/dashboard.php:891
+#: admin/partials/dashboard.php:888
+#: admin/partials/dashboard.php:899
 #, php-format
 msgid "+%s clicks"
 msgstr ""
 
 #. translators: 1: pages, 2: optimizations, 3: AI visits (demo preview values).
-#: admin/partials/dashboard.php:883
-#: admin/partials/dashboard.php:894
-#: admin/partials/dashboard.php:905
-#: admin/partials/dashboard.php:916
+#: admin/partials/dashboard.php:891
+#: admin/partials/dashboard.php:902
+#: admin/partials/dashboard.php:913
+#: admin/partials/dashboard.php:924
 #, php-format
 msgid "%1$s pages · %2$s optimizations · %3$s AI visits"
 msgstr ""
 
 #. translators: %s: number of AI visits (demo preview value).
-#: admin/partials/dashboard.php:902
+#: admin/partials/dashboard.php:910
 #, php-format
 msgid "%s AI visits"
 msgstr ""
 
 #. translators: %s: number of clicks lost (demo preview value).
-#: admin/partials/dashboard.php:913
+#: admin/partials/dashboard.php:921
 #, php-format
 msgid "-%s clicks"
 msgstr ""
 
-#: admin/partials/dashboard.php:934
+#: admin/partials/dashboard.php:942
 msgid "Analyze"
 msgstr ""
 
-#: admin/partials/dashboard.php:961
+#: admin/partials/dashboard.php:969
 msgid "Your semantic cocoons, built automatically"
 msgstr ""
 
-#: admin/partials/dashboard.php:962
+#: admin/partials/dashboard.php:970
 msgid "Pro maps your pages into cocoons and plans them. Ultra creates the links between them and measures the clicks you gain, without touching your content."
 msgstr ""
 
-#: admin/partials/dashboard.php:964
+#: admin/partials/dashboard.php:972
 msgid "Discover cocoons"
 msgstr ""
 
-#: admin/partials/dashboard.php:977
+#: admin/partials/dashboard.php:985
 msgid "Impact measurement"
 msgstr ""
 
-#: admin/partials/dashboard.php:984
+#: admin/partials/dashboard.php:992
 msgid "Pro measures the impact of every action"
 msgstr ""
 
-#: admin/partials/dashboard.php:985
+#: admin/partials/dashboard.php:993
 msgid "Before/after over 30 days for every optimization: Google clicks, positions, visits from AI chats. You see what really works."
 msgstr ""
 
-#: admin/partials/dashboard.php:986
-#: admin/partials/seo-settings.php:663
-#: hack-the-seo.php:972
-#: hack-the-seo.php:1367
+#: admin/partials/dashboard.php:994
+#: admin/partials/seo-settings.php:671
+#: hack-the-seo.php:1024
+#: hack-the-seo.php:1432
 msgid "Go Pro"
 msgstr ""
 
-#: admin/partials/dashboard.php:993
+#: admin/partials/dashboard.php:1001
 msgid "Recent activity"
 msgstr ""
 
-#: admin/partials/dashboard.php:998
+#: admin/partials/dashboard.php:1006
 msgid "Tracking starts now"
 msgstr ""
 
-#: admin/partials/dashboard.php:999
+#: admin/partials/dashboard.php:1007
 msgid "AI crawler visits and plugin activity will appear here."
 msgstr ""
 
 #. translators: %s: name of the detected SEO plugin.
-#: admin/partials/dashboard.php:1035
+#: admin/partials/dashboard.php:1043
 #, php-format
 msgid "%s is active on this site"
 msgstr ""
 
-#: admin/partials/dashboard.php:1041
+#: admin/partials/dashboard.php:1049
 msgid "Bring over your titles, descriptions, noindex, canonical and redirects without losing anything. Preview the import before it runs, and undo it afterwards."
 msgstr ""
 
-#: admin/partials/dashboard.php:1044
+#: admin/partials/dashboard.php:1052
 #: admin/partials/onboarding.php:331
 msgid "Open the import wizard"
 msgstr ""
 
-#: admin/partials/dashboard.php:1054
+#: admin/partials/dashboard.php:1062
 msgid "Re-run the site analysis"
 msgstr ""
 
 #. translators: %s: number of pages not yet analysed.
-#: admin/partials/dashboard.php:1060
+#: admin/partials/dashboard.php:1068
 #, php-format
 msgid "%s page(s) have no score yet. The calculation runs locally."
 msgstr ""
 
-#: admin/partials/dashboard.php:1064
+#: admin/partials/dashboard.php:1072
 msgid "All your pages have a score. Re-run it after a batch of edits."
 msgstr ""
 
-#: admin/partials/dashboard.php:1097
+#: admin/partials/dashboard.php:1105
 msgid "Technical details"
 msgstr ""
 
 #. translators: %s: health-check score percentage.
-#: admin/partials/dashboard.php:1105
+#: admin/partials/dashboard.php:1113
 #, php-format
 msgid "%s%% OK"
 msgstr ""
 
-#: admin/partials/dashboard.php:1118
+#: admin/partials/dashboard.php:1126
 msgid "Plugin health"
 msgstr ""
 
-#: admin/partials/dashboard.php:1126
-#: admin/partials/migration-wizard.php:1160
-#: admin/partials/migration-wizard.php:1175
-#: admin/partials/migration-wizard.php:1184
+#: admin/partials/dashboard.php:1134
+#: admin/partials/migration-wizard.php:1177
+#: admin/partials/migration-wizard.php:1192
+#: admin/partials/migration-wizard.php:1201
 #: admin/partials/redirections.php:83
 #: admin/partials/redirections.php:116
-#: hack-the-seo.php:967
+#: hack-the-seo.php:1017
+#: modules/class-hts-feedback.php:57
 #: modules/class-hts-health-check.php:109
 msgid "Redirects"
 msgstr ""
 
-#: admin/partials/dashboard.php:1129
+#: admin/partials/dashboard.php:1137
 #: admin/partials/health.php:475
 #: admin/partials/health.php:822
+#: admin/partials/mcp.php:384
 msgid "OK"
 msgstr ""
 
-#: admin/partials/dashboard.php:1133
+#: admin/partials/dashboard.php:1141
 msgid "Agents"
 msgstr ""
 
-#: admin/partials/dashboard.php:1133
-#: admin/partials/upgrade.php:162
+#: admin/partials/dashboard.php:1141
+#: admin/partials/upgrade.php:184
 msgid "Search Console"
 msgstr ""
 
-#: admin/partials/dashboard.php:1145
+#: admin/partials/dashboard.php:1153
 msgid "See the full diagnostic"
 msgstr ""
 
-#: admin/partials/dashboard.php:1238
+#: admin/partials/dashboard.php:1246
 #: admin/partials/health.php:827
 #: admin/partials/onboarding.php:623
 msgid "Analyzing…"
 msgstr ""
 
-#: admin/partials/dashboard.php:1239
+#: admin/partials/dashboard.php:1247
 #: admin/partials/onboarding.php:624
 msgid "The analysis was interrupted. Try again."
 msgstr ""
 
-#: admin/partials/dashboard.php:1241
+#: admin/partials/dashboard.php:1249
 #: admin/partials/onboarding.php:626
 msgid "The analysis could not finish. Try again."
 msgstr ""
 
-#: admin/partials/dashboard.php:1242
+#: admin/partials/dashboard.php:1250
 #: admin/partials/onboarding.php:627
 msgid "Network error. Reload the page."
 msgstr ""
 
-#: admin/partials/dashboard.php:1260
+#: admin/partials/dashboard.php:1268
 msgid "Replay the guided tour"
 msgstr ""
 
 #: admin/partials/health.php:94
-#: admin/partials/seo-settings.php:1773
+#: admin/partials/seo-settings.php:1849
 msgid "The Health module is not available"
 msgstr ""
 
@@ -1802,8 +1808,8 @@ msgid "Permalinks"
 msgstr ""
 
 #: admin/partials/health.php:239
-#: modules/class-hts-meta-tags.php:1783
-#: modules/class-hts-meta-tags.php:1794
+#: modules/class-hts-meta-tags.php:1806
+#: modules/class-hts-meta-tags.php:1817
 msgid "Custom"
 msgstr ""
 
@@ -1824,7 +1830,7 @@ msgid "WP-Cron disabled: schedule a server cron"
 msgstr ""
 
 #: admin/partials/health.php:256
-#: admin/partials/seo-settings.php:1722
+#: admin/partials/seo-settings.php:1798
 msgid "Active"
 msgstr ""
 
@@ -1901,8 +1907,8 @@ msgid "None"
 msgstr ""
 
 #: admin/partials/health.php:330
-#: admin/partials/seo-settings.php:1208
-#: admin/partials/seo-settings.php:1433
+#: admin/partials/seo-settings.php:1216
+#: admin/partials/seo-settings.php:1441
 msgid "robots.txt file"
 msgstr ""
 
@@ -1916,14 +1922,14 @@ msgstr ""
 
 #: admin/partials/health.php:341
 #: admin/partials/onboarding.php:231
-#: admin/partials/seo-settings.php:1581
+#: admin/partials/seo-settings.php:1632
 msgid "llms.txt file"
 msgstr ""
 
 #: admin/partials/health.php:349
 #: admin/partials/onboarding.php:234
-#: admin/partials/seo-settings.php:1211
-#: admin/partials/seo-settings.php:1463
+#: admin/partials/seo-settings.php:1219
+#: admin/partials/seo-settings.php:1471
 msgid "IndexNow"
 msgstr ""
 
@@ -1937,7 +1943,7 @@ msgstr ""
 
 #: admin/partials/health.php:373
 #: admin/partials/seo-settings.php:147
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Health"
 msgstr ""
 
@@ -2057,7 +2063,8 @@ msgid "The health check failed."
 msgstr ""
 
 #: admin/partials/health.php:831
-#: admin/partials/seo-settings.php:2003
+#: admin/partials/mcp.php:464
+#: admin/partials/seo-settings.php:2079
 msgid "Network error."
 msgstr ""
 
@@ -2066,14 +2073,296 @@ msgid "Saved"
 msgstr ""
 
 #: admin/partials/health.php:834
-#: admin/partials/migration-wizard.php:1118
-#: modules/class-hts-sitemap.php:3139
+#: admin/partials/mcp.php:384
+#: admin/partials/migration-wizard.php:1131
+#: modules/class-hts-sitemap.php:3178
 msgid "Error"
+msgstr ""
+
+#: admin/partials/mcp.php:19
+msgid "You are not allowed to view this page."
+msgstr ""
+
+#: admin/partials/mcp.php:44
+msgid "Connection"
+msgstr ""
+
+#: admin/partials/mcp.php:45
+msgid "What it can do"
+msgstr ""
+
+#: admin/partials/mcp.php:46
+msgid "Activity"
+msgstr ""
+
+#: admin/partials/mcp.php:56
+#: hack-the-seo.php:1022
+msgid "AI connection"
+msgstr ""
+
+#: admin/partials/mcp.php:57
+#: admin/partials/seo-settings.php:1600
+msgid "Let Claude read your SEO data straight from this site. Read-only: an agent can look, never change anything."
+msgstr ""
+
+#: admin/partials/mcp.php:65
+msgid "WordPress ready"
+msgstr ""
+
+#. translators: %s: required WordPress version.
+#: admin/partials/mcp.php:67
+#, php-format
+msgid "Needs WordPress %s"
+msgstr ""
+
+#. translators: %s: MCP adapter version.
+#: admin/partials/mcp.php:73
+#, php-format
+msgid "MCP server %s"
+msgstr ""
+
+#: admin/partials/mcp.php:74
+msgid "MCP server off"
+msgstr ""
+
+#. translators: %d: number of read-only tools.
+#: admin/partials/mcp.php:79
+#, php-format
+msgid "%d read-only tool"
+msgid_plural "%d read-only tools"
+msgstr[0] ""
+msgstr[1] ""
+
+#: admin/partials/mcp.php:83
+msgid "HTTPS"
+msgstr ""
+
+#: admin/partials/mcp.php:83
+msgid "HTTPS required"
+msgstr ""
+
+#: admin/partials/mcp.php:104
+msgid "An AI agent"
+msgstr ""
+
+#. translators: %s: name of the connected AI client, e.g. Claude Code.
+#: admin/partials/mcp.php:115
+#, php-format
+msgid "%s is connected"
+msgstr ""
+
+#. translators: %s: name of the AI client that connected last.
+#: admin/partials/mcp.php:121
+#, php-format
+msgid "Last connected: %s"
+msgstr ""
+
+#. translators: 1: WordPress account, 2: human time difference, e.g. "3 minutes".
+#: admin/partials/mcp.php:134
+#, php-format
+msgid "Session opened with the account %1$s, %2$s ago."
+msgstr ""
+
+#. translators: 1: tool name, 2: human time difference.
+#: admin/partials/mcp.php:142
+#, php-format
+msgid "Last tool called: %1$s, %2$s ago."
+msgstr ""
+
+#: admin/partials/mcp.php:153
+msgid "See the activity"
+msgstr ""
+
+#. translators: %s: current WordPress version.
+#: admin/partials/mcp.php:187
+#, php-format
+msgid "This feature needs WordPress 6.9 or newer. This site runs %s. Everything else on the plugin keeps working exactly as before."
+msgstr ""
+
+#: admin/partials/mcp.php:203
+msgid "Step 1 — Create your key"
+msgstr ""
+
+#: admin/partials/mcp.php:204
+msgid "One click. The key is created by WordPress itself and stays in your own database: no account, no sign-up, nothing leaves this site."
+msgstr ""
+
+#: admin/partials/mcp.php:210
+msgid "WordPress only issues connection keys over HTTPS. Enable HTTPS on this site, then come back to this page."
+msgstr ""
+
+#: admin/partials/mcp.php:218
+msgid "Create a connection key"
+msgstr ""
+
+#: admin/partials/mcp.php:233
+msgid "Your connection line — paste it into your AI client"
+msgstr ""
+
+#: admin/partials/mcp.php:234
+msgid "Pick the line matching the tool you use. Copy it now: for your security, WordPress shows the key only once."
+msgstr ""
+
+#: admin/partials/mcp.php:239
+msgid "Claude Code — paste in a terminal"
+msgstr ""
+
+#: admin/partials/mcp.php:245
+msgid "Claude Desktop — add to your configuration file"
+msgstr ""
+
+#: admin/partials/mcp.php:249
+msgid "In Claude Desktop the file is under Settings, Developer, Edit config. Restart the app after saving."
+msgstr ""
+
+#: admin/partials/mcp.php:259
+msgid "Step 2 — Check that it works"
+msgstr ""
+
+#: admin/partials/mcp.php:260
+msgid "Ask your agent this question. If it answers with real figures, you are connected."
+msgstr ""
+
+#: admin/partials/mcp.php:264
+msgid "Which of my pages has no AI crawler ever visited?"
+msgstr ""
+
+#: admin/partials/mcp.php:271
+msgid "Endpoint"
+msgstr ""
+
+#. translators: 1: adapter version, 2: where the library comes from.
+#: admin/partials/mcp.php:277
+#, php-format
+msgid "MCP adapter %1$s (%2$s)"
+msgstr ""
+
+#: admin/partials/mcp.php:306
+msgid "Administrator"
+msgstr ""
+
+#: admin/partials/mcp.php:307
+msgid "Contributor"
+msgstr ""
+
+#: admin/partials/mcp.php:310
+msgid "Read"
+msgstr ""
+
+#. translators: %d: number of tools.
+#: admin/partials/mcp.php:315
+#, php-format
+msgid "%d tools, all read-only"
+msgstr ""
+
+#: admin/partials/mcp.php:319
+#: admin/partials/mcp.php:394
+msgid "Tool"
+msgstr ""
+
+#: admin/partials/mcp.php:320
+msgid "What it returns"
+msgstr ""
+
+#: admin/partials/mcp.php:321
+msgid "Minimum role"
+msgstr ""
+
+#: admin/partials/mcp.php:322
+msgid "Access"
+msgstr ""
+
+#: admin/partials/mcp.php:327
+msgid "No tool registered"
+msgstr ""
+
+#: admin/partials/mcp.php:328
+msgid "An agent sees exactly what your own WordPress account is allowed to see, never more. No visitor data ever leaves this site."
+msgstr ""
+
+#: admin/partials/mcp.php:339
+msgid "Let your agent act, not just look"
+msgstr ""
+
+#: admin/partials/mcp.php:343
+msgid "The free plugin lets an agent read. The Pro version lets it work: it applies the fix, and you can undo it."
+msgstr ""
+
+#: admin/partials/mcp.php:346
+msgid "Apply a correction and roll it back, with a full history of what changed"
+msgstr ""
+
+#: admin/partials/mcp.php:347
+msgid "Build content groups and internal links, then check the result"
+msgstr ""
+
+#: admin/partials/mcp.php:348
+msgid "Write and refresh content, generate images and alt text"
+msgstr ""
+
+#: admin/partials/mcp.php:349
+msgid "Connect from claude.ai in one click: paste a URL, approve, done. No key to copy."
+msgstr ""
+
+#: admin/partials/mcp.php:363
+msgid "See the Pro version"
+msgstr ""
+
+#: admin/partials/mcp.php:379
+msgctxt "date format with time"
+msgid "M j, H:i"
+msgstr ""
+
+#: admin/partials/mcp.php:392
+msgid "When"
+msgstr ""
+
+#: admin/partials/mcp.php:393
+msgid "Account"
+msgstr ""
+
+#: admin/partials/mcp.php:395
+msgid "Result"
+msgstr ""
+
+#: admin/partials/mcp.php:396
+#: admin/partials/visites-ia.php:928
+msgid "Time"
+msgstr ""
+
+#: admin/partials/mcp.php:403
+msgid "No agent has called yet"
+msgstr ""
+
+#: admin/partials/mcp.php:404
+msgid "Once an agent is connected, every call it makes shows up here: when, which account, which tool, and how long it took."
+msgstr ""
+
+#: admin/partials/mcp.php:408
+msgid "Agent activity"
+msgstr ""
+
+#. translators: %d: number of calls kept in the log.
+#: admin/partials/mcp.php:412
+#, php-format
+msgid "The last %d calls made by an AI agent on this site. Kept locally, never sent anywhere."
+msgstr ""
+
+#: admin/partials/mcp.php:461
+msgid "Creating…"
+msgstr ""
+
+#: admin/partials/mcp.php:462
+msgid "Key created. Copy it now."
+msgstr ""
+
+#: admin/partials/mcp.php:463
+msgid "The key could not be created."
 msgstr ""
 
 #: admin/partials/migration-wizard.php:69
 #: admin/partials/migration-wizard.php:185
-#: admin/partials/upgrade.php:430
+#: admin/partials/upgrade.php:452
 msgid "Import from another SEO plugin"
 msgstr ""
 
@@ -2109,8 +2398,8 @@ msgid "Indexing rules per page and per archive (categories, tags, author, date, 
 msgstr ""
 
 #: admin/partials/migration-wizard.php:159
-#: admin/partials/migration-wizard.php:1157
-#: admin/partials/migration-wizard.php:1171
+#: admin/partials/migration-wizard.php:1174
+#: admin/partials/migration-wizard.php:1188
 #: admin/partials/onboarding.php:229
 #: admin/partials/seo-settings.php:198
 #: admin/partials/_helpers.php:752
@@ -2169,7 +2458,7 @@ msgid "Previous plugin"
 msgstr ""
 
 #: admin/partials/migration-wizard.php:198
-#: admin/partials/migration-wizard.php:1117
+#: admin/partials/migration-wizard.php:1130
 msgid "Done"
 msgstr ""
 
@@ -2198,7 +2487,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: admin/partials/migration-wizard.php:249
-#: admin/partials/seo-settings.php:1617
+#: admin/partials/seo-settings.php:1668
 #: modules/class-hts-seo-panel.php:1270
 msgid "Preview"
 msgstr ""
@@ -2217,13 +2506,13 @@ msgstr ""
 
 #: admin/partials/migration-wizard.php:292
 #: admin/partials/migration-wizard.php:328
-#: admin/partials/migration-wizard.php:368
+#: admin/partials/migration-wizard.php:381
 #: modules/class-hts-tour.php:150
 msgid "Back"
 msgstr ""
 
 #: admin/partials/migration-wizard.php:294
-#: admin/partials/migration-wizard.php:1166
+#: admin/partials/migration-wizard.php:1183
 msgid "Set up without importing"
 msgstr ""
 
@@ -2247,308 +2536,307 @@ msgstr ""
 msgid "Who handles what?"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:336
-msgid "Choose what Hack The SEO takes over. Two SEO plugins handling the same thing produce duplicate tags."
+#: admin/partials/migration-wizard.php:339
+msgid "By default Hack The SEO steps aside wherever your current plugin is in charge, so nothing is emitted twice. Use this step to take back whatever you want it to handle."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:346
-msgid "Two SEO plugins active at the same time produce duplicate meta titles, conflicting canonical URLs, duplicate schema and two sitemaps. Your data is now in Hack The SEO, so the previous plugin can be deactivated."
+#: admin/partials/migration-wizard.php:359
+msgid "Your data is now in Hack The SEO, but the previous plugin still produces the output, so nothing has changed on your pages yet. Nothing is duplicated: Hack The SEO steps aside wherever the other plugin is in charge. Deactivate it to let your imported settings take over, or keep both and choose module by module from the Overlaps screen."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:352
+#: admin/partials/migration-wizard.php:365
 msgid "Previous SEO plugin"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:353
+#: admin/partials/migration-wizard.php:366
 msgid "It will be deactivated, not deleted. Its data stays in the database and you can reactivate it at any time."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:363
+#: admin/partials/migration-wizard.php:376
 msgid "Deactivate"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:374
+#: admin/partials/migration-wizard.php:387
 msgid "Skip this step"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:379
+#: admin/partials/migration-wizard.php:392
 msgid "Deactivate the previous SEO plugin"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:381
+#: admin/partials/migration-wizard.php:394
 msgid "Optional step: you can also do this from the Plugins screen."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:394
+#: admin/partials/migration-wizard.php:407
 msgid "What was not imported, and why"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:396
+#: admin/partials/migration-wizard.php:409
 msgid "Rank tracking and analytics: Hack The SEO does not include a tracker. Check your Google Search Console directly."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:397
+#: admin/partials/migration-wizard.php:410
 msgid "Dedicated SEO roles: the native WordPress capabilities are used instead."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:398
+#: admin/partials/migration-wizard.php:411
 msgid "Performance settings (minification, lazy load): out of scope, use a dedicated plugin."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:399
+#: admin/partials/migration-wizard.php:412
 msgid "Social links and profiles: handled by your theme or a social plugin."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:408
+#: admin/partials/migration-wizard.php:421
 msgid "Migration complete"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:410
+#: admin/partials/migration-wizard.php:423
 msgid "A summary of what was imported."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:435
+#: admin/partials/migration-wizard.php:448
 msgid "Removes the imported redirects and restores the \"who handles what\" split from before the import. The imported metas are kept: nothing is destroyed."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:436
+#: admin/partials/migration-wizard.php:449
 msgid "Roll back the migration"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:446
+#: admin/partials/migration-wizard.php:459
 #: modules/class-hts-redirects.php:1004
 msgid "Preview before import"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:447
+#: admin/partials/migration-wizard.php:460
 msgid "Simulation: nothing is written until you start the import."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:453
+#: admin/partials/migration-wizard.php:466
 msgid "Rules detected"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:454
+#: admin/partials/migration-wizard.php:467
 msgid "Will be imported"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:455
+#: admin/partials/migration-wizard.php:468
 msgid "Rejected"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:459
+#: admin/partials/migration-wizard.php:472
 msgid "Rejected rules and reason"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:463
+#: admin/partials/migration-wizard.php:476
 msgid "Sample of the rules that will be imported"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1106
+#: admin/partials/migration-wizard.php:1119
 msgid "Detection failed:"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1107
+#: admin/partials/migration-wizard.php:1120
 msgid "Retry"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1108
+#: admin/partials/migration-wizard.php:1121
 msgid "The server did not respond within 20 seconds. A security plugin may be blocking AJAX requests."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1109
+#: admin/partials/migration-wizard.php:1122
 msgid "Unknown server error."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1110
+#: admin/partials/migration-wizard.php:1123
 msgid "The server response could not be read. Another plugin is probably writing to the page."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1111
+#: admin/partials/migration-wizard.php:1124
 msgid "Pending"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1112
+#: admin/partials/migration-wizard.php:1125
 msgid "Running…"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1113
+#: admin/partials/migration-wizard.php:1126
 msgid "Nothing to import"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1119
+#: admin/partials/migration-wizard.php:1132
 msgid "Importing…"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1120
+#: admin/partials/migration-wizard.php:1133
 msgid "Import complete."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1123
+#: admin/partials/migration-wizard.php:1136
 msgid "Continue"
 msgstr ""
 
 #. translators: %1$d: progress percentage. %2$d: number of items processed. %3$d: total number of items.
-#: admin/partials/migration-wizard.php:1125
+#: admin/partials/migration-wizard.php:1138
 #, php-format
 msgid "%1$d%%: %2$d / %3$d items processed"
 msgstr ""
 
 #. translators: %d: number of imported items.
-#: admin/partials/migration-wizard.php:1127
+#: admin/partials/migration-wizard.php:1140
 #, php-format
 msgid "%d imported"
 msgstr ""
 
 #. translators: %d: number of imported redirect rules.
-#: admin/partials/migration-wizard.php:1129
+#: admin/partials/migration-wizard.php:1142
 #, php-format
 msgid "%d rules imported"
 msgstr ""
 
 #. translators: %d: number of imported settings.
-#: admin/partials/migration-wizard.php:1131
+#: admin/partials/migration-wizard.php:1144
 #, php-format
 msgid "%d settings"
 msgstr ""
 
 #. translators: %d: number of items that failed to import.
-#: admin/partials/migration-wizard.php:1133
+#: admin/partials/migration-wizard.php:1146
 #, php-format
 msgid "%d failed"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1134
+#: admin/partials/migration-wizard.php:1147
 msgid "The settings could not be applied."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1136
+#: admin/partials/migration-wizard.php:1149
 msgid "Applying…"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1137
-#: modules/class-hts-migration-wizard.php:2336
+#: admin/partials/migration-wizard.php:1150
+#: modules/class-hts-migration-wizard.php:2361
 msgid "Deactivating…"
 msgstr ""
 
 #. translators: %s: name of the previous SEO plugin that was deactivated.
-#: admin/partials/migration-wizard.php:1139
+#: admin/partials/migration-wizard.php:1152
 #, php-format
 msgid "%s is deactivated. Hack The SEO now handles the site SEO on its own."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1140
+#: admin/partials/migration-wizard.php:1153
 msgid "The plugin could not be deactivated. You can do it from the Plugins screen."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1141
+#: admin/partials/migration-wizard.php:1154
 msgid "Finish"
 msgstr ""
 
-#. translators: %s: name of the previous SEO plugin still active.
-#: admin/partials/migration-wizard.php:1143
+#: admin/partials/migration-wizard.php:1160
 #, php-format
-msgid "%s is still active: deactivate it to avoid duplicate tags."
+msgid "%s is still active, so it is still producing the output and your import is not visible yet. Nothing is duplicated."
 msgstr ""
 
 #. translators: %s: name of the previous SEO plugin that was deactivated.
-#: admin/partials/migration-wizard.php:1145
+#: admin/partials/migration-wizard.php:1162
 #, php-format
 msgid "%s is deactivated. The migration is complete."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1146
+#: admin/partials/migration-wizard.php:1163
 msgid "Roll back the migration?\\n\\nThe imported redirects will be deleted. The imported metas will be kept."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1147
+#: admin/partials/migration-wizard.php:1164
 msgid "Migration rolled back. The page will reload."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1148
+#: admin/partials/migration-wizard.php:1165
 msgid "The preview failed:"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1149
+#: admin/partials/migration-wizard.php:1166
 msgid "the previous plugin"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1150
+#: admin/partials/migration-wizard.php:1167
 msgid "No rules were rejected."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1151
+#: admin/partials/migration-wizard.php:1168
 msgid "No rules to import."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1154
-#: admin/partials/migration-wizard.php:1168
-#: admin/partials/migration-wizard.php:1181
+#: admin/partials/migration-wizard.php:1171
+#: admin/partials/migration-wizard.php:1185
+#: admin/partials/migration-wizard.php:1198
 msgid "Meta titles"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1155
-#: admin/partials/migration-wizard.php:1169
-#: admin/partials/migration-wizard.php:1182
+#: admin/partials/migration-wizard.php:1172
+#: admin/partials/migration-wizard.php:1186
+#: admin/partials/migration-wizard.php:1199
 msgid "Meta descriptions"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1156
+#: admin/partials/migration-wizard.php:1173
 msgid "Robots (noindex)"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1158
-#: admin/partials/migration-wizard.php:1172
+#: admin/partials/migration-wizard.php:1175
+#: admin/partials/migration-wizard.php:1189
 msgid "Focus keywords"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1159
-#: admin/partials/migration-wizard.php:1173
+#: admin/partials/migration-wizard.php:1176
+#: admin/partials/migration-wizard.php:1190
 msgid "Pillar pages"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1161
-#: admin/partials/migration-wizard.php:1185
+#: admin/partials/migration-wizard.php:1178
+#: admin/partials/migration-wizard.php:1202
 msgid "Open Graph"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1163
+#: admin/partials/migration-wizard.php:1180
 msgid "Automatic import unavailable"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1164
+#: admin/partials/migration-wizard.php:1181
 msgid "Hack The SEO cannot read the data from this plugin yet. You can still hand the site SEO over to it, then deactivate the old plugin. Your settings will need to be entered again."
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1165
+#: admin/partials/migration-wizard.php:1182
 msgid "Start the import"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1170
+#: admin/partials/migration-wizard.php:1187
 msgid "Robots meta (noindex / nofollow)"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1174
+#: admin/partials/migration-wizard.php:1191
 msgid "Open Graph and Twitter Cards"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1176
+#: admin/partials/migration-wizard.php:1193
 msgid "Global settings and archive indexing"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1177
+#: admin/partials/migration-wizard.php:1194
 msgid "Schema (local business, organization)"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1180
+#: admin/partials/migration-wizard.php:1197
 msgid "Open Plugins"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1183
+#: admin/partials/migration-wizard.php:1200
 msgid "Robots meta"
 msgstr ""
 
-#: admin/partials/migration-wizard.php:1186
+#: admin/partials/migration-wizard.php:1203
 msgid "Canonical, keywords, pillars"
 msgstr ""
 
@@ -2618,17 +2906,17 @@ msgid "Switch to readable URLs (/sample-post/)"
 msgstr ""
 
 #: admin/partials/onboarding.php:390
-#: admin/partials/seo-settings.php:760
+#: admin/partials/seo-settings.php:768
 msgid "Home page title"
 msgstr ""
 
 #: admin/partials/onboarding.php:395
-#: admin/partials/seo-settings.php:769
+#: admin/partials/seo-settings.php:777
 msgid "Home page description"
 msgstr ""
 
 #: admin/partials/onboarding.php:403
-#: admin/partials/seo-settings.php:874
+#: admin/partials/seo-settings.php:882
 msgid "Social profiles"
 msgstr ""
 
@@ -3136,7 +3424,7 @@ msgid "Indexing"
 msgstr ""
 
 #: admin/partials/seo-settings.php:141
-#: admin/partials/seo-settings.php:1702
+#: admin/partials/seo-settings.php:1774
 msgid "Modules"
 msgstr ""
 
@@ -3181,8 +3469,8 @@ msgid "301 redirects, 404 log and redirect suggestions."
 msgstr ""
 
 #: admin/partials/seo-settings.php:210
-#: admin/partials/seo-settings.php:710
-#: admin/partials/seo-settings.php:1063
+#: admin/partials/seo-settings.php:718
+#: admin/partials/seo-settings.php:1071
 msgid "Automatic table of contents"
 msgstr ""
 
@@ -3227,7 +3515,7 @@ msgid "Reviews"
 msgstr ""
 
 #: admin/partials/seo-settings.php:230
-#: admin/partials/seo-settings.php:537
+#: admin/partials/seo-settings.php:545
 msgid "Local business"
 msgstr ""
 
@@ -3240,1076 +3528,1109 @@ msgid "Job offers"
 msgstr ""
 
 #: admin/partials/seo-settings.php:233
-#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3319
 msgid "Software"
 msgstr ""
 
 #: admin/partials/seo-settings.php:234
-#: admin/partials/seo-settings.php:1376
+#: admin/partials/seo-settings.php:1384
 msgid "Author pages"
 msgstr ""
 
 #: admin/partials/seo-settings.php:319
-#: admin/partials/seo-settings.php:499
+#: admin/partials/seo-settings.php:507
 #: modules/class-hts-breadcrumbs.php:103
-#: modules/class-hts-breadcrumbs.php:437
+#: modules/class-hts-breadcrumbs.php:441
 msgid "Home"
 msgstr ""
 
-#: admin/partials/seo-settings.php:453
+#: admin/partials/seo-settings.php:461
 msgid "SEO settings updated"
 msgstr ""
 
-#: admin/partials/seo-settings.php:576
+#: admin/partials/seo-settings.php:584
 msgid "This module is currently turned off: settings are saved but have no effect until you enable it in the Modules tab."
 msgstr ""
 
-#: admin/partials/seo-settings.php:640
-#: hack-the-seo.php:971
-#: hack-the-seo.php:1366
+#: admin/partials/seo-settings.php:648
+#: hack-the-seo.php:1023
+#: hack-the-seo.php:1422
 msgid "Settings"
 msgstr ""
 
-#: admin/partials/seo-settings.php:641
+#: admin/partials/seo-settings.php:649
 msgid "How your site presents itself to Google, social networks and AI assistants. Everything is computed on your own server."
 msgstr ""
 
-#: admin/partials/seo-settings.php:672
+#: admin/partials/seo-settings.php:680
 msgid "Settings saved."
 msgstr ""
 
 #. translators: %s: link to the WordPress reading settings screen.
-#: admin/partials/seo-settings.php:682
+#: admin/partials/seo-settings.php:690
 #, php-format
 msgid "<strong>Your site is invisible to Google.</strong> WordPress is blocking every search engine. Fix this in %s by unchecking \"Discourage search engines from indexing this site\"."
 msgstr ""
 
-#: admin/partials/seo-settings.php:683
+#: admin/partials/seo-settings.php:691
 msgid "Settings → Reading"
 msgstr ""
 
-#: admin/partials/seo-settings.php:700
-#: admin/partials/seo-settings.php:750
+#: admin/partials/seo-settings.php:708
+#: admin/partials/seo-settings.php:758
 msgid "Home page"
 msgstr ""
 
-#: admin/partials/seo-settings.php:701
-#: admin/partials/seo-settings.php:814
+#: admin/partials/seo-settings.php:709
+#: admin/partials/seo-settings.php:822
 msgid "Social sharing"
 msgstr ""
 
-#: admin/partials/seo-settings.php:713
-#: admin/partials/seo-settings.php:1133
+#: admin/partials/seo-settings.php:721
+#: admin/partials/seo-settings.php:1141
 msgid "Archive URLs"
 msgstr ""
 
-#: admin/partials/seo-settings.php:715
-#: admin/partials/seo-settings.php:1168
+#: admin/partials/seo-settings.php:723
+#: admin/partials/seo-settings.php:1176
 #: modules/class-hts-seo-panel.php:1272
 msgid "Advanced"
 msgstr ""
 
-#: admin/partials/seo-settings.php:717
-#: admin/partials/seo-settings.php:1215
+#: admin/partials/seo-settings.php:725
+#: admin/partials/seo-settings.php:1223
 msgid "Jump to a section"
 msgstr ""
 
 #. translators: %s: name of the detected SEO plugin.
-#: admin/partials/seo-settings.php:730
+#: admin/partials/seo-settings.php:738
 #, php-format
 msgid "%s is active: the import assistant brings over its settings and metadata without overwriting anything, with a preview before it is applied."
 msgstr ""
 
-#: admin/partials/seo-settings.php:735
+#: admin/partials/seo-settings.php:743
 msgid "Open the import assistant"
 msgstr ""
 
-#: admin/partials/seo-settings.php:751
+#: admin/partials/seo-settings.php:759
 msgid "What Google shows when someone searches for your brand."
 msgstr ""
 
-#: admin/partials/seo-settings.php:765
+#: admin/partials/seo-settings.php:773
 msgid "Recommended: 50 to 60 characters. Leave empty to use the site name."
 msgstr ""
 
-#: admin/partials/seo-settings.php:773
+#: admin/partials/seo-settings.php:781
 msgid "Recommended: 120 to 160 characters. This is the text below the title in search results."
 msgstr ""
 
-#: admin/partials/seo-settings.php:777
+#: admin/partials/seo-settings.php:785
 msgid "Title separator"
 msgstr ""
 
 #. translators: %s: example of a page title using the separator.
-#: admin/partials/seo-settings.php:790
+#: admin/partials/seo-settings.php:798
 #, php-format
 msgid "Preview: %s"
 msgstr ""
 
-#: admin/partials/seo-settings.php:791
-#: admin/partials/seo-settings.php:2014
+#: admin/partials/seo-settings.php:799
+#: admin/partials/seo-settings.php:2090
 msgid "Page title"
 msgstr ""
 
-#: admin/partials/seo-settings.php:799
+#: admin/partials/seo-settings.php:807
 msgid "Google preview"
 msgstr ""
 
-#: admin/partials/seo-settings.php:803
-#: admin/partials/seo-settings.php:2009
+#: admin/partials/seo-settings.php:811
+#: admin/partials/seo-settings.php:2085
 msgid "Google will pick an excerpt from your page."
 msgstr ""
 
-#: admin/partials/seo-settings.php:815
+#: admin/partials/seo-settings.php:823
 msgid "The preview shown when one of your links is shared."
 msgstr ""
 
-#: admin/partials/seo-settings.php:820
+#: admin/partials/seo-settings.php:828
 msgid "X (Twitter) account"
 msgstr ""
 
-#: admin/partials/seo-settings.php:833
+#: admin/partials/seo-settings.php:841
 msgid "Without the @ sign."
 msgstr ""
 
-#: admin/partials/seo-settings.php:836
+#: admin/partials/seo-settings.php:844
 msgid "Default sharing image"
 msgstr ""
 
-#: admin/partials/seo-settings.php:854
+#: admin/partials/seo-settings.php:862
 msgid "Choose"
 msgstr ""
 
-#: admin/partials/seo-settings.php:864
+#: admin/partials/seo-settings.php:872
 msgid "Used when the page has no featured image. 1200 × 630 px."
 msgstr ""
 
-#: admin/partials/seo-settings.php:875
+#: admin/partials/seo-settings.php:883
 msgid "Linked to your Organization markup (sameAs): it helps Google and AI assistants connect your site to your official accounts."
 msgstr ""
 
-#: admin/partials/seo-settings.php:905
+#: admin/partials/seo-settings.php:913
 msgid "The markup that lets Google and AI assistants understand your pages. Each type is only added when the page qualifies."
 msgstr ""
 
-#: admin/partials/seo-settings.php:928
+#: admin/partials/seo-settings.php:936
 msgid "Business type"
 msgstr ""
 
-#: admin/partials/seo-settings.php:940
+#: admin/partials/seo-settings.php:948
 msgid "Used if \"Local business\" is checked above."
 msgstr ""
 
-#: admin/partials/seo-settings.php:946
+#: admin/partials/seo-settings.php:954
 msgid "Business name"
 msgstr ""
 
-#: admin/partials/seo-settings.php:947
+#: admin/partials/seo-settings.php:955
 msgid "Phone"
 msgstr ""
 
-#: admin/partials/seo-settings.php:948
+#: admin/partials/seo-settings.php:956
 msgid "Address"
 msgstr ""
 
-#: admin/partials/seo-settings.php:949
+#: admin/partials/seo-settings.php:957
 msgid "City"
 msgstr ""
 
-#: admin/partials/seo-settings.php:950
+#: admin/partials/seo-settings.php:958
 msgid "Postal code"
 msgstr ""
 
-#: admin/partials/seo-settings.php:951
+#: admin/partials/seo-settings.php:959
 msgid "Country"
 msgstr ""
 
-#: admin/partials/seo-settings.php:952
+#: admin/partials/seo-settings.php:960
 msgid "Email"
 msgstr ""
 
-#: admin/partials/seo-settings.php:953
+#: admin/partials/seo-settings.php:961
 msgid "Website"
 msgstr ""
 
-#: admin/partials/seo-settings.php:954
-#: modules/class-hts-schema-markup.php:3218
+#: admin/partials/seo-settings.php:962
+#: modules/class-hts-schema-markup.php:3226
 msgid "Price range"
 msgstr ""
 
-#: admin/partials/seo-settings.php:955
+#: admin/partials/seo-settings.php:963
 msgid "Opening hours"
 msgstr ""
 
-#: admin/partials/seo-settings.php:986
+#: admin/partials/seo-settings.php:994
 msgid "The navigation path displayed at the top of your pages."
 msgstr ""
 
-#: admin/partials/seo-settings.php:996
+#: admin/partials/seo-settings.php:1004
 msgid "Separator"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1015
+#: admin/partials/seo-settings.php:1023
 msgid "Home label"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1029
+#: admin/partials/seo-settings.php:1037
 msgid "Max. title length"
 msgstr ""
 
 #. translators: 1: shortcode, 2: PHP function call.
-#: admin/partials/seo-settings.php:1047
+#: admin/partials/seo-settings.php:1055
 #, php-format
 msgid "Manual insertion: %1$s in content, or %2$s in a theme."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1064
+#: admin/partials/seo-settings.php:1072
 msgid "Added at the top of your posts, built from their headings."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1074
+#: admin/partials/seo-settings.php:1082
 msgid "Heading levels"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1078
+#: admin/partials/seo-settings.php:1086
 msgid "Main headings (H2)"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1079
+#: admin/partials/seo-settings.php:1087
 msgid "Headings and subheadings (H2 and H3)"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1091
+#: admin/partials/seo-settings.php:1099
 msgid "Appearance"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1095
+#: admin/partials/seo-settings.php:1103
 msgid "Hack The SEO style"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1096
+#: admin/partials/seo-settings.php:1104
 msgid "Minimal: inherits from the theme"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1108
+#: admin/partials/seo-settings.php:1116
 msgid "Minimum headings"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1120
+#: admin/partials/seo-settings.php:1128
 msgid "Between 2 and 20. Below this number of headings, no table of contents is added."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1134
+#: admin/partials/seo-settings.php:1142
 msgid "Shortens your category and tag URLs. Old addresses are redirected, no link is broken."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1140
+#: admin/partials/seo-settings.php:1148
 msgid "Remove /category/ from category URLs"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1147
+#: admin/partials/seo-settings.php:1155
 msgid "Remove /tag/ from tag URLs"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1155
+#: admin/partials/seo-settings.php:1163
 msgid "Remove /product-category/ from WooCommerce categories"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1169
+#: admin/partials/seo-settings.php:1177
 msgid "Only turn these on if you know why."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1176
+#: admin/partials/seo-settings.php:1184
 msgid "For multilingual sites: links translations to each other. Without a multilingual plugin, it has no effect."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1182
+#: admin/partials/seo-settings.php:1190
 msgid "rel=prev / rel=next tags"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1183
+#: admin/partials/seo-settings.php:1191
 msgid "Links the pages of a paginated series. Google no longer uses them, other search engines still do."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1190
-#: admin/partials/seo-settings.php:1557
-#: admin/partials/seo-settings.php:1682
-#: admin/partials/seo-settings.php:1749
+#: admin/partials/seo-settings.php:1198
+#: admin/partials/seo-settings.php:1565
+#: admin/partials/seo-settings.php:1754
+#: admin/partials/seo-settings.php:1825
 msgid "Save settings"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1191
-#: admin/partials/seo-settings.php:1558
-#: admin/partials/seo-settings.php:1683
-#: admin/partials/seo-settings.php:1750
+#: admin/partials/seo-settings.php:1199
+#: admin/partials/seo-settings.php:1566
+#: admin/partials/seo-settings.php:1755
+#: admin/partials/seo-settings.php:1826
 msgid "Unsaved changes"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1192
-#: admin/partials/seo-settings.php:1559
-#: admin/partials/seo-settings.php:1684
-#: admin/partials/seo-settings.php:1751
+#: admin/partials/seo-settings.php:1200
+#: admin/partials/seo-settings.php:1567
+#: admin/partials/seo-settings.php:1756
+#: admin/partials/seo-settings.php:1827
 msgid "Settings take effect immediately on your site."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1207
-#: admin/partials/seo-settings.php:1355
+#: admin/partials/seo-settings.php:1215
+#: admin/partials/seo-settings.php:1363
 msgid "Archive indexing"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1235
+#: admin/partials/seo-settings.php:1243
 msgid "The list of your pages, served to search engines."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1239
+#: admin/partials/seo-settings.php:1247
 msgid "View sitemap"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1251
+#: admin/partials/seo-settings.php:1259
 msgid "Last generated"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1253
+#: admin/partials/seo-settings.php:1261
 msgid "Never"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1257
+#: admin/partials/seo-settings.php:1265
 msgid "URLs listed"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1262
-#: modules/class-hts-schema-markup.php:3228
+#: admin/partials/seo-settings.php:1270
+#: modules/class-hts-schema-markup.php:3236
 msgid "Status"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1263
+#: admin/partials/seo-settings.php:1271
 msgid "Older than 7 days"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1270
+#: admin/partials/seo-settings.php:1278
 msgid "Generate the XML sitemap"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1275
+#: admin/partials/seo-settings.php:1283
 msgid "Disable the built-in WordPress sitemap"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1276
+#: admin/partials/seo-settings.php:1284
 msgid "Avoids having two competing sitemaps on the same site."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1281
+#: admin/partials/seo-settings.php:1289
 msgid "Include images"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1285
+#: admin/partials/seo-settings.php:1293
 msgid "Include categories and tags"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1290
+#: admin/partials/seo-settings.php:1298
 msgid "Exclude noindex pages"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1291
+#: admin/partials/seo-settings.php:1299
 msgid "Recommended: a page that may not be indexed has no place in the sitemap."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1296
+#: admin/partials/seo-settings.php:1304
 msgid "Content types included"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1312
+#: admin/partials/seo-settings.php:1320
 msgid "URLs per file"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1324
+#: admin/partials/seo-settings.php:1332
 msgid "Between 100 and 50,000. On shared hosting, a low value avoids timeouts."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1332
+#: admin/partials/seo-settings.php:1340
 msgid "Regenerate now"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1343
+#: admin/partials/seo-settings.php:1351
 msgid "Do this after changing a setting: the sitemap is cached."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1356
+#: admin/partials/seo-settings.php:1364
 msgid "These pages list your content without adding anything new. Keeping them out of the index concentrates value on your real pages."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1366
+#: admin/partials/seo-settings.php:1374
 msgid "Category pages"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1367
+#: admin/partials/seo-settings.php:1375
 msgid "Category archives."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1371
+#: admin/partials/seo-settings.php:1379
 msgid "Tag pages"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1372
+#: admin/partials/seo-settings.php:1380
 msgid "Keyword archives."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1377
+#: admin/partials/seo-settings.php:1385
 msgid "Often too little content of their own."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1381
+#: admin/partials/seo-settings.php:1389
 msgid "Date archives"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1382
+#: admin/partials/seo-settings.php:1390
 msgid "Monthly and yearly archives."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1386
+#: admin/partials/seo-settings.php:1394
 msgid "Internal search results"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1387
+#: admin/partials/seo-settings.php:1395
 msgid "Should never be indexed."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1391
+#: admin/partials/seo-settings.php:1399
 msgid "Paginated pages"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1392
+#: admin/partials/seo-settings.php:1400
 msgid "/page/2, /page/3…"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1408
+#: admin/partials/seo-settings.php:1416
 msgid "noindex recommended"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1434
+#: admin/partials/seo-settings.php:1442
 msgid "The crawling instructions given to robots. Comments start with #."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1438
-#: admin/partials/seo-settings.php:1587
+#: admin/partials/seo-settings.php:1446
+#: admin/partials/seo-settings.php:1638
 msgid "View file"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1443
+#: admin/partials/seo-settings.php:1451
 msgid "A physical robots.txt file exists at the root of your site: your server serves it directly, so it takes priority over this editor. For the rules below to apply, delete or empty that file from your host."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1450
+#: admin/partials/seo-settings.php:1458
 msgid "robots.txt file contents"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1452
+#: admin/partials/seo-settings.php:1460
 msgid "Virtual file: changes take effect when you save."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1464
+#: admin/partials/seo-settings.php:1472
 msgid "Notifies Bing and Yandex as soon as a page is published or updated, instead of waiting for their next crawl."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1470
+#: admin/partials/seo-settings.php:1478
 msgid "Submit my content to IndexNow"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1472
+#: admin/partials/seo-settings.php:1480
 msgid "External service: the URL of the published page is sent to api.indexnow.org. No content, no personal data."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1481
+#: admin/partials/seo-settings.php:1489
 msgid "Submissions"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1485
+#: admin/partials/seo-settings.php:1493
 msgid "Successful"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1489
+#: admin/partials/seo-settings.php:1497
 msgid "Errors"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1494
+#: admin/partials/seo-settings.php:1502
 msgid "Last ping"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1500
+#: admin/partials/seo-settings.php:1508
 msgid "Your key:"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1505
+#: admin/partials/seo-settings.php:1513
 msgid "Ping the latest content"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1514
+#: admin/partials/seo-settings.php:1522
 msgid "Regenerate the key"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1523
+#: admin/partials/seo-settings.php:1531
 msgid "Check the key file"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1526
+#: admin/partials/seo-settings.php:1534
 msgid "Sends the 50 most recently updated published pages. Pages set to noindex are never submitted."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1542
+#: admin/partials/seo-settings.php:1550
 msgid "Google Search Console"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1546
+#: admin/partials/seo-settings.php:1554
 msgid "Connect Google Search Console to see your real clicks, impressions and positions next to these settings. Available on the Pro plan."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1582
+#: admin/partials/seo-settings.php:1599
+msgid "Connect an AI agent"
+msgstr ""
+
+#: admin/partials/seo-settings.php:1616
+msgid "Set up the connection"
+msgstr ""
+
+#: admin/partials/seo-settings.php:1616
+msgid "See why"
+msgstr ""
+
+#: admin/partials/seo-settings.php:1633
 msgid "An index of your content, written for AI assistants. It helps them cite your pages correctly."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1593
+#: admin/partials/seo-settings.php:1644
 msgid "Publish /llms.txt"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1597
+#: admin/partials/seo-settings.php:1648
 msgid "Content listed"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1601
+#: admin/partials/seo-settings.php:1652
 msgid "Automatic: your best pages"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1602
+#: admin/partials/seo-settings.php:1653
 msgid "Manual: only the pages you choose"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1626
+#: admin/partials/seo-settings.php:1677
 msgid "Regenerate the file"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1655
-#: admin/partials/seo-settings.php:1667
+#: admin/partials/seo-settings.php:1706
+#: admin/partials/seo-settings.php:1718
+#: modules/class-hts-feedback.php:62
 msgid "AI visit tracking"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1656
+#: admin/partials/seo-settings.php:1707
 msgid "Counts visits arriving from AI chats and AI crawler hits. Stored locally on your site, nothing is sent anywhere."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1661
+#: admin/partials/seo-settings.php:1712
 msgid "See AI visits"
 msgstr ""
 
-#: admin/partials/seo-settings.php:1668
+#: admin/partials/seo-settings.php:1719
 msgid "Covers both pipelines: human visits coming from AI chats (ChatGPT, Perplexity, Claude…) and crawls by AI robots."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1677
-msgid "Everything on this tab runs 100% on your own server: no account, no external service, no data sent anywhere."
-msgstr ""
-
-#: admin/partials/seo-settings.php:1703
-msgid "Turn off a module if another tool already handles it: this avoids duplicate tags."
-msgstr ""
-
-#: admin/partials/seo-settings.php:1722
-msgid "Off"
+#: admin/partials/seo-settings.php:1732
+msgid "Weekly report by email"
 msgstr ""
 
 #: admin/partials/seo-settings.php:1733
+msgid "Once a week, a short email to your site administrator: which AI crawlers came, what broke, and how your score moved. Sent by your own site, to your own address."
+msgstr ""
+
+#: admin/partials/seo-settings.php:1739
+msgid "Send me the weekly report"
+msgstr ""
+
+#: admin/partials/seo-settings.php:1740
+msgid "Nothing is sent on a week with nothing to report, and every email carries a one-click unsubscribe link."
+msgstr ""
+
+#: admin/partials/seo-settings.php:1749
+msgid "Everything on this tab runs 100% on your own server: no account, no external service, no data sent anywhere."
+msgstr ""
+
+#: admin/partials/seo-settings.php:1779
+msgid "Switch a module off to stop it entirely. You do not need to do this to avoid duplicates: Hack The SEO already steps aside wherever another SEO plugin is in charge."
+msgstr ""
+
+#: admin/partials/seo-settings.php:1798
+msgid "Off"
+msgstr ""
+
+#: admin/partials/seo-settings.php:1809
 msgid "The status dot shows the saved state: it updates after you save."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1741
+#: admin/partials/seo-settings.php:1817
 msgid "Another SEO plugin is active alongside Hack The SEO? The overlaps screen shows who outputs what, and lets you pick a single owner per tag."
 msgstr ""
 
-#: admin/partials/seo-settings.php:1743
+#: admin/partials/seo-settings.php:1819
 msgid "Review overlaps"
 msgstr ""
 
-#: admin/partials/seo-settings.php:2000
+#: admin/partials/seo-settings.php:2076
 msgid "Working…"
 msgstr ""
 
-#: admin/partials/seo-settings.php:2001
+#: admin/partials/seo-settings.php:2077
 msgid "Done."
 msgstr ""
 
-#: admin/partials/seo-settings.php:2002
+#: admin/partials/seo-settings.php:2078
 msgid "Failed, please try again."
 msgstr ""
 
-#: admin/partials/seo-settings.php:2004
+#: admin/partials/seo-settings.php:2080
 msgid "Key regenerated, reload the page."
 msgstr ""
 
-#: admin/partials/seo-settings.php:2005
+#: admin/partials/seo-settings.php:2081
 msgid "Sitemap regenerated."
 msgstr ""
 
-#: admin/partials/seo-settings.php:2006
+#: admin/partials/seo-settings.php:2082
 msgid "llms.txt file regenerated."
 msgstr ""
 
 #. translators: %s: number of URLs listed in the llms.txt file.
-#: admin/partials/seo-settings.php:2008
+#: admin/partials/seo-settings.php:2084
 #, php-format
 msgid "%s URLs listed"
 msgstr ""
 
-#: admin/partials/seo-settings.php:2010
+#: admin/partials/seo-settings.php:2086
 msgid "Warning: \"Disallow: /\" under \"User-agent: *\" blocks every search engine from your whole site."
 msgstr ""
 
 #. translators: %s: the misspelled robots.txt directive typed by the user.
-#: admin/partials/seo-settings.php:2012
+#: admin/partials/seo-settings.php:2088
 #, php-format
 msgid "Possible typo: \"%s\" is not a valid robots.txt directive."
 msgstr ""
 
-#: admin/partials/seo-settings.php:2013
+#: admin/partials/seo-settings.php:2089
 #: modules/class-hts-seo-panel.php:1358
 msgid "Choose an image"
 msgstr ""
 
-#: admin/partials/upgrade.php:85
+#: admin/partials/upgrade.php:107
 msgid "Available in Pro"
 msgstr ""
 
-#: admin/partials/upgrade.php:86
+#: admin/partials/upgrade.php:108
 msgid "Available in Ultra"
 msgstr ""
 
-#: admin/partials/upgrade.php:87
+#: admin/partials/upgrade.php:109
 msgid "Pro and Ultra"
 msgstr ""
 
-#: admin/partials/upgrade.php:98
+#: admin/partials/upgrade.php:120
 msgid "The actions list, with a fix on every line"
 msgstr ""
 
-#: admin/partials/upgrade.php:99
+#: admin/partials/upgrade.php:121
 msgid "Your SEO to-do list, finally done"
 msgstr ""
 
-#: admin/partials/upgrade.php:100
+#: admin/partials/upgrade.php:122
 msgid "An audit that only reports is homework. Here, every finding comes with its fix: metas rewritten, schema repaired, redirects created, in bulk when you want. On Ultra, the Inbox turns the backlog into one-click actions, and every change is logged and reversible."
 msgstr ""
 
-#: admin/partials/upgrade.php:105
+#: admin/partials/upgrade.php:127
 msgid "The semantic cocoon view"
 msgstr ""
 
-#: admin/partials/upgrade.php:106
+#: admin/partials/upgrade.php:128
 msgid "Build real topical authority"
 msgstr ""
 
-#: admin/partials/upgrade.php:107
+#: admin/partials/upgrade.php:129
 msgid "A semantic cocoon is one pillar page, its satellite articles, and the internal links that tie them together. Pro reads your whole site and draws that map for you. Ultra goes further: it writes the missing articles and weaves the links automatically, natural anchors included."
 msgstr ""
 
-#: admin/partials/upgrade.php:112
+#: admin/partials/upgrade.php:134
 msgid "Drive your SEO from Claude or ChatGPT"
 msgstr ""
 
-#: admin/partials/upgrade.php:113
-msgid "Hack The SEO is the only WordPress SEO plugin with a native MCP server. Connect your site to the AI assistant you already use, then just ask: where am I losing clicks, where is my cannibalization, what is my GEO score. It answers from your real pages, your real scores and your real Search Console data, never from generic web averages."
+#: admin/partials/upgrade.php:135
+msgid "The free plugin lets an agent READ your SEO. Pro lets it ACT: it applies the fix, builds the cocoon, writes the article, and you can undo any of it. Connect the AI assistant you already use, then just ask: where am I losing clicks, where is my cannibalization, what is my GEO score. It answers from your real pages, your real scores and your real Search Console data, never from generic web averages."
 msgstr ""
 
-#: admin/partials/upgrade.php:128
+#: admin/partials/upgrade.php:150
 msgid "Diagram: Hack The SEO, Search Console and your other MCP tools feed Claude, which returns results in plain language."
 msgstr ""
 
-#: admin/partials/upgrade.php:169
+#: admin/partials/upgrade.php:191
 msgid "Your other MCP tools"
 msgstr ""
 
-#: admin/partials/upgrade.php:183
+#: admin/partials/upgrade.php:205
 msgid "Claude"
 msgstr ""
 
-#: admin/partials/upgrade.php:191
+#: admin/partials/upgrade.php:213
 msgid "RESULT"
 msgstr ""
 
-#: admin/partials/upgrade.php:192
+#: admin/partials/upgrade.php:214
 msgid "Full site audit"
 msgstr ""
 
-#: admin/partials/upgrade.php:194
+#: admin/partials/upgrade.php:216
 msgid "GEO score computed"
 msgstr ""
 
-#: admin/partials/upgrade.php:196
+#: admin/partials/upgrade.php:218
 msgid "404s handled in one click"
 msgstr ""
 
-#: admin/partials/upgrade.php:198
+#: admin/partials/upgrade.php:220
 msgid "in plain language"
 msgstr ""
 
-#: admin/partials/upgrade.php:200
+#: admin/partials/upgrade.php:222
 msgid "read-only, reversible"
 msgstr ""
 
-#: admin/partials/upgrade.php:216
+#: admin/partials/upgrade.php:238
 msgid "Technical SEO: meta, schema, sitemap, redirects, 404"
 msgstr ""
 
-#: admin/partials/upgrade.php:217
+#: admin/partials/upgrade.php:239
 msgid "SEO and GEO scores on every page"
 msgstr ""
 
-#: admin/partials/upgrade.php:218
+#: admin/partials/upgrade.php:240
 msgid "Semantic cocoons (analysis and planning)"
 msgstr ""
 
-#: admin/partials/upgrade.php:219
+#: admin/partials/upgrade.php:241
 msgid "MCP server: drive your SEO from an AI"
 msgstr ""
 
-#: admin/partials/upgrade.php:220
+#: admin/partials/upgrade.php:241
+msgid "Read-only"
+msgstr ""
+
+#: admin/partials/upgrade.php:241
+msgid "Full"
+msgstr ""
+
+#: admin/partials/upgrade.php:242
 msgid "Articles per month"
 msgstr ""
 
-#: admin/partials/upgrade.php:220
+#: admin/partials/upgrade.php:242
 msgid "10, via the SaaS"
 msgstr ""
 
-#: admin/partials/upgrade.php:220
+#: admin/partials/upgrade.php:242
 msgid "30, automatic with images"
 msgstr ""
 
-#: admin/partials/upgrade.php:221
-#: admin/partials/upgrade.php:476
+#: admin/partials/upgrade.php:243
+#: admin/partials/upgrade.php:498
 msgid "Automatic AI internal linking"
 msgstr ""
 
-#: admin/partials/upgrade.php:228
+#: admin/partials/upgrade.php:250
 msgid "No API keys to manage"
 msgstr ""
 
-#: admin/partials/upgrade.php:229
+#: admin/partials/upgrade.php:251
 msgid "AI models, hosting and updates are included in your plan. You install, you connect, it runs."
 msgstr ""
 
-#: admin/partials/upgrade.php:233
+#: admin/partials/upgrade.php:255
 msgid "Reversible by design"
 msgstr ""
 
-#: admin/partials/upgrade.php:234
+#: admin/partials/upgrade.php:256
 msgid "Automated changes are logged in an audit trail and can be reverted. The AI never touches your site outside the limits you set."
 msgstr ""
 
-#: admin/partials/upgrade.php:238
+#: admin/partials/upgrade.php:260
 msgid "Your site, your data"
 msgstr ""
 
-#: admin/partials/upgrade.php:239
+#: admin/partials/upgrade.php:261
 msgid "Everything is applied on your own WordPress. If you cancel, the articles, links and settings already in place stay yours."
 msgstr ""
 
-#: admin/partials/upgrade.php:244
-#: modules/class-hts-sitemap.php:3139
+#: admin/partials/upgrade.php:266
+#: modules/class-hts-sitemap.php:3178
 msgid "Included"
 msgstr ""
 
-#: admin/partials/upgrade.php:245
+#: admin/partials/upgrade.php:267
 msgid "Not included"
 msgstr ""
 
-#: admin/partials/upgrade.php:284
+#: admin/partials/upgrade.php:306
 msgid "Visit hacktheseo.com"
 msgstr ""
 
-#: admin/partials/upgrade.php:288
+#: admin/partials/upgrade.php:310
 msgid "The SEO plugin that executes"
 msgstr ""
 
-#: admin/partials/upgrade.php:289
+#: admin/partials/upgrade.php:311
 msgid "Most SEO plugins hand you a report and wish you luck. The free plugin covers your technical base, 100% locally: meta, schema, sitemaps, redirects, scores, llms.txt and AI visibility. Pro and Ultra add the part that does the work: cocoons planned, articles written, links woven, fixes applied in one click."
 msgstr ""
 
-#: admin/partials/upgrade.php:296
+#: admin/partials/upgrade.php:318
 msgid "Stop reporting. Start executing."
 msgstr ""
 
-#: admin/partials/upgrade.php:297
+#: admin/partials/upgrade.php:319
 msgid "Three things change the day you upgrade. No dashboards to babysit, no homework: you approve, it executes."
 msgstr ""
 
-#: admin/partials/upgrade.php:343
+#: admin/partials/upgrade.php:365
 msgid "App preview"
 msgstr ""
 
-#: admin/partials/upgrade.php:359
+#: admin/partials/upgrade.php:381
 msgid "Where am I losing clicks?"
 msgstr ""
 
-#: admin/partials/upgrade.php:360
+#: admin/partials/upgrade.php:382
 msgid "Where is my cannibalization?"
 msgstr ""
 
-#: admin/partials/upgrade.php:361
+#: admin/partials/upgrade.php:383
 msgid "What is my GEO score?"
 msgstr ""
 
-#: admin/partials/upgrade.php:365
+#: admin/partials/upgrade.php:387
 msgid "Exclusive"
 msgstr ""
 
-#: admin/partials/upgrade.php:368
-msgid "The only WordPress SEO plugin with a native MCP server"
-msgstr ""
-
-#: admin/partials/upgrade.php:371
-msgid "MCP is the standard that lets an AI assistant talk to your site. Yoast, Rank Math and SEOPress do not have one."
-msgstr ""
-
-#: admin/partials/upgrade.php:389
-msgid "Read-only by default. You enable each capability yourself, and every call is logged."
+#: admin/partials/upgrade.php:390
+msgid "The only SEO plugin whose agent sees which AI robots came through"
 msgstr ""
 
 #: admin/partials/upgrade.php:393
+msgid "MCP is the standard that lets an AI assistant talk to your site. Yoast and Rank Math have one too, but none of them shows your agent which AI robots came, on which pages, nor which of your pages they have never read."
+msgstr ""
+
+#: admin/partials/upgrade.php:411
+msgid "Read-only by default. You enable each capability yourself, and every call is logged."
+msgstr ""
+
+#: admin/partials/upgrade.php:415
 msgid "Works with Claude, Claude Desktop, Cowork and Cursor."
 msgstr ""
 
-#: admin/partials/upgrade.php:409
+#: admin/partials/upgrade.php:431
 msgid "Choose your plan"
 msgstr ""
 
-#: admin/partials/upgrade.php:410
+#: admin/partials/upgrade.php:432
 msgid "Agencies bill this production work at €1,500 a month or more. Ultra runs it for €249 a month: planning, writing, linking and fixing, with no API keys to buy and no per-word billing. Everything is included in the subscription."
 msgstr ""
 
-#: admin/partials/upgrade.php:412
+#: admin/partials/upgrade.php:434
 msgid "Your plan: Free"
 msgstr ""
 
-#: admin/partials/upgrade.php:420
-#: admin/partials/upgrade.php:532
+#: admin/partials/upgrade.php:442
+#: admin/partials/upgrade.php:553
 msgid "Free"
 msgstr ""
 
-#: admin/partials/upgrade.php:421
-#: admin/partials/upgrade.php:444
-#: admin/partials/upgrade.php:445
-#: admin/partials/upgrade.php:469
-#: admin/partials/upgrade.php:470
+#: admin/partials/upgrade.php:443
+#: admin/partials/upgrade.php:466
+#: admin/partials/upgrade.php:467
+#: admin/partials/upgrade.php:491
+#: admin/partials/upgrade.php:492
 msgid "/month"
 msgstr ""
 
-#: admin/partials/upgrade.php:422
+#: admin/partials/upgrade.php:444
 msgid "The full SEO check-up, free forever."
 msgstr ""
 
-#: admin/partials/upgrade.php:425
+#: admin/partials/upgrade.php:447
 msgid "Complete technical SEO (12 modules)"
 msgstr ""
 
-#: admin/partials/upgrade.php:426
+#: admin/partials/upgrade.php:448
 msgid "SEO score on every page"
 msgstr ""
 
-#: admin/partials/upgrade.php:427
+#: admin/partials/upgrade.php:449
 msgid "Keyword cannibalization detection"
 msgstr ""
 
-#: admin/partials/upgrade.php:428
+#: admin/partials/upgrade.php:450
 msgid "AI crawler analytics"
 msgstr ""
 
-#: admin/partials/upgrade.php:429
+#: admin/partials/upgrade.php:451
 msgid "Redirects and 404 log"
 msgstr ""
 
-#: admin/partials/upgrade.php:437
+#: admin/partials/upgrade.php:459
 msgid "Current plan"
 msgstr ""
 
-#: admin/partials/upgrade.php:443
-#: admin/partials/upgrade.php:468
+#: admin/partials/upgrade.php:465
+#: admin/partials/upgrade.php:490
 msgid "Launch offer"
 msgstr ""
 
-#: admin/partials/upgrade.php:445
-#: admin/partials/upgrade.php:470
+#: admin/partials/upgrade.php:467
+#: admin/partials/upgrade.php:492
 msgid "Regular price"
 msgstr ""
 
-#: admin/partials/upgrade.php:446
+#: admin/partials/upgrade.php:468
 msgid "Analyze, plan, and ask anything."
 msgstr ""
 
-#: admin/partials/upgrade.php:448
+#: admin/partials/upgrade.php:470
 msgid "Everything in Free, plus"
 msgstr ""
 
-#: admin/partials/upgrade.php:450
+#: admin/partials/upgrade.php:472
 msgid "MCP server (Claude, ChatGPT, Cursor)"
 msgstr ""
 
-#: admin/partials/upgrade.php:451
+#: admin/partials/upgrade.php:473
 msgid "Automated reports (linking, content, performance, audit)"
 msgstr ""
 
-#: admin/partials/upgrade.php:452
+#: admin/partials/upgrade.php:474
 msgid "Semantic cocoons (AI analysis and planning)"
 msgstr ""
 
-#: admin/partials/upgrade.php:453
+#: admin/partials/upgrade.php:475
 msgid "Google Search Console and GA4 reports"
 msgstr ""
 
-#: admin/partials/upgrade.php:454
+#: admin/partials/upgrade.php:476
 msgid "10 articles per month via the SaaS"
 msgstr ""
 
-#: admin/partials/upgrade.php:461
-#: admin/partials/upgrade.php:590
+#: admin/partials/upgrade.php:483
+#: admin/partials/upgrade.php:611
 msgid "Subscribe: €99/month"
 msgstr ""
 
-#: admin/partials/upgrade.php:466
+#: admin/partials/upgrade.php:488
 msgid "RECOMMENDED"
 msgstr ""
 
-#: admin/partials/upgrade.php:467
-#: admin/partials/upgrade.php:534
+#: admin/partials/upgrade.php:489
+#: admin/partials/upgrade.php:555
 msgid "Ultra"
 msgstr ""
 
-#: admin/partials/upgrade.php:471
+#: admin/partials/upgrade.php:493
 msgid "Everything automated. You steer, the AI executes."
 msgstr ""
 
-#: admin/partials/upgrade.php:473
+#: admin/partials/upgrade.php:495
 msgid "Everything in Pro, plus"
 msgstr ""
 
-#: admin/partials/upgrade.php:475
+#: admin/partials/upgrade.php:497
 msgid "30 articles per month, written automatically with images"
 msgstr ""
 
-#: admin/partials/upgrade.php:477
+#: admin/partials/upgrade.php:499
 msgid "Cannibalization merge and redirect"
 msgstr ""
 
-#: admin/partials/upgrade.php:478
+#: admin/partials/upgrade.php:500
 msgid "Inbox: one-click SEO actions"
 msgstr ""
 
-#: admin/partials/upgrade.php:479
+#: admin/partials/upgrade.php:501
 msgid "Agent mode: the AI executes for you"
 msgstr ""
 
-#: admin/partials/upgrade.php:480
+#: admin/partials/upgrade.php:502
 msgid "One-click rollback and audit trail"
 msgstr ""
 
-#: admin/partials/upgrade.php:481
-msgid "Weekly email report"
-msgstr ""
-
-#: admin/partials/upgrade.php:482
+#: admin/partials/upgrade.php:503
 msgid "PDF reports with your logo"
 msgstr ""
 
-#: admin/partials/upgrade.php:483
+#: admin/partials/upgrade.php:504
 msgid "Automatic scheduled publishing"
 msgstr ""
 
-#: admin/partials/upgrade.php:484
+#: admin/partials/upgrade.php:505
 msgid "Optional agents (translation, e-commerce, local)"
 msgstr ""
 
-#: admin/partials/upgrade.php:491
-#: admin/partials/upgrade.php:591
+#: admin/partials/upgrade.php:512
+#: admin/partials/upgrade.php:612
 msgid "Subscribe: €249/month"
 msgstr ""
 
-#: admin/partials/upgrade.php:496
+#: admin/partials/upgrade.php:517
 msgid "No commitment, cancel anytime. One subscription per site."
 msgstr ""
 
-#: admin/partials/upgrade.php:511
+#: admin/partials/upgrade.php:532
 msgid "The essentials, side by side"
 msgstr ""
 
-#: admin/partials/upgrade.php:512
+#: admin/partials/upgrade.php:533
 msgid "Everything you have today stays free. The paid plans only add on top."
 msgstr ""
 
-#: admin/partials/upgrade.php:531
+#: admin/partials/upgrade.php:552
 msgid "Feature"
 msgstr ""
 
-#: admin/partials/upgrade.php:541
+#: admin/partials/upgrade.php:562
 msgid "See the full feature comparison on hacktheseo.com"
 msgstr ""
 
-#: admin/partials/upgrade.php:546
+#: admin/partials/upgrade.php:567
 msgid "Frequently asked questions"
 msgstr ""
 
-#: admin/partials/upgrade.php:550
+#: admin/partials/upgrade.php:571
 msgid "Can I change plans at any time?"
 msgstr ""
 
-#: admin/partials/upgrade.php:551
+#: admin/partials/upgrade.php:572
 msgid "Yes. You can upgrade or downgrade instantly, and the change takes effect immediately."
 msgstr ""
 
-#: admin/partials/upgrade.php:554
+#: admin/partials/upgrade.php:575
 msgid "Is my data kept when I upgrade?"
 msgstr ""
 
-#: admin/partials/upgrade.php:555
+#: admin/partials/upgrade.php:576
 msgid "Yes. The free and full plugins share the same data keys: your scores, settings and redirects are picked up as they are."
 msgstr ""
 
-#: admin/partials/upgrade.php:558
+#: admin/partials/upgrade.php:579
 msgid "How does article writing work?"
 msgstr ""
 
-#: admin/partials/upgrade.php:559
+#: admin/partials/upgrade.php:580
 msgid "On Pro you write from the SaaS (app.hacktheseo.com). On Ultra the plugin writes automatically, with images and internal links."
 msgstr ""
 
-#: admin/partials/upgrade.php:562
+#: admin/partials/upgrade.php:583
 msgid "What is AI internal linking?"
 msgstr ""
 
-#: admin/partials/upgrade.php:563
+#: admin/partials/upgrade.php:584
 msgid "The plugin analyzes your articles and places contextual links between them, with natural anchors, a quality score on every link, and one-click rollback. Available on the Ultra plan."
 msgstr ""
 
-#: admin/partials/upgrade.php:566
+#: admin/partials/upgrade.php:587
 msgid "Can I add several sites?"
 msgstr ""
 
-#: admin/partials/upgrade.php:567
+#: admin/partials/upgrade.php:588
 msgid "Yes. Each site has its own subscription and its own API key. Agencies: €249 plus €150 per additional site."
 msgstr ""
 
-#: admin/partials/upgrade.php:570
+#: admin/partials/upgrade.php:591
 msgid "Is there a commitment?"
 msgstr ""
 
-#: admin/partials/upgrade.php:571
+#: admin/partials/upgrade.php:592
 msgid "No, cancel anytime. Annual plans with 20% off are available on request."
 msgstr ""
 
-#: admin/partials/upgrade.php:587
+#: admin/partials/upgrade.php:608
 msgid "Ready to move from diagnosis to execution?"
 msgstr ""
 
-#: admin/partials/upgrade.php:588
+#: admin/partials/upgrade.php:609
 msgid "Keep the free plugin as your technical base, and let Pro or Ultra build the cocoons, the links and the articles on top of it."
 msgstr ""
 
-#: admin/partials/upgrade.php:593
+#: admin/partials/upgrade.php:614
 msgid "See full pricing details on hacktheseo.com"
 msgstr ""
 
@@ -4382,7 +4703,7 @@ msgid "of all crawler passages"
 msgstr ""
 
 #: admin/partials/visites-ia.php:406
-#: hack-the-seo.php:968
+#: hack-the-seo.php:1018
 msgid "Analytics"
 msgstr ""
 
@@ -4552,10 +4873,6 @@ msgstr ""
 
 #: admin/partials/visites-ia.php:926
 msgid "Visits"
-msgstr ""
-
-#: admin/partials/visites-ia.php:928
-msgid "Time"
 msgstr ""
 
 #: admin/partials/visites-ia.php:929
@@ -4857,6 +5174,7 @@ msgid "Meta coverage"
 msgstr ""
 
 #: admin/partials/_helpers.php:754
+#: modules/class-hts-abilities.php:348
 msgid "Redirect rules"
 msgstr ""
 
@@ -4893,33 +5211,211 @@ msgstr[1] ""
 msgid "Sitemap, schema, redirects and duplicate tags, checked locally"
 msgstr ""
 
-#: hack-the-seo.php:715
+#: hack-the-seo.php:718
 msgid "The full version of Hack The SEO is active, so the free version stays idle to avoid duplicate output. You can deactivate it without losing any data."
 msgstr ""
 
-#: hack-the-seo.php:966
+#: hack-the-seo.php:1016
 msgid "Dashboard"
 msgstr ""
 
-#: hack-the-seo.php:1073
+#: hack-the-seo.php:1125
 msgid "Hack The SEO is active."
 msgstr ""
 
-#: hack-the-seo.php:1074
+#: hack-the-seo.php:1126
 msgid "A short setup walks through making your site indexable, importing from your previous SEO plugin and filling in your details. It takes about two minutes."
 msgstr ""
 
-#: hack-the-seo.php:1077
+#: hack-the-seo.php:1129
 #: modules/class-hts-setup-checklist.php:223
 msgid "Start setup"
 msgstr ""
 
-#: hack-the-seo.php:1078
+#: hack-the-seo.php:1130
 msgid "No thanks"
 msgstr ""
 
-#: hack-the-seo.php:1316
+#: hack-the-seo.php:1369
 msgid "This screen is not available."
+msgstr ""
+
+#: modules/class-hts-abilities.php:184
+msgid "Numeric ID of the post or page."
+msgstr ""
+
+#: modules/class-hts-abilities.php:206
+msgid "Size of the observation window, in days."
+msgstr ""
+
+#: modules/class-hts-abilities.php:228
+msgid "Hack The SEO — AI crawlers"
+msgstr ""
+
+#: modules/class-hts-abilities.php:229
+msgid "How AI and SEO robots actually crawled this site."
+msgstr ""
+
+#: modules/class-hts-abilities.php:235
+msgid "Hack The SEO — SEO analysis"
+msgstr ""
+
+#: modules/class-hts-abilities.php:236
+msgid "Locally computed SEO scores and site diagnostics."
+msgstr ""
+
+#: modules/class-hts-abilities.php:253
+msgid "AI crawler summary"
+msgstr ""
+
+#: modules/class-hts-abilities.php:254
+msgid "Number of AI and SEO crawler hits over a window, broken down by robot. Aggregated counts only."
+msgstr ""
+
+#: modules/class-hts-abilities.php:266
+msgid "AI crawler hits per page"
+msgstr ""
+
+#: modules/class-hts-abilities.php:267
+msgid "AI crawler coverage per page: the most crawled URLs, and — more useful — the published pages no AI crawler has fetched at all during the window."
+msgstr ""
+
+#: modules/class-hts-abilities.php:279
+msgid "AI crawler daily timeline"
+msgstr ""
+
+#: modules/class-hts-abilities.php:280
+msgid "Daily count of AI crawler hits. Days before the first observation are omitted, never zero-filled."
+msgstr ""
+
+#: modules/class-hts-abilities.php:294
+msgid "GEO score for a page"
+msgstr ""
+
+#: modules/class-hts-abilities.php:295
+msgid "Generative Engine Optimization score for one post or page."
+msgstr ""
+
+#: modules/class-hts-abilities.php:307
+msgid "On-page and meta scores for a page"
+msgstr ""
+
+#: modules/class-hts-abilities.php:308
+msgid "Locally computed on-page SEO score and title/meta-description score for one post or page, with their issues."
+msgstr ""
+
+#: modules/class-hts-abilities.php:320
+msgid "Site-wide global score"
+msgstr ""
+
+#: modules/class-hts-abilities.php:321
+msgid "Distribution of the composite SEO score across the site, plus the worst-scoring content."
+msgstr ""
+
+#: modules/class-hts-abilities.php:335
+msgid "Keyword cannibalization pairs"
+msgstr ""
+
+#: modules/class-hts-abilities.php:336
+msgid "Pairs of pages competing on the same query, with a severity score."
+msgstr ""
+
+#: modules/class-hts-abilities.php:349
+msgid "The redirect rules configured on this site."
+msgstr ""
+
+#: modules/class-hts-abilities.php:361
+msgid "404 log"
+msgstr ""
+
+#: modules/class-hts-abilities.php:362
+msgid "URLs that returned 404, with a hit count. Aggregated: no visitor data is returned."
+msgstr ""
+
+#: modules/class-hts-abilities.php:376
+msgid "llms.txt content"
+msgstr ""
+
+#: modules/class-hts-abilities.php:377
+msgid "The llms.txt this site serves to AI agents."
+msgstr ""
+
+#: modules/class-hts-abilities.php:389
+msgid "Markdown version of a page"
+msgstr ""
+
+#: modules/class-hts-abilities.php:390
+msgid "The Markdown rendering of one published post or page, as served to AI agents."
+msgstr ""
+
+#: modules/class-hts-abilities.php:402
+msgid "Plugin health check"
+msgstr ""
+
+#: modules/class-hts-abilities.php:403
+msgid "Result of the LAST local SEO health check: what is configured, what is missing. Reports the stored result; it does not re-run the tests."
+msgstr ""
+
+#: modules/class-hts-abilities.php:484
+msgid "No crawls in the prior window: this is new activity, not a percentage change."
+msgstr ""
+
+#. translators: %d: minimum number of hits required.
+#: modules/class-hts-abilities.php:496
+#, php-format
+msgid "The prior window holds %1$d hits, below the %2$d needed for a percentage to mean anything. Report the raw counts, not a trend."
+msgstr ""
+
+#: modules/class-hts-abilities.php:666
+msgid "never_crawled lists published content that no AI crawler fetched during the window. That is the actionable list: these pages cannot be cited by an AI assistant that has never read them."
+msgstr ""
+
+#: modules/class-hts-abilities.php:724
+msgid "Days before the first observation are omitted, not zero-filled: absence of measurement is not absence of crawling."
+msgstr ""
+
+#: modules/class-hts-abilities.php:737
+msgid "The Impact Tracker table does not exist yet: no crawl has been recorded on this site."
+msgstr ""
+
+#: modules/class-hts-abilities.php:755
+msgid "No post or page with that ID."
+msgstr ""
+
+#: modules/class-hts-abilities.php:777
+msgid "This page has no GEO score yet. Open it in the SEO panel to compute one."
+msgstr ""
+
+#: modules/class-hts-abilities.php:813
+msgid "The global score module is not available."
+msgstr ""
+
+#: modules/class-hts-abilities.php:847
+msgid "The cannibalization module is not available."
+msgstr ""
+
+#: modules/class-hts-abilities.php:940
+msgid "The llms.txt module is not available."
+msgstr ""
+
+#: modules/class-hts-abilities.php:966
+msgid "Only published content is exposed as Markdown."
+msgstr ""
+
+#: modules/class-hts-abilities.php:973
+msgid "This content is password protected and is not exposed."
+msgstr ""
+
+#: modules/class-hts-abilities.php:978
+msgid "The Markdown pages module is not available."
+msgstr ""
+
+#: modules/class-hts-abilities.php:995
+msgid "The health check module is not available."
+msgstr ""
+
+#: modules/class-hts-abilities.php:1015
+msgid "No health check has been run on this site yet. Open Settings then Health and run one; this tool reports its result afterwards."
 msgstr ""
 
 #: modules/class-hts-breadcrumbs.php:312
@@ -5030,93 +5526,195 @@ msgstr ""
 msgid "Pair not specified."
 msgstr ""
 
-#: modules/class-hts-canonical.php:296
+#: modules/class-hts-canonical.php:300
 msgid "CMS copy error, conflicts with:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:298
+#: modules/class-hts-canonical.php:302
 msgid "Exact duplicate of:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:300
+#: modules/class-hts-canonical.php:304
 msgid "Near-duplicate of:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:302
+#: modules/class-hts-canonical.php:306
 msgid "Duplicate slug, conflicts with:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:304
+#: modules/class-hts-canonical.php:308
 msgid "Same title as:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:306
+#: modules/class-hts-canonical.php:310
 msgid "Same focus keyword as:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:308
+#: modules/class-hts-canonical.php:312
 msgid "Keyword cannibalization with:"
 msgstr ""
 
-#: modules/class-hts-canonical.php:313
+#: modules/class-hts-canonical.php:317
 msgid "Hack The SEO: canonical URL"
 msgstr ""
 
-#: modules/class-hts-canonical.php:323
+#: modules/class-hts-canonical.php:327
 msgid "Leave empty for a self-referencing canonical."
 msgstr ""
 
 #. translators: 1: post ID, 2: action name.
-#: modules/class-hts-canonical.php:729
+#: modules/class-hts-canonical.php:733
 #, php-format
 msgid "Canonical resolve refused: winner #%1$d not published (%2$s), no destructive action"
 msgstr ""
 
 #. translators: 1: language code of the winner page, 2: language code of the loser page.
-#: modules/class-hts-canonical.php:741
+#: modules/class-hts-canonical.php:745
 #, php-format
 msgid "Canonical resolve refused: winner (%1$s) and loser (%2$s) in different languages: translations, not cannibalization"
 msgstr ""
 
 #. translators: 1: name of the still-active competing SEO plugin. 2: same plugin name.
-#: modules/class-hts-compat.php:170
+#: modules/class-hts-compat.php:189
 #, php-format
-msgid "%1$s is still active! The migration is complete, you must <strong>deactivate %2$s</strong> to avoid SEO conflicts (duplicate meta, duplicate schema, conflicting canonical). "
+msgid "Your data has been imported, but %1$s still handles the output, so the import is not visible on your pages yet. Nothing is broken and nothing is duplicated: Hack The SEO steps aside wherever %2$s is in charge. Deactivate it when you are ready, or keep both and choose module by module."
 msgstr ""
 
-#: modules/class-hts-compat.php:174
-msgid "Go to plugins →"
+#: modules/class-hts-compat.php:193
+msgid "Choose who handles what"
 msgstr ""
 
-#: modules/class-hts-compat.php:190
+#: modules/class-hts-compat.php:194
+msgid "Go to plugins"
+msgstr ""
+
+#: modules/class-hts-compat.php:210
 msgid "No other SEO plugin detected. Hack The SEO handles everything."
 msgstr ""
 
-#. translators: %s: comma-separated list of detected competing SEO plugins.
-#: modules/class-hts-compat.php:215
+#: modules/class-hts-compat.php:237
 #, php-format
-msgid "%s is still active! Deactivate it to avoid conflicts. The HTS migration is complete."
+msgid "The migration is complete. %s is still active and still produces the output, so the import is not visible yet. Nothing is duplicated."
 msgstr ""
 
 #. translators: 1: comma-separated list of detected competing SEO plugins. 2: same list.
-#: modules/class-hts-compat.php:228
+#: modules/class-hts-compat.php:250
 #, php-format
 msgid "%1$s detected — Run the Migration Wizard to import your data and deactivate %2$s."
 msgstr ""
 
-#: modules/class-hts-design-system.php:438
-#: modules/class-hts-design-system.php:447
+#: modules/class-hts-design-system.php:480
+#: modules/class-hts-design-system.php:489
 msgid "Pro feature"
 msgstr ""
 
 #. translators: %s: the name of the Pro feature. $desc is escaped downstream via esc_html(), so we do not escape here (avoids double-escaping).
-#: modules/class-hts-design-system.php:449
+#: modules/class-hts-design-system.php:491
 #, php-format
 msgid "%s is available with a Hack The SEO subscription."
 msgstr ""
 
-#: modules/class-hts-design-system.php:451
+#: modules/class-hts-design-system.php:493
 msgid "From €99/month"
+msgstr ""
+
+#: modules/class-hts-feedback.php:54
+msgid "Meta tags"
+msgstr ""
+
+#: modules/class-hts-feedback.php:55
+msgid "Schema"
+msgstr ""
+
+#: modules/class-hts-feedback.php:56
+msgid "Sitemap"
+msgstr ""
+
+#: modules/class-hts-feedback.php:59
+msgid "Canonical"
+msgstr ""
+
+#: modules/class-hts-feedback.php:60
+msgid "Robots"
+msgstr ""
+
+#: modules/class-hts-feedback.php:61
+#: modules/class-hts-toc.php:94
+#: modules/class-hts-toc.php:95
+msgid "Table of contents"
+msgstr ""
+
+#: modules/class-hts-feedback.php:87
+msgid "Plugin"
+msgstr ""
+
+#: modules/class-hts-feedback.php:88
+msgid "WordPress"
+msgstr ""
+
+#: modules/class-hts-feedback.php:89
+msgid "PHP"
+msgstr ""
+
+#: modules/class-hts-feedback.php:90
+msgid "Multisite"
+msgstr ""
+
+#: modules/class-hts-feedback.php:90
+msgid "yes"
+msgstr ""
+
+#: modules/class-hts-feedback.php:90
+msgid "no"
+msgstr ""
+
+#: modules/class-hts-feedback.php:91
+msgid "Active modules"
+msgstr ""
+
+#: modules/class-hts-feedback.php:91
+#: modules/class-hts-feedback.php:92
+msgid "none"
+msgstr ""
+
+#: modules/class-hts-feedback.php:92
+msgid "Other SEO plugins"
+msgstr ""
+
+#: modules/class-hts-feedback.php:121
+msgid "Something missing or broken? Tell us"
+msgstr ""
+
+#: modules/class-hts-feedback.php:125
+msgid "Nothing is sent from here. You write, you copy, and you paste it on the support forum yourself."
+msgstr ""
+
+#: modules/class-hts-feedback.php:128
+msgid "What were you trying to do, and what happened instead?"
+msgstr ""
+
+#: modules/class-hts-feedback.php:130
+msgid "Attach my setup (versions and active modules, nothing else)"
+msgstr ""
+
+#: modules/class-hts-feedback.php:134
+msgid "Copy my message"
+msgstr ""
+
+#: modules/class-hts-feedback.php:136
+msgid "Open the support forum"
+msgstr ""
+
+#: modules/class-hts-feedback.php:168
+msgid "Copied. Paste it on the forum."
+msgstr ""
+
+#: modules/class-hts-feedback.php:169
+msgid "Copy failed. Select the text and copy it by hand."
+msgstr ""
+
+#: modules/class-hts-feedback.php:170
+msgid "Write your message first."
 msgstr ""
 
 #: modules/class-hts-freshness.php:58
@@ -5308,12 +5906,12 @@ msgstr ""
 #: modules/class-hts-meta-score.php:583
 #: modules/class-hts-meta-score.php:590
 #: modules/class-hts-on-page-score.php:496
-#: modules/class-hts-robots.php:549
-#: modules/class-hts-robots.php:560
-#: modules/class-hts-robots.php:566
-#: modules/class-hts-robots.php:596
-#: modules/class-hts-robots.php:849
-#: modules/class-hts-robots.php:874
+#: modules/class-hts-robots.php:553
+#: modules/class-hts-robots.php:564
+#: modules/class-hts-robots.php:570
+#: modules/class-hts-robots.php:600
+#: modules/class-hts-robots.php:853
+#: modules/class-hts-robots.php:878
 msgid "Insufficient permissions."
 msgstr ""
 
@@ -5826,17 +6424,17 @@ msgstr ""
 msgid "Configuration saved."
 msgstr ""
 
-#: modules/class-hts-impact-tracker.php:1209
+#: modules/class-hts-impact-tracker.php:1229
 #: modules/class-hts-seo-panel.php:1535
 msgid "Other AI"
 msgstr ""
 
-#: modules/class-hts-impact-tracker.php:1297
+#: modules/class-hts-impact-tracker.php:1317
 msgid "Good score but never crawled"
 msgstr ""
 
 #. translators: %d: number of well-optimized posts never visited by bots.
-#: modules/class-hts-impact-tracker.php:1299
+#: modules/class-hts-impact-tracker.php:1319
 #, php-format
 msgid "%d well-optimized post has never been visited by bots. Check your internal linking."
 msgid_plural "%d well-optimized posts have never been visited by bots. Check your internal linking."
@@ -5844,30 +6442,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of HTTP errors detected.
-#: modules/class-hts-impact-tracker.php:1324
+#: modules/class-hts-impact-tracker.php:1344
 #, php-format
 msgid "%d HTTP error detected"
 msgid_plural "%d HTTP errors detected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/class-hts-impact-tracker.php:1325
+#: modules/class-hts-impact-tracker.php:1345
 msgid "Bots are receiving errors (404, 500) on some pages. Check your redirects."
 msgstr ""
 
-#: modules/class-hts-impact-tracker.php:1343
+#: modules/class-hts-impact-tracker.php:1363
 msgid "High response time"
 msgstr ""
 
 #. translators: %d: number of slow pages.
-#: modules/class-hts-impact-tracker.php:1345
+#: modules/class-hts-impact-tracker.php:1365
 #, php-format
 msgid "%d page with an average response time over 2 seconds for bots."
 msgid_plural "%d pages with an average response time over 2 seconds for bots."
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/class-hts-impact-tracker.php:1423
+#: modules/class-hts-impact-tracker.php:1443
 #: modules/class-hts-indexnow.php:306
 #: modules/class-hts-indexnow.php:331
 #: modules/class-hts-indexnow.php:379
@@ -5885,7 +6483,7 @@ msgstr ""
 #: modules/class-hts-redirects.php:2714
 #: modules/class-hts-redirects.php:2728
 #: modules/class-hts-redirects.php:3301
-#: modules/class-hts-robots.php:598
+#: modules/class-hts-robots.php:602
 msgid "ID required"
 msgstr ""
 
@@ -5923,6 +6521,32 @@ msgstr ""
 
 #: modules/class-hts-llmstxt.php:1052
 msgid "llms.txt regenerated manually"
+msgstr ""
+
+#: modules/class-hts-mcp-server.php:240
+msgid "Read-only SEO data: AI crawler activity, page scores, cannibalization, redirects, llms.txt."
+msgstr ""
+
+#: modules/class-hts-mcp-server.php:265
+msgid "You are not allowed to do this."
+msgstr ""
+
+#: modules/class-hts-mcp-server.php:270
+msgid "WordPress only allows application passwords over HTTPS. Enable HTTPS on this site, then try again."
+msgstr ""
+
+#: modules/class-hts-mcp-server.php:277
+msgid "Hack The SEO — AI agent"
+msgstr ""
+
+#. translators: 1: loaded version, 2: required version.
+#: modules/class-hts-mcp-server.php:457
+#, php-format
+msgid "Another plugin already loaded the MCP adapter in version %1$s; this plugin needs %2$s or newer, so its MCP server stays off. The abilities remain available to any other MCP plugin on this site."
+msgstr ""
+
+#: modules/class-hts-mcp-server.php:463
+msgid "The MCP adapter could not be loaded. The abilities remain declared and usable by any other MCP plugin on this site."
 msgstr ""
 
 #: modules/class-hts-md-pages.php:337
@@ -6177,23 +6801,23 @@ msgstr ""
 msgid "post_id required"
 msgstr ""
 
-#: modules/class-hts-meta-tags.php:1783
-#: modules/class-hts-meta-tags.php:1794
+#: modules/class-hts-meta-tags.php:1806
+#: modules/class-hts-meta-tags.php:1817
 msgid "Imported"
 msgstr ""
 
-#: modules/class-hts-meta-tags.php:1783
-#: modules/class-hts-meta-tags.php:1794
+#: modules/class-hts-meta-tags.php:1806
+#: modules/class-hts-meta-tags.php:1817
 msgid "Auto"
 msgstr ""
 
-#: modules/class-hts-meta-tags.php:1787
-#: modules/class-hts-meta-tags.php:1798
-#: modules/class-hts-meta-tags.php:1827
+#: modules/class-hts-meta-tags.php:1810
+#: modules/class-hts-meta-tags.php:1821
+#: modules/class-hts-meta-tags.php:1850
 msgid "characters"
 msgstr ""
 
-#: modules/class-hts-meta-tags.php:1801
+#: modules/class-hts-meta-tags.php:1824
 msgid "Google SERP preview:"
 msgstr ""
 
@@ -6277,96 +6901,102 @@ msgid "Missing plugin"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2314
+#: modules/class-hts-migration-wizard.php:2321
 #, php-format
 msgid "your SEO data has been imported from %s, "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2315
+#: modules/class-hts-migration-wizard.php:2322
 msgid "but your <strong>business listing</strong> (LocalBusiness) could not be imported automatically. "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2317
+#: modules/class-hts-migration-wizard.php:2324
 #, php-format
 msgid "To avoid losing your Google stars, finish the setup before deactivating %s.</p>"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2318
+#: modules/class-hts-migration-wizard.php:2325
 msgid "Open the migration wizard"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2326
+#: modules/class-hts-migration-wizard.php:2333
 #, php-format
 msgid "your SEO data has been imported from %s. "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2328
+#: modules/class-hts-migration-wizard.php:2335
 #, php-format
 msgid "You can now <strong>deactivate %s</strong> safely"
 msgstr ""
 
 #. translators: %s: URL to the Plugins screen.
-#: modules/class-hts-migration-wizard.php:2330
+#: modules/class-hts-migration-wizard.php:2337
 #, php-format
 msgid "or <a href=\"%s\">delete it under Plugins</a>"
 msgstr ""
 
 #. translators: %s: URL to the Plugins screen.
-#: modules/class-hts-migration-wizard.php:2331
+#: modules/class-hts-migration-wizard.php:2338
 msgid "You can reinstall it later if needed."
 msgstr ""
 
+#. translators: 1: competing plugin name. 2: URL of the Overlaps screen.
+#: modules/class-hts-migration-wizard.php:2351
+#, php-format
+msgid "Or keep both: Hack The SEO steps aside wherever %1$s is in charge, so nothing is emitted twice. <a href=\"%2$s\">Choose who handles what</a>."
+msgstr ""
+
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2333
-#: modules/class-hts-migration-wizard.php:2335
+#: modules/class-hts-migration-wizard.php:2358
+#: modules/class-hts-migration-wizard.php:2360
 #, php-format
 msgid "Deactivate %s now"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2368
+#: modules/class-hts-migration-wizard.php:2393
 #, php-format
 msgid "%s is still active and your data has not been imported. "
 msgstr ""
 
 #. translators: %d: number of days since detection.
-#: modules/class-hts-migration-wizard.php:2370
+#: modules/class-hts-migration-wizard.php:2395
 #, php-format
 msgid "It has been %d days. "
 msgstr ""
 
 #. translators: %d: number of days since detection.
-#: modules/class-hts-migration-wizard.php:2371
+#: modules/class-hts-migration-wizard.php:2396
 msgid "Start the migration now"
 msgstr ""
 
 #. translators: %d: number of days since detection.
-#: modules/class-hts-migration-wizard.php:2371
+#: modules/class-hts-migration-wizard.php:2396
 msgid "to avoid losing anything."
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2387
+#: modules/class-hts-migration-wizard.php:2412
 #, php-format
 msgid "%s detected. "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2388
+#: modules/class-hts-migration-wizard.php:2413
 msgid "Import your SEO data"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2388
+#: modules/class-hts-migration-wizard.php:2413
 msgid "before uninstalling it."
 msgstr ""
 
-#: modules/class-hts-migration-wizard.php:2389
+#: modules/class-hts-migration-wizard.php:2414
 msgid "Without an import, your indexing settings (noindex on categories, tags, author), your canonicals and your redirects would be lost."
 msgstr ""
 
@@ -7183,939 +7813,939 @@ msgstr ""
 msgid "High traffic (%d clicks)"
 msgstr ""
 
-#: modules/class-hts-robots.php:374
+#: modules/class-hts-robots.php:378
 msgid "HTS — Indexing"
 msgstr ""
 
-#: modules/class-hts-robots.php:385
+#: modules/class-hts-robots.php:389
 msgid "Protected"
 msgstr ""
 
-#: modules/class-hts-robots.php:385
+#: modules/class-hts-robots.php:389
 msgid "Noindex blocked."
 msgstr ""
 
-#: modules/class-hts-robots.php:395
+#: modules/class-hts-robots.php:399
 msgid "Do not index"
 msgstr ""
 
-#: modules/class-hts-robots.php:395
+#: modules/class-hts-robots.php:399
 msgid "Do not follow"
 msgstr ""
 
-#: modules/class-hts-robots.php:395
+#: modules/class-hts-robots.php:399
 msgid "No cache"
 msgstr ""
 
-#: modules/class-hts-robots.php:395
+#: modules/class-hts-robots.php:399
 msgid "No image indexing"
 msgstr ""
 
 #. translators: %s: the matched utility page slug.
-#: modules/class-hts-robots.php:443
+#: modules/class-hts-robots.php:447
 #, php-format
 msgid "Utility page (%s). No SEO value."
 msgstr ""
 
 #. translators: %d: word count of the page.
-#: modules/class-hts-robots.php:468
+#: modules/class-hts-robots.php:472
 #, php-format
 msgid "Thin content (%d words)"
 msgstr ""
 
 #. translators: %d: number of GSC impressions.
-#: modules/class-hts-robots.php:470
+#: modules/class-hts-robots.php:474
 #, php-format
 msgid ", %d GSC impressions"
 msgstr ""
 
-#: modules/class-hts-robots.php:471
+#: modules/class-hts-robots.php:475
 msgid " → Enrich to 1500+ words with an FAQ, hard data, sources."
 msgstr ""
 
-#: modules/class-hts-robots.php:472
+#: modules/class-hts-robots.php:476
 msgid "Rewrite / Enrich"
 msgstr ""
 
 #. translators: 1: number of impressions, 2: average position.
 #. translators: 1: click-through rate percentage, 2: number of impressions.
-#: modules/class-hts-robots.php:478
-#: modules/class-hts-robots.php:484
+#: modules/class-hts-robots.php:482
+#: modules/class-hts-robots.php:488
 msgid "Optimize metas"
 msgstr ""
 
 #. translators: 1: number of impressions, 2: average position.
-#: modules/class-hts-robots.php:478
+#: modules/class-hts-robots.php:482
 #, php-format
 msgid "%1$d impressions, 0 clicks → Rewrite Title/Description (avg. pos: %2$s)."
 msgstr ""
 
 #. translators: 1: click-through rate percentage, 2: number of impressions.
-#: modules/class-hts-robots.php:484
+#: modules/class-hts-robots.php:488
 #, php-format
 msgid "Low CTR (%1$s%%) on %2$d impressions."
 msgstr ""
 
 #. translators: %d: word count of the page.
-#: modules/class-hts-robots.php:494
+#: modules/class-hts-robots.php:498
 #, php-format
 msgid "%d/1500+ words"
 msgstr ""
 
-#: modules/class-hts-robots.php:495
+#: modules/class-hts-robots.php:499
 msgid "no FAQ"
 msgstr ""
 
-#: modules/class-hts-robots.php:496
+#: modules/class-hts-robots.php:500
 msgid "no hard data"
 msgstr ""
 
 #. translators: 1: number of impressions, 2: comma-separated list of missing elements.
-#: modules/class-hts-robots.php:498
+#: modules/class-hts-robots.php:502
 msgid "Enrich GEO"
 msgstr ""
 
 #. translators: 1: number of impressions, 2: comma-separated list of missing elements.
-#: modules/class-hts-robots.php:498
+#: modules/class-hts-robots.php:502
 #, php-format
 msgid "Potential (%1$d impr.) — %2$s. Add an FAQ, stats, sources for ChatGPT/Perplexity."
 msgstr ""
 
-#: modules/class-hts-robots.php:554
+#: modules/class-hts-robots.php:558
 msgid "Robots rules updated"
 msgstr ""
 
-#: modules/class-hts-robots.php:569
+#: modules/class-hts-robots.php:573
 msgid "No ID"
 msgstr ""
 
 #. translators: %d: number of pages set to noindex.
-#: modules/class-hts-robots.php:581
+#: modules/class-hts-robots.php:585
 #, php-format
 msgid "%d page(s) set to noindex"
 msgstr ""
 
 #. translators: %d: number of protected pages skipped.
-#: modules/class-hts-robots.php:581
+#: modules/class-hts-robots.php:585
 #, php-format
 msgid "(%d protected page(s) skipped)"
 msgstr ""
 
 #. translators: %d: number of pages made indexable again.
-#: modules/class-hts-robots.php:589
+#: modules/class-hts-robots.php:593
 #, php-format
 msgid "%d page(s) made indexable again"
 msgstr ""
 
 #. translators: 1: page title, 2: page ID.
-#: modules/class-hts-robots.php:608
+#: modules/class-hts-robots.php:612
 #, php-format
 msgid "Noindex removed: \"%1$s\" (ID %2$d)"
 msgstr ""
 
 #. translators: %s: the reason the page is protected.
-#: modules/class-hts-robots.php:615
+#: modules/class-hts-robots.php:619
 #, php-format
 msgid "Protected page: %s. Noindex not possible."
 msgstr ""
 
 #. translators: 1: page title, 2: page ID.
-#: modules/class-hts-robots.php:619
+#: modules/class-hts-robots.php:623
 #, php-format
 msgid "Noindex applied: \"%1$s\" (ID %2$d)"
 msgstr ""
 
-#: modules/class-hts-robots.php:662
+#: modules/class-hts-robots.php:666
 msgid "WordPress is set to discourage indexing (Settings → Reading)."
 msgstr ""
 
-#: modules/class-hts-robots.php:663
+#: modules/class-hts-robots.php:667
 msgid "Hack The SEO's custom robots.txt is ignored while this setting is active."
 msgstr ""
 
-#: modules/class-hts-robots.php:674
+#: modules/class-hts-robots.php:678
 msgid "robots.txt generated by Hack The SEO"
 msgstr ""
 
-#: modules/class-hts-robots.php:681
+#: modules/class-hts-robots.php:685
 msgid "Block system folders"
 msgstr ""
 
-#: modules/class-hts-robots.php:698
+#: modules/class-hts-robots.php:702
 msgid "Useless query parameters"
 msgstr ""
 
-#: modules/class-hts-robots.php:705
+#: modules/class-hts-robots.php:709
 msgid "Functional pages"
 msgstr ""
 
-#: modules/class-hts-robots.php:715
+#: modules/class-hts-robots.php:719
 msgid "AI crawlers: allowed by default"
 msgstr ""
 
-#: modules/class-hts-robots.php:716
+#: modules/class-hts-robots.php:720
 msgid "Uncomment to block specific AI crawlers:"
 msgstr ""
 
 #. translators: %s: the "Disallow: /" directive, wrapped in <strong>.
-#: modules/class-hts-robots.php:820
+#: modules/class-hts-robots.php:824
 #, php-format
 msgid "%s detected for User-agent: * — This blocks ALL search engines! Your site will no longer be indexed."
 msgstr ""
 
 #. translators: %s: the "User-agent" directive, wrapped in <strong>.
-#: modules/class-hts-robots.php:828
+#: modules/class-hts-robots.php:832
 #, php-format
 msgid "No %s detected. Directives without a User-agent are ignored by crawlers."
 msgstr ""
 
 #. translators: %s: the "Disallow" directive, wrapped in <strong>.
-#: modules/class-hts-robots.php:837
+#: modules/class-hts-robots.php:841
 #, php-format
 msgid "Typo detected: check the spelling of %s."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3097
+#: modules/class-hts-schema-markup.php:3105
 msgid "Auto-detect (default)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3099
+#: modules/class-hts-schema-markup.php:3107
 msgid "LocalBusiness (business)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3100
+#: modules/class-hts-schema-markup.php:3108
 msgid "Event"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3101
+#: modules/class-hts-schema-markup.php:3109
 msgid "Course (training)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3102
+#: modules/class-hts-schema-markup.php:3110
 msgid "Recipe"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3103
+#: modules/class-hts-schema-markup.php:3111
 msgid "JobPosting (job offer)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3104
-#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3112
+#: modules/class-hts-schema-markup.php:3319
 msgid "Book"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3105
+#: modules/class-hts-schema-markup.php:3113
 msgid "Review"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3106
+#: modules/class-hts-schema-markup.php:3114
 msgid "SoftwareApplication (software)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3107
+#: modules/class-hts-schema-markup.php:3115
 msgid "NewsArticle (news)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3108
+#: modules/class-hts-schema-markup.php:3116
 msgid "BlogPosting (blog post)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3109
-#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3117
+#: modules/class-hts-schema-markup.php:3319
 msgid "Restaurant"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3110
+#: modules/class-hts-schema-markup.php:3118
 msgid "QAPage (question/answer)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3111
+#: modules/class-hts-schema-markup.php:3119
 msgid "Dataset"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3112
-#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3120
+#: modules/class-hts-schema-markup.php:3319
 msgid "Movie"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3113
+#: modules/class-hts-schema-markup.php:3121
 msgid "Music"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3114
+#: modules/class-hts-schema-markup.php:3122
 msgid "PodcastEpisode (podcast)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3115
+#: modules/class-hts-schema-markup.php:3123
 msgid "ClaimReview (fact-check)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3177
+#: modules/class-hts-schema-markup.php:3185
 msgid "Schema type"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3183
+#: modules/class-hts-schema-markup.php:3191
 msgid "Auto = Article + FAQ/HowTo/Video detected automatically"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3188
+#: modules/class-hts-schema-markup.php:3196
 msgid "Product name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3188
+#: modules/class-hts-schema-markup.php:3196
 msgid "e.g. iPhone 15 Pro"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3189
+#: modules/class-hts-schema-markup.php:3197
 msgid "Brand"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3190
-#: modules/class-hts-schema-markup.php:3235
-#: modules/class-hts-schema-markup.php:3251
-#: modules/class-hts-schema-markup.php:3336
+#: modules/class-hts-schema-markup.php:3198
+#: modules/class-hts-schema-markup.php:3243
+#: modules/class-hts-schema-markup.php:3259
+#: modules/class-hts-schema-markup.php:3344
 msgid "Price (€)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3191
+#: modules/class-hts-schema-markup.php:3199
 msgid "Availability"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3193
+#: modules/class-hts-schema-markup.php:3201
 msgid "In stock"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3193
+#: modules/class-hts-schema-markup.php:3201
 msgid "Out of stock"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3193
+#: modules/class-hts-schema-markup.php:3201
 msgid "Pre-order"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3193
+#: modules/class-hts-schema-markup.php:3201
 msgid "Discontinued"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3198
+#: modules/class-hts-schema-markup.php:3206
 msgid "Optional"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3199
-#: modules/class-hts-schema-markup.php:3252
-#: modules/class-hts-schema-markup.php:3265
-#: modules/class-hts-schema-markup.php:3367
-#: modules/class-hts-schema-markup.php:3403
+#: modules/class-hts-schema-markup.php:3207
+#: modules/class-hts-schema-markup.php:3260
+#: modules/class-hts-schema-markup.php:3273
+#: modules/class-hts-schema-markup.php:3375
+#: modules/class-hts-schema-markup.php:3411
 msgid "Rating (/5)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3200
-#: modules/class-hts-schema-markup.php:3368
-#: modules/class-hts-schema-markup.php:3404
+#: modules/class-hts-schema-markup.php:3208
+#: modules/class-hts-schema-markup.php:3376
+#: modules/class-hts-schema-markup.php:3412
 msgid "Review count"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3205
+#: modules/class-hts-schema-markup.php:3213
 msgid "Global info (name, address, phone) is in HTS Settings → Local Schema."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3205
+#: modules/class-hts-schema-markup.php:3213
 msgid "Fields below = per-page override."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3206
+#: modules/class-hts-schema-markup.php:3214
 msgid "Subtype"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3213
+#: modules/class-hts-schema-markup.php:3221
 msgid "Name (override)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3213
+#: modules/class-hts-schema-markup.php:3221
 msgid "Leave empty = global"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3214
+#: modules/class-hts-schema-markup.php:3222
 msgid "Address (override)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3215
+#: modules/class-hts-schema-markup.php:3223
 msgid "Phone (override)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3223
+#: modules/class-hts-schema-markup.php:3231
 msgid "Event name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3224
+#: modules/class-hts-schema-markup.php:3232
 msgid "Start date"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3225
+#: modules/class-hts-schema-markup.php:3233
 msgid "End date"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3226
+#: modules/class-hts-schema-markup.php:3234
 msgid "Venue"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3226
+#: modules/class-hts-schema-markup.php:3234
 msgid "Venue name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3227
+#: modules/class-hts-schema-markup.php:3235
 msgid "Venue address"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3230
+#: modules/class-hts-schema-markup.php:3238
 msgid "Scheduled"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3230
+#: modules/class-hts-schema-markup.php:3238
 msgid "Postponed"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3230
+#: modules/class-hts-schema-markup.php:3238
 msgid "Cancelled"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3230
-#: modules/class-hts-schema-markup.php:3245
+#: modules/class-hts-schema-markup.php:3238
+#: modules/class-hts-schema-markup.php:3253
 msgid "Online"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3235
-#: modules/class-hts-schema-markup.php:3336
+#: modules/class-hts-schema-markup.php:3243
+#: modules/class-hts-schema-markup.php:3344
 msgid "0 = free"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3236
+#: modules/class-hts-schema-markup.php:3244
 msgid "Ticketing URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3241
+#: modules/class-hts-schema-markup.php:3249
 msgid "Course name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3242
+#: modules/class-hts-schema-markup.php:3250
 msgid "Provider"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3242
+#: modules/class-hts-schema-markup.php:3250
 msgid "e.g. HackTheSEO Academy"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3243
+#: modules/class-hts-schema-markup.php:3251
 msgid "Mode"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3245
+#: modules/class-hts-schema-markup.php:3253
 msgid "In person"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3245
+#: modules/class-hts-schema-markup.php:3253
 msgid "Blended"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3250
-#: modules/class-hts-schema-markup.php:3298
+#: modules/class-hts-schema-markup.php:3258
+#: modules/class-hts-schema-markup.php:3306
 msgid "Language"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3257
+#: modules/class-hts-schema-markup.php:3265
 msgid "Recipe name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3258
+#: modules/class-hts-schema-markup.php:3266
 msgid "Prep time (min)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3259
+#: modules/class-hts-schema-markup.php:3267
 msgid "Cook time (min)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3260
+#: modules/class-hts-schema-markup.php:3268
 msgid "Servings"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3260
+#: modules/class-hts-schema-markup.php:3268
 msgid "4 servings"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3261
-#: modules/class-hts-schema-markup.php:3326
+#: modules/class-hts-schema-markup.php:3269
+#: modules/class-hts-schema-markup.php:3334
 msgid "Category"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3261
+#: modules/class-hts-schema-markup.php:3269
 msgid "Main course"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3262
+#: modules/class-hts-schema-markup.php:3270
 msgid "Cuisine"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3262
+#: modules/class-hts-schema-markup.php:3270
 msgid "French"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3263
+#: modules/class-hts-schema-markup.php:3271
 msgid "Calories (kcal)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3264
+#: modules/class-hts-schema-markup.php:3272
 msgid "Ingredients (1 per line)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3264
+#: modules/class-hts-schema-markup.php:3272
 msgid ""
 "200g flour\n"
 "3 eggs\n"
 "100ml milk"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3270
+#: modules/class-hts-schema-markup.php:3278
 msgid "Job title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3271
+#: modules/class-hts-schema-markup.php:3279
 msgid "Company"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3272
+#: modules/class-hts-schema-markup.php:3280
 msgid "Location"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3273
+#: modules/class-hts-schema-markup.php:3281
 msgid "Employment type"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3275
+#: modules/class-hts-schema-markup.php:3283
 msgid "Full-time"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3275
+#: modules/class-hts-schema-markup.php:3283
 msgid "Part-time"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3275
+#: modules/class-hts-schema-markup.php:3283
 msgid "Freelance"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3275
+#: modules/class-hts-schema-markup.php:3283
 msgid "Fixed-term"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3275
+#: modules/class-hts-schema-markup.php:3283
 msgid "Internship"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3280
+#: modules/class-hts-schema-markup.php:3288
 msgid "Salary (€/year)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3281
+#: modules/class-hts-schema-markup.php:3289
 msgid "Max salary (€/year)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3282
+#: modules/class-hts-schema-markup.php:3290
 msgid "Remote work"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3284
-#: modules/class-hts-schema-markup.php:3363
+#: modules/class-hts-schema-markup.php:3292
+#: modules/class-hts-schema-markup.php:3371
 msgid "Not specified"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3285
+#: modules/class-hts-schema-markup.php:3293
 msgid "Remote possible"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3288
+#: modules/class-hts-schema-markup.php:3296
 msgid "Application deadline"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3293
+#: modules/class-hts-schema-markup.php:3301
 msgid "Book title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3294
+#: modules/class-hts-schema-markup.php:3302
 msgid "Author"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3296
+#: modules/class-hts-schema-markup.php:3304
 msgid "Publisher"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3297
-#: modules/class-hts-schema-markup.php:3423
+#: modules/class-hts-schema-markup.php:3305
+#: modules/class-hts-schema-markup.php:3431
 msgid "Publication date"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3299
+#: modules/class-hts-schema-markup.php:3307
 msgid "Number of pages"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3300
-#: modules/class-hts-schema-markup.php:3413
+#: modules/class-hts-schema-markup.php:3308
+#: modules/class-hts-schema-markup.php:3421
 msgid "Genre"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3300
+#: modules/class-hts-schema-markup.php:3308
 msgid "Digital marketing"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3301
+#: modules/class-hts-schema-markup.php:3309
 msgid "Cover URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3302
+#: modules/class-hts-schema-markup.php:3310
 msgid "Average rating (1-5)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3303
-#: modules/class-hts-schema-markup.php:3339
+#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3347
 msgid "Number of reviews"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3308
+#: modules/class-hts-schema-markup.php:3316
 msgid "Review subject"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3308
+#: modules/class-hts-schema-markup.php:3316
 msgid "Product/service name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3309
+#: modules/class-hts-schema-markup.php:3317
 msgid "Subject type"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3311
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3319
+#: modules/class-hts-schema-markup.php:3336
 msgid "Business"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3311
+#: modules/class-hts-schema-markup.php:3319
 msgid "Course"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3311
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3319
+#: modules/class-hts-schema-markup.php:3336
 msgid "Other"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3316
-#: modules/class-hts-schema-markup.php:3338
+#: modules/class-hts-schema-markup.php:3324
+#: modules/class-hts-schema-markup.php:3346
 msgid "Rating (1-5)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3317
+#: modules/class-hts-schema-markup.php:3325
 msgid "Max rating"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3318
+#: modules/class-hts-schema-markup.php:3326
 msgid "Review author"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3318
+#: modules/class-hts-schema-markup.php:3326
 msgid "Leave empty = article author"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3319
+#: modules/class-hts-schema-markup.php:3327
 msgid "Review body"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3324
+#: modules/class-hts-schema-markup.php:3332
 msgid "Software name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3325
-#: modules/class-hts-schema-markup.php:3383
-#: modules/class-hts-schema-markup.php:3422
+#: modules/class-hts-schema-markup.php:3333
+#: modules/class-hts-schema-markup.php:3391
+#: modules/class-hts-schema-markup.php:3430
 msgid "Description"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Development"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Design"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Education"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Game"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Web App"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Browser"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3328
+#: modules/class-hts-schema-markup.php:3336
 msgid "Security"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3333
+#: modules/class-hts-schema-markup.php:3341
 msgid "Operating system"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3334
+#: modules/class-hts-schema-markup.php:3342
 msgid "Screenshot URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3335
-#: modules/class-hts-schema-markup.php:3389
+#: modules/class-hts-schema-markup.php:3343
+#: modules/class-hts-schema-markup.php:3397
 msgid "Download URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3337
+#: modules/class-hts-schema-markup.php:3345
 msgid "Currency"
 msgstr ""
 
 #. translators: %s: schema @type token (bold), e.g. NewsArticle.
 #. translators: %s: schema @type token (bold), e.g. BlogPosting.
-#: modules/class-hts-schema-markup.php:3348
-#: modules/class-hts-schema-markup.php:3353
+#: modules/class-hts-schema-markup.php:3356
+#: modules/class-hts-schema-markup.php:3361
 #, php-format
 msgid "Emits an Article of type %s (author, dates and article image reused automatically)."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3358
+#: modules/class-hts-schema-markup.php:3366
 msgid "Global address/phone/hours = HTS Settings → Local Schema. Fields below = restaurant-specific."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3359
+#: modules/class-hts-schema-markup.php:3367
 msgid "Cuisines (comma-separated)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3359
+#: modules/class-hts-schema-markup.php:3367
 msgid "French, Italian"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3360
+#: modules/class-hts-schema-markup.php:3368
 msgid "Menu URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3361
+#: modules/class-hts-schema-markup.php:3369
 msgid "Online reservations"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3364
+#: modules/class-hts-schema-markup.php:3372
 msgid "Yes"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3373
+#: modules/class-hts-schema-markup.php:3381
 msgid "For a page focused on ONE question (forum, support). Different from FAQ (several auto-detected Q&As)."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3374
+#: modules/class-hts-schema-markup.php:3382
 msgid "Question"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3374
+#: modules/class-hts-schema-markup.php:3382
 msgid "Leave empty = page title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3375
+#: modules/class-hts-schema-markup.php:3383
 msgid "Accepted answer"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3376
+#: modules/class-hts-schema-markup.php:3384
 msgid "Number of answers"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3377
+#: modules/class-hts-schema-markup.php:3385
 msgid "Upvotes (accepted answer)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3382
+#: modules/class-hts-schema-markup.php:3390
 msgid "Dataset name"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3382
-#: modules/class-hts-schema-markup.php:3395
-#: modules/class-hts-schema-markup.php:3409
-#: modules/class-hts-schema-markup.php:3419
-#: modules/class-hts-schema-markup.php:3431
+#: modules/class-hts-schema-markup.php:3390
+#: modules/class-hts-schema-markup.php:3403
+#: modules/class-hts-schema-markup.php:3417
+#: modules/class-hts-schema-markup.php:3427
+#: modules/class-hts-schema-markup.php:3439
 msgid "Leave empty = title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3384
+#: modules/class-hts-schema-markup.php:3392
 msgid "Keywords (comma-separated)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3385
+#: modules/class-hts-schema-markup.php:3393
 msgid "License (URL)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3386
+#: modules/class-hts-schema-markup.php:3394
 msgid "Creator"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3387
+#: modules/class-hts-schema-markup.php:3395
 msgid "Temporal coverage"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3388
+#: modules/class-hts-schema-markup.php:3396
 msgid "Spatial coverage"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3390
+#: modules/class-hts-schema-markup.php:3398
 msgid "Format"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3395
+#: modules/class-hts-schema-markup.php:3403
 msgid "Movie title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3396
+#: modules/class-hts-schema-markup.php:3404
 msgid "Director"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3397
+#: modules/class-hts-schema-markup.php:3405
 msgid "Actors (comma-separated)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3398
-#: modules/class-hts-schema-markup.php:3414
+#: modules/class-hts-schema-markup.php:3406
+#: modules/class-hts-schema-markup.php:3422
 msgid "Release date"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3399
-#: modules/class-hts-schema-markup.php:3412
-#: modules/class-hts-schema-markup.php:3424
+#: modules/class-hts-schema-markup.php:3407
+#: modules/class-hts-schema-markup.php:3420
+#: modules/class-hts-schema-markup.php:3432
 msgid "Duration"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3399
+#: modules/class-hts-schema-markup.php:3407
 msgid "1h52 or 112 min"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3400
+#: modules/class-hts-schema-markup.php:3408
 msgid "Genres (comma-separated)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3401
+#: modules/class-hts-schema-markup.php:3409
 msgid "Poster URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3401
+#: modules/class-hts-schema-markup.php:3409
 msgid "Leave empty = featured image"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3402
+#: modules/class-hts-schema-markup.php:3410
 msgid "Trailer URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3409
+#: modules/class-hts-schema-markup.php:3417
 msgid "Track title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3410
+#: modules/class-hts-schema-markup.php:3418
 msgid "Artist"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3411
+#: modules/class-hts-schema-markup.php:3419
 msgid "Album"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3412
+#: modules/class-hts-schema-markup.php:3420
 msgid "3 min 45 or 3m45"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3419
+#: modules/class-hts-schema-markup.php:3427
 msgid "Episode title"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3420
+#: modules/class-hts-schema-markup.php:3428
 msgid "Series / show"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3421
+#: modules/class-hts-schema-markup.php:3429
 msgid "Episode number"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3425
+#: modules/class-hts-schema-markup.php:3433
 msgid "Audio file URL"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3430
+#: modules/class-hts-schema-markup.php:3438
 msgid "Fact check. The reviewer = your site. For genuine fact-checking pages only."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3431
+#: modules/class-hts-schema-markup.php:3439
 msgid "Reviewed claim"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3432
+#: modules/class-hts-schema-markup.php:3440
 msgid "Verdict (/5: 1=false, 5=true)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3433
+#: modules/class-hts-schema-markup.php:3441
 msgid "Verdict label"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3433
+#: modules/class-hts-schema-markup.php:3441
 msgid "False, Misleading, True…"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3434
+#: modules/class-hts-schema-markup.php:3442
 msgid "Claim author"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3434
+#: modules/class-hts-schema-markup.php:3442
 msgid "Who made the claim"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3435
+#: modules/class-hts-schema-markup.php:3443
 msgid "Claim source (URL)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3542
+#: modules/class-hts-schema-markup.php:3550
 msgid "error"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3560
+#: modules/class-hts-schema-markup.php:3568
 msgid "Permission denied."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:3660
+#: modules/class-hts-schema-markup.php:3668
 msgid "Local Business settings saved."
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:5008
+#: modules/class-hts-schema-markup.php:5016
 msgid "Post not found."
 msgstr ""
 
 #. translators: %s: schema @type token, e.g. Product.
-#: modules/class-hts-schema-markup.php:5018
+#: modules/class-hts-schema-markup.php:5026
 msgid "Manual schema"
 msgstr ""
 
 #. translators: %s: schema @type token, e.g. Product.
-#: modules/class-hts-schema-markup.php:5018
+#: modules/class-hts-schema-markup.php:5026
 #, php-format
 msgid "Rich snippet %s"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:5021
+#: modules/class-hts-schema-markup.php:5029
 msgid "Full Article schema (author, dates, image, publisher)"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:5021
+#: modules/class-hts-schema-markup.php:5029
 msgid "Rich snippet + Knowledge Graph"
 msgstr ""
 
 #. translators: %d: number of questions detected.
-#: modules/class-hts-schema-markup.php:5024
+#: modules/class-hts-schema-markup.php:5032
 #, php-format
 msgid "%d question"
 msgid_plural "%d questions"
@@ -8123,12 +8753,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of questions detected.
-#: modules/class-hts-schema-markup.php:5024
+#: modules/class-hts-schema-markup.php:5032
 msgid "FAQ rich snippet + AI citations"
 msgstr ""
 
 #. translators: %d: number of steps detected.
-#: modules/class-hts-schema-markup.php:5027
+#: modules/class-hts-schema-markup.php:5035
 #, php-format
 msgid "%d step"
 msgid_plural "%d steps"
@@ -8136,12 +8766,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of steps detected.
-#: modules/class-hts-schema-markup.php:5027
+#: modules/class-hts-schema-markup.php:5035
 msgid "HowTo rich snippet"
 msgstr ""
 
 #. translators: %d: number of videos detected.
-#: modules/class-hts-schema-markup.php:5030
+#: modules/class-hts-schema-markup.php:5038
 #, php-format
 msgid "%d video"
 msgid_plural "%d videos"
@@ -8149,12 +8779,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of videos detected.
-#: modules/class-hts-schema-markup.php:5030
+#: modules/class-hts-schema-markup.php:5038
 msgid "Video thumbnail in SERP"
 msgstr ""
 
 #. translators: %d: number of list items detected.
-#: modules/class-hts-schema-markup.php:5033
+#: modules/class-hts-schema-markup.php:5041
 #, php-format
 msgid "%d item"
 msgid_plural "%d items"
@@ -8162,11 +8792,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of list items detected.
-#: modules/class-hts-schema-markup.php:5033
+#: modules/class-hts-schema-markup.php:5041
 msgid "Google carousel"
 msgstr ""
 
-#: modules/class-hts-schema-markup.php:5034
+#: modules/class-hts-schema-markup.php:5042
 msgid "Voice + AI"
 msgstr ""
 
@@ -9214,188 +9844,188 @@ msgid "Sitemap: builder content types removed: %s"
 msgstr ""
 
 #. translators: 1: number of sub-sitemaps refreshed, 2: total number of sub-sitemaps.
-#: modules/class-hts-sitemap.php:785
+#: modules/class-hts-sitemap.php:798
 #, php-format
 msgid "Sitemap cron: %1$d of %2$d sub-sitemaps refreshed. Next run in 6 hours."
 msgstr ""
 
 #. translators: %s: error message.
-#: modules/class-hts-sitemap.php:794
+#: modules/class-hts-sitemap.php:807
 #, php-format
 msgid "Sitemap cron error: %s"
 msgstr ""
 
-#: modules/class-hts-sitemap.php:838
+#: modules/class-hts-sitemap.php:851
 msgid "Rewrite rules flushed, sitemap cache purged"
 msgstr ""
 
 #. translators: %s: content type slug.
-#: modules/class-hts-sitemap.php:1206
+#: modules/class-hts-sitemap.php:1245
 #, php-format
 msgid "Post type \"%s\" excluded from the sitemap index: 0 eligible URLs"
 msgstr ""
 
 #. translators: %d: number of sub-sitemaps.
-#: modules/class-hts-sitemap.php:1297
+#: modules/class-hts-sitemap.php:1336
 #, php-format
 msgid "Sitemap index generated: %d sub-sitemaps"
 msgstr ""
 
 #. translators: %d: page ID of the site front page.
-#: modules/class-hts-sitemap.php:1366
+#: modules/class-hts-sitemap.php:1405
 #, php-format
 msgid "Sitemap: homepage forced into the sitemap (page #%d)"
 msgstr ""
 
-#: modules/class-hts-sitemap.php:1398
+#: modules/class-hts-sitemap.php:1437
 msgid "Sitemap: blog homepage forced into the post sitemap (show_on_front=posts)"
 msgstr ""
 
 #. translators: 1: content type slug, 2: number of URLs.
-#: modules/class-hts-sitemap.php:1425
+#: modules/class-hts-sitemap.php:1464
 #, php-format
 msgid "Sitemap %1$s regenerated: %2$d URLs"
 msgstr ""
 
 #. translators: 1: taxonomy label, 2: number of eligible terms.
-#: modules/class-hts-sitemap.php:1484
+#: modules/class-hts-sitemap.php:1523
 #, php-format
 msgid "Sitemap taxonomy \"%1$s\": %2$d eligible terms"
 msgstr ""
 
 #. translators: 1: post ID, 2: error message.
-#: modules/class-hts-sitemap.php:1628
+#: modules/class-hts-sitemap.php:1667
 #, php-format
 msgid "Post #%1$d skipped in the image sitemap: %2$s"
 msgstr ""
 
 #. translators: 1: number of pages, 2: number of images, 3: number of pages without images.
-#: modules/class-hts-sitemap.php:1676
+#: modules/class-hts-sitemap.php:1715
 #, php-format
 msgid "Image sitemap: %1$d pages, %2$d images (%3$d pages without images)"
 msgstr ""
 
 #. translators: %d: number of articles.
-#: modules/class-hts-sitemap.php:1731
+#: modules/class-hts-sitemap.php:1770
 #, php-format
 msgid "News sitemap: %d articles (last 48 hours)"
 msgstr ""
 
 #. translators: %d: number of videos.
-#: modules/class-hts-sitemap.php:1796
+#: modules/class-hts-sitemap.php:1835
 #, php-format
 msgid "Video sitemap: %d videos detected"
 msgstr ""
 
 #. translators: %d: post ID.
-#: modules/class-hts-sitemap.php:2476
+#: modules/class-hts-sitemap.php:2515
 #, php-format
 msgid "Sitemap cache invalidated (post #%d)"
 msgstr ""
 
-#: modules/class-hts-sitemap.php:2735
+#: modules/class-hts-sitemap.php:2774
 msgid "Sitemaps not regenerated in over 7 days. Click \"Regenerate\" to update."
 msgstr ""
 
 #. translators: %d: number of published pages without an image.
-#: modules/class-hts-sitemap.php:2740
+#: modules/class-hts-sitemap.php:2779
 #, php-format
 msgid "%d published pages with no image at all — consider adding some visuals."
 msgstr ""
 
 #. translators: %d: number of pages with a lastmod older than 6 months.
-#: modules/class-hts-sitemap.php:2754
+#: modules/class-hts-sitemap.php:2793
 #, php-format
 msgid "%d pages have a lastmod older than 6 months. Google uses lastmod to prioritize crawling — consider refreshing the content."
 msgstr ""
 
-#: modules/class-hts-sitemap.php:2759
+#: modules/class-hts-sitemap.php:2798
 msgid "HTML Sitemap enabled — note that a footer link dilutes each page's link equity. Disable it if rarely visited."
 msgstr ""
 
-#: modules/class-hts-sitemap.php:2764
+#: modules/class-hts-sitemap.php:2803
 msgid "The &lt;changefreq&gt; and &lt;priority&gt; tags are enabled (legacy mode). Google officially ignores them — only &lt;lastmod&gt; is used."
 msgstr ""
 
 #. translators: %s: comma-separated list of taxonomy labels with their term count.
-#: modules/class-hts-sitemap.php:2783
+#: modules/class-hts-sitemap.php:2822
 #, php-format
 msgid "Taxonomy sitemap capped at 1000 terms per taxonomy: %s. The extra terms are not listed. Reduce the number of terms, or set the surplus to noindex."
 msgstr ""
 
 #. translators: %s: name(s) of the competing SEO plugin(s), wrapped in <strong>.
-#: modules/class-hts-sitemap.php:2794
+#: modules/class-hts-sitemap.php:2833
 #, php-format
 msgid "Sitemap managed by <strong>%s</strong>. Hack The SEO stands aside: your current sitemap is served as-is, with no duplicate. To hand the sitemap over to Hack The SEO, use the \"Overrides\" screen in the SEO Settings."
 msgstr ""
 
 #. translators: %s: name(s) of the competing SEO plugin(s), wrapped in <strong>.
-#: modules/class-hts-sitemap.php:2797
+#: modules/class-hts-sitemap.php:2836
 #, php-format
 msgid "Sitemap handed over to Hack The SEO. The sitemaps from <strong>%s</strong> are disabled and redirected to /sitemap.xml, at your request."
 msgstr ""
 
 #. translators: %s: name(s) of the competing SEO plugin(s). Appears twice.
-#: modules/class-hts-sitemap.php:2800
+#: modules/class-hts-sitemap.php:2839
 #, php-format
 msgid "Sitemap handed over to Hack The SEO, but <strong>%1$s</strong> is still serving its own: risk of duplicates in Google. Disable the sitemap from %1$s, or enable \"Disable competing sitemaps\"."
 msgstr ""
 
-#: modules/class-hts-sitemap.php:2817
+#: modules/class-hts-sitemap.php:2856
 msgid "View and enable"
 msgstr ""
 
 #. translators: 1: number of content types, 2: comma-separated list of post type slugs (wrapped in <strong>), 3: "View and enable" link HTML.
-#: modules/class-hts-sitemap.php:2819
+#: modules/class-hts-sitemap.php:2858
 #, php-format
 msgid "%1$d detected content type(s) not included in the sitemap: <strong>%2$s</strong>. %3$s"
 msgstr ""
 
-#: modules/class-hts-sitemap.php:2886
+#: modules/class-hts-sitemap.php:2925
 msgid "Sitemap settings saved"
 msgstr ""
 
 #. translators: %d: number of sitemaps.
-#: modules/class-hts-sitemap.php:2951
+#: modules/class-hts-sitemap.php:2990
 #, php-format
 msgid "Full regeneration: %d sitemaps"
 msgstr ""
 
 #. translators: %d: post ID.
-#: modules/class-hts-sitemap.php:3045
+#: modules/class-hts-sitemap.php:3084
 #, php-format
 msgid "Sitemap: post #%d has no slug, keeping the raw URL"
 msgstr ""
 
 #. translators: 1: post ID, 2: content type, 3: old URL, 4: rebuilt URL.
-#: modules/class-hts-sitemap.php:3080
+#: modules/class-hts-sitemap.php:3119
 #, php-format
 msgid "Sitemap: rebuilt permalink #%1$d (%2$s): %3$s → %4$s"
 msgstr ""
 
 #. translators: %d: number of published entries.
-#: modules/class-hts-sitemap.php:3112
+#: modules/class-hts-sitemap.php:3151
 #, php-format
 msgid "%d published"
 msgid_plural "%d published"
 msgstr[0] ""
 msgstr[1] ""
 
-#: modules/class-hts-sitemap.php:3118
+#: modules/class-hts-sitemap.php:3157
 msgid "these content types are not in your sitemap yet."
 msgstr ""
 
 #. translators: %s: post type slug.
-#: modules/class-hts-sitemap.php:3125
+#: modules/class-hts-sitemap.php:3164
 #, php-format
 msgid "Include %s"
 msgstr ""
 
-#: modules/class-hts-sitemap.php:3128
+#: modules/class-hts-sitemap.php:3167
 msgid "Stop suggesting this"
 msgstr ""
 
-#: modules/class-hts-sitemap.php:3137
+#: modules/class-hts-sitemap.php:3176
 msgid "Including…"
 msgstr ""
 
@@ -9417,11 +10047,6 @@ msgstr ""
 #: modules/class-hts-term-meta.php:109
 #, php-format
 msgid "Recommended: up to %d characters. Empty falls back to the term description."
-msgstr ""
-
-#: modules/class-hts-toc.php:94
-#: modules/class-hts-toc.php:95
-msgid "Table of contents"
 msgstr ""
 
 #: modules/class-hts-tour.php:53
@@ -9486,6 +10111,93 @@ msgstr ""
 
 #: modules/class-hts-tour.php:153
 msgid "of"
+msgstr ""
+
+#. translators: %s: number of AI crawler visits during the week.
+#: modules/class-hts-weekly-report.php:240
+#, php-format
+msgid "AI crawlers read your site %s time this week."
+msgid_plural "AI crawlers read your site %s times this week."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of distinct pages read by AI crawlers.
+#: modules/class-hts-weekly-report.php:246
+#, php-format
+msgid "They went to %s page."
+msgid_plural "They went to %s different pages."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of human visits arriving from an AI chat.
+#: modules/class-hts-weekly-report.php:254
+#, php-format
+msgid "%s visitor arrived from an AI chat."
+msgid_plural "%s visitors arrived from an AI chat."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of new broken links found this week.
+#: modules/class-hts-weekly-report.php:261
+#, php-format
+msgid "%s new broken link was found. Each one costs you a visitor."
+msgid_plural "%s new broken links were found. Each one costs you a visitor."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of points the site score gained.
+#: modules/class-hts-weekly-report.php:270
+#, php-format
+msgid "Your site score gained %s point."
+msgid_plural "Your site score gained %s points."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of points the site score lost.
+#: modules/class-hts-weekly-report.php:275
+#, php-format
+msgid "Your site score lost %s point."
+msgid_plural "Your site score lost %s points."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: number of visitors caught by redirects.
+#: modules/class-hts-weekly-report.php:282
+#, php-format
+msgid "Your redirects caught %s visitor who would have hit an error page."
+msgid_plural "Your redirects caught %s visitors who would have hit an error page."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: %s: site name.
+#: modules/class-hts-weekly-report.php:353
+#, php-format
+msgid "[%s] Your week in SEO"
+msgstr ""
+
+#: modules/class-hts-weekly-report.php:356
+msgid "See the detail in your dashboard:"
+msgstr ""
+
+#: modules/class-hts-weekly-report.php:360
+msgid "To stop receiving this email, open this link:"
+msgstr ""
+
+#: modules/class-hts-weekly-report.php:362
+msgid "Sent by the Hack The SEO plugin, from your own site. Nothing was sent anywhere else."
+msgstr ""
+
+#: modules/class-hts-weekly-report.php:411
+msgid "This unsubscribe link is no longer valid."
+msgstr ""
+
+#: modules/class-hts-weekly-report.php:412
+#: modules/class-hts-weekly-report.php:424
+msgid "Weekly report"
+msgstr ""
+
+#: modules/class-hts-weekly-report.php:423
+msgid "Done. You will not receive the weekly report again. You can switch it back on from the plugin settings at any time."
 msgstr ""
 
 #: admin/js/hts-breadcrumbs-block.js:35

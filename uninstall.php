@@ -89,6 +89,12 @@ $htsfree_options = array(
 	'hts_free_announcements_enabled',
 	'hts_free_announcements_data',
 	'hts_free_ann_dismissed',
+	// Rapport hebdomadaire. Options purement gratuites : le payant ne les
+	// partage pas, elles peuvent donc partir sans precaution supplementaire.
+	'htsfree_wr_enabled',
+	'htsfree_wr_last',
+	'htsfree_wr_ledger',
+	'htsfree_wr_token',
 );
 
 /**

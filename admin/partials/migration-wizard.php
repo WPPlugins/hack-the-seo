@@ -333,7 +333,10 @@ HTSFree_DS::out( HTSFree_DS::hero( // phpcs:ignore WordPress.Security.EscapeOutp
 	HTSFree_DS::out( HTSFree_DS::card_section( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML du DS.
 		__( 'Who handles what?', 'hack-the-seo' ),
 		$hts_body,
-		__( 'Choose what Hack The SEO takes over. Two SEO plugins handling the same thing produce duplicate tags.', 'hack-the-seo' )
+		// Cette etape EST le selecteur de cohabitation : annoncer des doublons
+		// qu'elle sert a eviter etait contradictoire. Par defaut HTS s'efface
+		// deja ; cet ecran sert a REPRENDRE ce qu'on veut.
+		__( 'By default Hack The SEO steps aside wherever your current plugin is in charge, so nothing is emitted twice. Use this step to take back whatever you want it to handle.', 'hack-the-seo' )
 	) );
 	?>
 </div>
@@ -343,7 +346,17 @@ HTSFree_DS::out( HTSFree_DS::hero( // phpcs:ignore WordPress.Security.EscapeOutp
 	<?php
 	ob_start();
 	HTSFree_DS::out( HTSFree_DS::alert( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML du DS.
-		esc_html__( 'Two SEO plugins active at the same time produce duplicate meta titles, conflicting canonical URLs, duplicate schema and two sitemaps. Your data is now in Hack The SEO, so the previous plugin can be deactivated.', 'hack-the-seo' ),
+		/*
+		 * L'ancien texte annoncait « duplicate meta titles, conflicting canonical
+		 * URLs, duplicate schema and two sitemaps ». Ces quatre doublons
+		 * N'ARRIVENT PAS : HTSFree_Meta_Tags::htsfree_owns() fait s'effacer HTS
+		 * sur tout module deja gere par un concurrent. Le message decrivait un
+		 * danger que le plugin empeche, et il contredisait l'ecran
+		 * « Recouvrements ». Ce qui est vrai ici : apres l'import, c'est encore
+		 * l'ancien plugin qui produit la sortie, donc le travail fait ne se voit
+		 * pas. La desactivation est un choix, pas une reparation.
+		 */
+		esc_html__( 'Your data is now in Hack The SEO, but the previous plugin still produces the output, so nothing has changed on your pages yet. Nothing is duplicated: Hack The SEO steps aside wherever the other plugin is in charge. Deactivate it to let your imported settings take over, or keep both and choose module by module from the Overlaps screen.', 'hack-the-seo' ),
 		'warning'
 	) );
 	?>
@@ -1139,8 +1152,12 @@ $hts_wizard_js = strtr(
 				'deactivated'   => __( '%s is deactivated. Hack The SEO now handles the site SEO on its own.', 'hack-the-seo' ),
 				'deactivateKo'  => __( 'The plugin could not be deactivated. You can do it from the Plugins screen.', 'hack-the-seo' ),
 				'finish'        => __( 'Finish', 'hack-the-seo' ),
+				// « duplicate tags » etait FAUX : htsfree_owns() fait s'efface HTS sur
+				// tout module deja gere par un concurrent, il n'y a donc pas de
+				// balise en double. Ce qui est vrai : tant que l'autre plugin est
+				// la, c'est lui qui produit la sortie, donc l'import ne se voit pas.
 				/* translators: %s: name of the previous SEO plugin still active. */
-				'stillActive'   => __( '%s is still active: deactivate it to avoid duplicate tags.', 'hack-the-seo' ),
+				'stillActive'   => __( '%s is still active, so it is still producing the output and your import is not visible yet. Nothing is duplicated.', 'hack-the-seo' ),
 				/* translators: %s: name of the previous SEO plugin that was deactivated. */
 				'allGood'       => __( '%s is deactivated. The migration is complete.', 'hack-the-seo' ),
 				'rollbackAsk'   => __( 'Roll back the migration?\n\nThe imported redirects will be deleted. The imported metas will be kept.', 'hack-the-seo' ),

@@ -2265,6 +2265,13 @@ class HTSFree_Migration_Wizard {
         $screen = $hts_ecran;
         if ( strpos( $hts_id, 'htsfree-migration' ) !== false ) return;
         if ( strpos( $hts_id, 'htsfree-onboarding' ) !== false ) return;
+        /*
+         * Ecran « Recouvrements » : ce bandeau y etait un TROISIEME message
+         * disant la meme chose que l'encadre bleu de la page, et son lien
+         * « Choisir qui gere quoi » pointait vers la page ou l'on se trouve
+         * deja. Trois bandeaux empiles pour une seule idee, c'est du bruit.
+         */
+        if ( strpos( $hts_id, 'htsfree-coexistence' ) !== false ) return;
 
         $competitor = HTSFree_Compat::get_competing_name();
         $url = admin_url( 'admin.php?page=htsfree-migration-wizard' );
@@ -2329,6 +2336,24 @@ class HTSFree_Migration_Wizard {
             /* translators: %s: URL to the Plugins screen. */
             echo ' (' . wp_kses( sprintf( /* translators: %s: URL to the Plugins screen. */ __( 'or <a href="%s">delete it under Plugins</a>', 'hack-the-seo' ), esc_url( $extensions_url ) ), array( 'a' => array( 'href' => array() ) ) ) . ').';
             echo ' ' . esc_html__( 'You can reinstall it later if needed.', 'hack-the-seo' ) . '</p>';
+            /*
+             * L'ALTERNATIVE MANQUAIT. Ce bandeau ne proposait qu'une suite :
+             * desactiver. C'etait la seule voie du temps ou HTS se voulait le
+             * seul plugin SEO du site. Depuis, la cohabitation est le
+             * comportement PAR DEFAUT — garder les deux est aussi valide, et
+             * c'est meme l'argument principal de la fiche wordpress.org. Un
+             * bandeau qui n'offre qu'une porte pousse l'utilisateur vers une
+             * decision qu'il n'a pas besoin de prendre.
+             */
+            echo '<p>' . wp_kses(
+                sprintf(
+                    /* translators: 1: competing plugin name. 2: URL of the Overlaps screen. */
+                    __( 'Or keep both: Hack The SEO steps aside wherever %1$s is in charge, so nothing is emitted twice. <a href="%2$s">Choose who handles what</a>.', 'hack-the-seo' ),
+                    esc_html( $competitor ),
+                    esc_url( admin_url( 'admin.php?page=htsfree-coexistence' ) )
+                ),
+                array( 'a' => array( 'href' => array() ) )
+            ) . '</p>';
             /* translators: %s: competing plugin name. */
             echo '<p><button type="button" class="button button-primary" id="hts-onb-deactivate-competitor">' . sprintf( esc_html__( 'Deactivate %s now', 'hack-the-seo' ), esc_html( $competitor ) ) . '</button></p>';
             /* translators: %s: competing plugin name. */

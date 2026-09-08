@@ -68,7 +68,29 @@ if ( ! wp_style_is( 'htsfree-ds-tokens', 'enqueued' ) ) {
 	HTSFree_DS::css();
 }
 
-$hts_pricing_url = 'https://hacktheseo.com/pricing?utm_source=plugin&utm_medium=go_pro&utm_campaign=free';
+/*
+ * Toutes les URL sortantes de cet ecran passent par HTSFree_Attribution. Le
+ * helper ci-dessous porte l'emplacement ; la source, le medium, la campagne et
+ * l'ecran d'origine sont poses par la classe, donc identiques partout.
+ *
+ * htsfree_pro_url() reste local a ce fichier (pas de fonction globale de plus)
+ * et se replie sur une URL nue si la classe manque : mieux vaut un lien qui
+ * marche sans mesure qu'un ecran de vente casse.
+ */
+if ( ! function_exists( 'htsfree_pro_url' ) ) {
+	/**
+	 * URL sortante de la page de vente, taguee par emplacement.
+	 *
+	 * @param string $emplacement Emplacement precis du lien.
+	 * @return string
+	 */
+	function htsfree_pro_url( $emplacement ) {
+		if ( ! class_exists( 'HTSFree_Attribution' ) ) {
+			return 'https://hacktheseo.com/pricing';
+		}
+		return HTSFree_Attribution::sortant( 'https://hacktheseo.com/pricing', 'pro_page', $emplacement );
+	}
+}
 
 /* -------------------------------------------------------------------------
  * Screenshot slots. A slot renders the real capture when the file exists in
@@ -110,7 +132,7 @@ $hts_up_stories = array(
 		'tier' => 'pro',
 		'svg'  => true,
 		't'    => __( 'Drive your SEO from Claude or ChatGPT', 'hack-the-seo' ),
-		'p'    => __( 'Hack The SEO is the only WordPress SEO plugin with a native MCP server. Connect your site to the AI assistant you already use, then just ask: where am I losing clicks, where is my cannibalization, what is my GEO score. It answers from your real pages, your real scores and your real Search Console data, never from generic web averages.', 'hack-the-seo' ),
+		'p'    => __( 'The free plugin lets an agent READ your SEO. Pro lets it ACT: it applies the fix, builds the cocoon, writes the article, and you can undo any of it. Connect the AI assistant you already use, then just ask: where am I losing clicks, where is my cannibalization, what is my GEO score. It answers from your real pages, your real scores and your real Search Console data, never from generic web averages.', 'hack-the-seo' ),
 	),
 );
 
@@ -216,7 +238,7 @@ $hts_up_compare = array(
 	array( __( 'Technical SEO: meta, schema, sitemap, redirects, 404', 'hack-the-seo' ), 'yes', 'yes', 'yes' ),
 	array( __( 'SEO and GEO scores on every page', 'hack-the-seo' ), 'yes', 'yes', 'yes' ),
 	array( __( 'Semantic cocoons (analysis and planning)', 'hack-the-seo' ), 'no', 'yes', 'yes' ),
-	array( __( 'MCP server: drive your SEO from an AI', 'hack-the-seo' ), 'no', 'yes', 'yes' ),
+	array( __( 'MCP server: drive your SEO from an AI', 'hack-the-seo' ), __( 'Read-only', 'hack-the-seo' ), __( 'Full', 'hack-the-seo' ), __( 'Full', 'hack-the-seo' ) ),
 	array( __( 'Articles per month', 'hack-the-seo' ), 'no', __( '10, via the SaaS', 'hack-the-seo' ), __( '30, automatic with images', 'hack-the-seo' ) ),
 	array( __( 'Automatic AI internal linking', 'hack-the-seo' ), 'no', 'no', 'yes' ),
 );
@@ -281,7 +303,7 @@ htsfree_inline_css( $hts_up_css );
 /* --- 1. Hero: "executes vs reports" + two CTAs --- */
 $hts_hero_cta = '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:20px">'
 	. '<a href="#hts-plans" style="display:inline-block;padding:12px 26px;border-radius:10px;background:var(--hts-geo);color:#fff;font-size:14px;font-weight:700;text-decoration:none">' . esc_html__( 'See plans', 'hack-the-seo' ) . '</a>'
-	. '<a href="' . esc_url( $hts_pricing_url . '&utm_content=hero' ) . '" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:14px;font-weight:600;text-decoration:none">' . esc_html__( 'Visit hacktheseo.com', 'hack-the-seo' ) . '</a>'
+	. '<a href="' . esc_url( htsfree_pro_url( 'hero' ) ) . '" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;border:1px solid rgba(255,255,255,.35);color:#fff;font-size:14px;font-weight:600;text-decoration:none">' . esc_html__( 'Visit hacktheseo.com', 'hack-the-seo' ) . '</a>'
 	. '</div>';
 
 HTSFree_DS::out( HTSFree_DS::hero(
@@ -365,10 +387,10 @@ $hts_mcp  = '<div style="display:flex;justify-content:center;margin-bottom:12px"
 	. HTSFree_DS::badge( __( 'Exclusive', 'hack-the-seo' ), 'accent' )
 	. '</div>';
 $hts_mcp .= '<h2 style="font-size:22px;font-weight:800;color:var(--hts-text);margin:0 0 10px;text-align:center">'
-	. esc_html__( 'The only WordPress SEO plugin with a native MCP server', 'hack-the-seo' )
+	. esc_html__( 'The only SEO plugin whose agent sees which AI robots came through', 'hack-the-seo' )
 	. '</h2>';
 $hts_mcp .= '<p style="font-size:14px;line-height:1.7;color:var(--hts-text-2);margin:0 auto 20px;max-width:560px;text-align:center">'
-	. esc_html__( 'MCP is the standard that lets an AI assistant talk to your site. Yoast, Rank Math and SEOPress do not have one.', 'hack-the-seo' )
+	. esc_html__( 'MCP is the standard that lets an AI assistant talk to your site. Yoast and Rank Math have one too, but none of them shows your agent which AI robots came, on which pages, nor which of your pages they have never read.', 'hack-the-seo' )
 	. '</p>';
 
 /* The three questions, rendered as speech-bubble chips: this is what makes
@@ -458,7 +480,7 @@ HTSFree_DS::out( HTSFree_DS::card( $hts_mcp, '', 'padding:32px;margin:12px 0 8px
 			</li>
 			<?php endforeach; ?>
 		</ul>
-		<a href="<?php echo esc_url( $hts_pricing_url . '&utm_content=plan_pro' ); ?>" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px;border-radius:10px;background:var(--hts-geo);color:#fff;font-size:14px;font-weight:700;text-decoration:none"><?php esc_html_e( 'Subscribe: €99/month', 'hack-the-seo' ); ?></a>
+		<a href="<?php echo esc_url( htsfree_pro_url( 'plan_pro' ) ); ?>" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px;border-radius:10px;background:var(--hts-geo);color:#fff;font-size:14px;font-weight:700;text-decoration:none"><?php esc_html_e( 'Subscribe: €99/month', 'hack-the-seo' ); ?></a>
 	</div>
 
 	<!-- ULTRA -->
@@ -478,7 +500,6 @@ HTSFree_DS::out( HTSFree_DS::card( $hts_mcp, '', 'padding:32px;margin:12px 0 8px
 				__( 'Inbox: one-click SEO actions', 'hack-the-seo' ),
 				__( 'Agent mode: the AI executes for you', 'hack-the-seo' ),
 				__( 'One-click rollback and audit trail', 'hack-the-seo' ),
-				__( 'Weekly email report', 'hack-the-seo' ),
 				__( 'PDF reports with your logo', 'hack-the-seo' ),
 				__( 'Automatic scheduled publishing', 'hack-the-seo' ),
 				__( 'Optional agents (translation, e-commerce, local)', 'hack-the-seo' ),
@@ -488,7 +509,7 @@ HTSFree_DS::out( HTSFree_DS::card( $hts_mcp, '', 'padding:32px;margin:12px 0 8px
 			</li>
 			<?php endforeach; ?>
 		</ul>
-		<a href="<?php echo esc_url( $hts_pricing_url . '&utm_content=plan_ultra' ); ?>" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(99,102,241,.3)"><?php esc_html_e( 'Subscribe: €249/month', 'hack-the-seo' ); ?></a>
+		<a href="<?php echo esc_url( htsfree_pro_url( 'plan_ultra' ) ); ?>" target="_blank" rel="noopener" style="display:block;text-align:center;padding:12px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(99,102,241,.3)"><?php esc_html_e( 'Subscribe: €249/month', 'hack-the-seo' ); ?></a>
 	</div>
 
 </div>
@@ -538,7 +559,7 @@ HTSFree_DS::out( HTSFree_DS::card( $hts_mcp, '', 'padding:32px;margin:12px 0 8px
 		) );
 		?>
 	</div>
-	<p style="font-size:12px;margin:14px 0 0"><a href="<?php echo esc_url( $hts_pricing_url . '&utm_content=compare' ); ?>" target="_blank" rel="noopener" style="color:var(--hts-geo);text-decoration:none;font-weight:600"><?php esc_html_e( 'See the full feature comparison on hacktheseo.com', 'hack-the-seo' ); ?></a></p>
+	<p style="font-size:12px;margin:14px 0 0"><a href="<?php echo esc_url( htsfree_pro_url( 'compare' ) ); ?>" target="_blank" rel="noopener" style="color:var(--hts-geo);text-decoration:none;font-weight:600"><?php esc_html_e( 'See the full feature comparison on hacktheseo.com', 'hack-the-seo' ); ?></a></p>
 </div>
 
 <!-- 6. FAQ -->
@@ -587,10 +608,10 @@ HTSFree_DS::out( HTSFree_DS::card( $hts_mcp, '', 'padding:32px;margin:12px 0 8px
 	<h2 style="font-size:22px;font-weight:800;color:var(--hts-text);margin:0 0 8px"><?php esc_html_e( 'Ready to move from diagnosis to execution?', 'hack-the-seo' ); ?></h2>
 	<p style="font-size:14px;color:var(--hts-text-2);margin:0 0 22px;max-width:520px;margin-left:auto;margin-right:auto"><?php esc_html_e( 'Keep the free plugin as your technical base, and let Pro or Ultra build the cocoons, the links and the articles on top of it.', 'hack-the-seo' ); ?></p>
 	<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-		<a href="<?php echo esc_url( $hts_pricing_url . '&utm_content=cta_pro' ); ?>" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;background:var(--hts-geo);color:#fff;font-size:14px;font-weight:700;text-decoration:none"><?php esc_html_e( 'Subscribe: €99/month', 'hack-the-seo' ); ?></a>
-		<a href="<?php echo esc_url( $hts_pricing_url . '&utm_content=cta_ultra' ); ?>" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(99,102,241,.3)"><?php esc_html_e( 'Subscribe: €249/month', 'hack-the-seo' ); ?></a>
+		<a href="<?php echo esc_url( htsfree_pro_url( 'cta_pro' ) ); ?>" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;background:var(--hts-geo);color:#fff;font-size:14px;font-weight:700;text-decoration:none"><?php esc_html_e( 'Subscribe: €99/month', 'hack-the-seo' ); ?></a>
+		<a href="<?php echo esc_url( htsfree_pro_url( 'cta_ultra' ) ); ?>" target="_blank" rel="noopener" style="display:inline-block;padding:12px 26px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(99,102,241,.3)"><?php esc_html_e( 'Subscribe: €249/month', 'hack-the-seo' ); ?></a>
 	</div>
-	<p style="font-size:12px;margin:16px 0 0"><a href="<?php echo esc_url( $hts_pricing_url . '&utm_content=cta_pricing' ); ?>" target="_blank" rel="noopener" style="color:var(--hts-geo);text-decoration:none;font-weight:600"><?php esc_html_e( 'See full pricing details on hacktheseo.com', 'hack-the-seo' ); ?></a></p>
+	<p style="font-size:12px;margin:16px 0 0"><a href="<?php echo esc_url( htsfree_pro_url( 'cta_pricing' ) ); ?>" target="_blank" rel="noopener" style="color:var(--hts-geo);text-decoration:none;font-weight:600"><?php esc_html_e( 'See full pricing details on hacktheseo.com', 'hack-the-seo' ); ?></a></p>
 </div>
 
 <?php

@@ -766,7 +766,20 @@ class HTSFree_Sitemap {
                 // 3) Préchauffage réel : on remplace la clé au moment où on la réécrit
                 //    (aucune purge globale préalable → pas de fenêtre froide).
                 if ( $xml && $key ) {
-                    set_transient( self::TRANSIENT_PREFIX . sanitize_key( $key ), $xml, self::CACHE_TTL );
+                /*
+                 * ⚠️ Un sitemap VIDE ne se garde que cinq minutes.
+                 *
+                 * Un `<urlset>` sans aucune URL est un XML parfaitement valide :
+                 * il partait donc au cache pour une heure, et gelait une anomalie
+                 * passagere — compteur de termes pas encore recalcule, contenu en
+                 * cours de publication, purge a moitie faite. Sur le plugin payant
+                 * ce seul comportement a fait croire pendant une soiree qu'un
+                 * correctif installe ne fonctionnait pas. Cinq minutes : assez pour
+                 * ne pas regenerer a chaque requete, assez peu pour que le site se
+                 * repare tout seul.
+                 */
+                $htsfree_vide = ( false === strpos( (string) $xml, '<url>' ) && false === strpos( (string) $xml, '<sitemap>' ) );
+                    set_transient( self::TRANSIENT_PREFIX . sanitize_key( $key ), $xml, $htsfree_vide ? 5 * MINUTE_IN_SECONDS : self::CACHE_TTL );
                 }
                 unset( $xml );
                 $done++;
@@ -955,7 +968,20 @@ class HTSFree_Sitemap {
                 }
             }
             if ( $xml ) {
-                set_transient( $cache_key, $xml, self::CACHE_TTL );
+                /*
+                 * ⚠️ Un sitemap VIDE ne se garde que cinq minutes.
+                 *
+                 * Un `<urlset>` sans aucune URL est un XML parfaitement valide :
+                 * il partait donc au cache pour une heure, et gelait une anomalie
+                 * passagere — compteur de termes pas encore recalcule, contenu en
+                 * cours de publication, purge a moitie faite. Sur le plugin payant
+                 * ce seul comportement a fait croire pendant une soiree qu'un
+                 * correctif installe ne fonctionnait pas. Cinq minutes : assez pour
+                 * ne pas regenerer a chaque requete, assez peu pour que le site se
+                 * repare tout seul.
+                 */
+                $htsfree_vide = ( false === strpos( (string) $xml, '<url>' ) && false === strpos( (string) $xml, '<sitemap>' ) );
+                set_transient( $cache_key, $xml, $htsfree_vide ? 5 * MINUTE_IN_SECONDS : self::CACHE_TTL );
             }
         }
 
@@ -1100,7 +1126,20 @@ class HTSFree_Sitemap {
             }
 
             if ( $xml ) {
-                set_transient( $cache_key, $xml, self::CACHE_TTL );
+                /*
+                 * ⚠️ Un sitemap VIDE ne se garde que cinq minutes.
+                 *
+                 * Un `<urlset>` sans aucune URL est un XML parfaitement valide :
+                 * il partait donc au cache pour une heure, et gelait une anomalie
+                 * passagere — compteur de termes pas encore recalcule, contenu en
+                 * cours de publication, purge a moitie faite. Sur le plugin payant
+                 * ce seul comportement a fait croire pendant une soiree qu'un
+                 * correctif installe ne fonctionnait pas. Cinq minutes : assez pour
+                 * ne pas regenerer a chaque requete, assez peu pour que le site se
+                 * repare tout seul.
+                 */
+                $htsfree_vide = ( false === strpos( (string) $xml, '<url>' ) && false === strpos( (string) $xml, '<sitemap>' ) );
+                set_transient( $cache_key, $xml, $htsfree_vide ? 5 * MINUTE_IN_SECONDS : self::CACHE_TTL );
             }
         }
 

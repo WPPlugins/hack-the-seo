@@ -217,6 +217,10 @@ class HTSFree_Robots {
      * ══════════════════════════════════════════════ */
 
     public function inject_robots_meta() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'robots_meta' ) ) {
+			return;
+		}
         if ( is_admin() ) return;
 
         // ── Archive global rules (category, tag, author, date, search, pagination) ──

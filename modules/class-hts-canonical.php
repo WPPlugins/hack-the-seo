@@ -152,6 +152,10 @@ class HTSFree_Canonical {
     /* == CANONICAL INJECTION == */
 
     public function inject_canonical() {
+		// Idempotence : certains thèmes exécutent wp_head deux fois.
+		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'canonical' ) ) {
+			return;
+		}
         if ( is_admin() || wp_doing_ajax() ) return;
 
         // FR-9 — garde de sécurité : jamais de canonique en double.

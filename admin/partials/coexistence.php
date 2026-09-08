@@ -76,10 +76,31 @@ if ( isset( $_POST['hts_coexistence_submit'] ) ) {
 	$hts_cx_modules = HTSFree_Meta_Tags::coexistence_modules();
 
 	if ( isset( $_POST['hts_coexistence_reset'] ) ) {
-		// Retour au réglage recommandé : plus aucun choix figé, on repasse
-		// au défaut automatique module par module.
+		// Retour à l'automatique : plus aucun choix figé, on repasse au défaut
+		// module par module.
 		delete_option( HTSFree_Meta_Tags::OPTION_COEXISTENCE );
-		$hts_cx_notice = __( 'Recommended setting restored. Hack The SEO automatically steps aside on the output your SEO plugin already handles.', 'hack-the-seo' );
+		// Confirmation COURTE : l'encadre permanent de la page explique deja le
+		// principe. Le repeter ici faisait deux bandeaux pour une seule idee.
+		$hts_cx_notice = __( 'Your choices are cleared. Each output goes back to the plugin that already handles it.', 'hack-the-seo' );
+	} elseif ( isset( $_POST['hts_coexistence_all_hts'] ) ) {
+		/*
+		 * Tout confier à Hack The SEO, en un geste.
+		 *
+		 * hreflang est EXCLU, comme partout ailleurs sur cet écran : les
+		 * extensions multilingues émettent leurs propres alternates sans qu'on
+		 * puisse les en empêcher de façon fiable, donc le confier à HTS
+		 * fabriquerait DEUX séries hreflang dans la page — exactement le défaut
+		 * que ce mode ferme. Un bouton « tout » qui ferait ça serait un piège.
+		 */
+		$hts_cx_tout = array();
+		foreach ( $hts_cx_modules as $hts_cx_module ) {
+			if ( 'hreflang' === $hts_cx_module ) {
+				continue;
+			}
+			$hts_cx_tout[ $hts_cx_module ] = 'hts';
+		}
+		update_option( HTSFree_Meta_Tags::OPTION_COEXISTENCE, $hts_cx_tout );
+		$hts_cx_notice = __( 'Hack The SEO now handles every output below. Your other plugin stays active and untouched.', 'hack-the-seo' );
 	} else {
 		$hts_cx_choices = array();
 		$hts_cx_raw     = map_deep( (array) wp_unslash( $_POST['hts_cx'] ?? array() ), 'sanitize_text_field' );
@@ -238,8 +259,14 @@ if ( empty( $hts_cx_overlaps ) ) {
 			: array( $hts_cx_module, '', 'gear' );
 		$hts_cx_owner = $hts_cx_info['owner'];
 
-		// Valeur du select : 'auto' tant que l'utilisateur n'a rien figé.
-		$hts_cx_value = isset( $hts_cx_choices[ $hts_cx_module ] ) ? $hts_cx_choices[ $hts_cx_module ] : 'auto';
+		/*
+		 * Sans choix figé, on affiche CE QUI SE PASSE REELLEMENT — donc le
+		 * proprietaire effectif de la sortie, calcule par htsfree_owns(). La
+		 * liste ne peut donc jamais montrer autre chose que la verite.
+		 */
+		$hts_cx_value = isset( $hts_cx_choices[ $hts_cx_module ] )
+			? $hts_cx_choices[ $hts_cx_module ]
+			: ( 'hts' === $hts_cx_owner ? 'hts' : 'concurrent' );
 
 		if ( 'hreflang' === $hts_cx_module ) {
 			// Pas de choix ici, et c'est volontaire : les plugins multilingues
@@ -250,11 +277,16 @@ if ( empty( $hts_cx_overlaps ) ) {
 			$hts_cx_control = '';
 		} else {
 			$hts_cx_options = array(
-				'auto'       => sprintf(
-					/* translators: %s: name of the detected competing plugin. */
-					__( 'Recommended: let %s handle it', 'hack-the-seo' ),
-					$hts_cx_info['competitor']
-				),
+				/*
+				 * DEUX options, plus trois. « Automatique » et « c'est l'autre qui
+				 * s'en charge » produisaient EXACTEMENT le meme resultat des qu'un
+				 * concurrent etait installe : deux libelles pour un seul
+				 * comportement, dont l'un ( « Automatique » ) ne voulait rien dire
+				 * pour qui n'a pas lu le code.
+				 *
+				 * On ne pose plus qu'une question, celle que l'utilisateur se pose :
+				 * qui produit cette sortie ?
+				 */
 				'concurrent' => sprintf(
 					/* translators: %s: name of the detected competing plugin. */
 					__( '%s handles it', 'hack-the-seo' ),
@@ -299,10 +331,25 @@ if ( empty( $hts_cx_overlaps ) ) {
 		);
 	}
 
+	/*
+	 * Trois actions, aucune n'est presentee comme « la bonne » :
+	 *   - Enregistrer les choix ligne par ligne.
+	 *   - Tout confier a Hack The SEO en un geste. Demande par le CEO : sans ce
+	 *     bouton, basculer un site entier voulait dire ouvrir six listes
+	 *     deroulantes l'une apres l'autre.
+	 *   - Revenir a l'automatique, c'est-a-dire effacer tous les choix figes.
+	 */
 	$hts_cx_actions = HTSFree_DS::button( __( 'Save', 'hack-the-seo' ), 'primary', 'md', array( 'type' => 'submit' ) )
 		. ' '
 		. HTSFree_DS::button(
-			__( 'Back to the recommended setting', 'hack-the-seo' ),
+			__( 'Hand everything to Hack The SEO', 'hack-the-seo' ),
+			'default',
+			'md',
+			array( 'type' => 'submit', 'name' => 'hts_coexistence_all_hts', 'value' => '1' )
+		)
+		. ' '
+		. HTSFree_DS::button(
+			__( 'Undo my choices', 'hack-the-seo' ),
 			'ghost',
 			'md',
 			array( 'type' => 'submit', 'name' => 'hts_coexistence_reset', 'value' => '1' )

@@ -2,8 +2,9 @@
 /**
  * @wordpress-plugin
  * Plugin Name:       Hack The SEO
+ * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed 100% locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required, no data sent anywhere.
- * Version:           1.0.25
+ * Version:           1.1.0
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -49,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.0.25' );
+define( 'HTSFREE_VERSION', '1.1.0' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -599,22 +600,25 @@ function htsfree_paid_is_installed() {
  * Boot du plugin. Priorité 5 : avant les modules qui s'accrochent à init.
  */
 function htsfree_boot() {
+	// Les catalogues embarqués vivent dans /languages. Sans cet appel, WordPress
+	// ne regarde QUE wp-content/languages/plugins/, c'est-à-dire les seuls
+	// paquets de translate.wordpress.org : WP_Textdomain_Registry n'ajoute le
+	// dossier du plugin à sa liste de chemins que si un chemin personnalisé y a
+	// été enregistré, et c'est load_plugin_textdomain() qui l'enregistre.
+	//
+	// Un paquet officiel, le jour où il existera, restera prioritaire : le
+	// registre teste wp-content/languages/plugins/ AVANT le chemin
+	// personnalisé, et s'arrête au premier fichier trouvé. Les .mo embarqués ne
+	// sont donc qu'un repli, jamais un doublon en conflit.
+	//
+	// Appelé avant la garde ci-dessous : la notice affichée quand la version
+	// payante est active doit être traduite elle aussi.
+	load_plugin_textdomain( 'hack-the-seo', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
+
 	if ( htsfree_paid_is_active() ) {
 		add_action( 'admin_notices', 'htsfree_notice_paid_active' );
 		return;
 	}
-
-	// Aucun appel à load_plugin_textdomain() : depuis WordPress 4.6, le coeur
-	// charge tout seul les traductions d'un plugin hébergé sur wordpress.org, à
-	// partir des paquets servis par translate.wordpress.org. L'appel est donc
-	// inutile ici, et l'équipe de revue le signale comme tel.
-	//
-	// Conséquence assumée : le plugin ne livre plus de .mo. Les traductions
-	// française, espagnole, allemande, italienne et brésilienne existent (elles
-	// vivent dans /languages hors du paquet distribué) et seront versées sur
-	// translate.wordpress.org après approbation. Tant qu'elles n'y sont pas,
-	// l'interface reste en anglais : c'est la règle de l'annuaire, qui interdit
-	// d'embarquer ses propres fichiers de traduction.
 
 	// Ordre impératif : les helpers d'abord (les modules les appellent souvent
 	// sans garde), et seulement après la garde ci-dessus (voir FR-1bis / T6.2).
@@ -724,10 +728,39 @@ function htsfree_notice_paid_active() {
  * Charge les substrats puis les modules. Aucun require au niveau racine :
  * cette fonction n'est appelée que depuis hts_free_boot() (FR-2).
  */
+/**
+ * Garde d'idempotence pour tout ce qui s'imprime dans `wp_head`.
+ *
+ * ⚠️ POURQUOI ELLE EXISTE. Mesuré le 03/09/2026 sur 15 pages / 29 de
+ * groupe-hans.fr : `wp_head()` s'exécute DEUX FOIS ( thème enfant Blocksy qui
+ * rend son header prématurément ). Sans garde, le plugin réémet son bloc autant
+ * de fois que le hook tourne : 2 `<title>`, 2 canonical, 2 meta description,
+ * 2 jeux Open Graph, et 2 blocs JSON-LD portant le MÊME `@id` — ce qui rend le
+ * balisage invalide pour Google. Vérifié avec cache-buster : ce n'est pas le
+ * cache, la duplication est bien réémise.
+ *
+ * L'origine est le thème, mais c'est à nous de ne pas nous répéter.
+ *
+ * @param string $cle Identifiant du bloc appelant.
+ * @return bool Vrai la PREMIÈRE fois seulement.
+ */
+function htsfree_head_once( $cle ) {
+	static $vus = array();
+	if ( isset( $vus[ $cle ] ) ) {
+		return false;
+	}
+	$vus[ $cle ] = true;
+	return true;
+}
+
 function htsfree_load_modules() {
 	$includes = array(
 		'includes/class-hts-language.php',
 		'includes/class-hts-jsonld-extractor.php',
+		// Autochargeur PSR-4 des bibliotheques MCP embarquees (vendor/wp-mcp).
+		'includes/class-hts-mcp-autoloader.php',
+		// Point de passage unique des liens sortants et de leur attribution.
+		'includes/class-hts-attribution.php',
 	);
 
 	$modules = array(
@@ -780,6 +813,17 @@ function htsfree_load_modules() {
 		'modules/class-hts-health-check.php',
 		'modules/class-hts-impact-tracker.php',
 		'modules/class-hts-migration-wizard.php',
+		// Rapport hebdomadaire par e-mail.
+		'modules/class-hts-weekly-report.php',
+		// Composeur de retour, entierement local (aucune requete sortante).
+		'modules/class-hts-feedback.php',
+		// Surface MCP en LECTURE SEULE (Abilities API, WP 6.9+). Sans effet
+		// sous 6.9 : la classe ne declare rien. Aucune requete sortante.
+		'modules/class-hts-abilities.php',
+		// Serveur MCP : rend les abilities joignables par un agent. Garde de
+		// version sur l'adaptateur — voir HTSFree_MCP_Server::MIN_ADAPTER.
+		'modules/class-hts-mcp-server.php',
+
 	);
 
 	foreach ( array_merge( $includes, $modules ) as $rel ) {
@@ -805,6 +849,12 @@ function htsfree_load_modules() {
  *                    en fin de fichier) — l'instancier ici le doublerait.
  */
 function htsfree_init_modules() {
+	if ( class_exists( 'HTSFree_Abilities' ) ) {
+		( new HTSFree_Abilities() )->init();
+	}
+	if ( class_exists( 'HTSFree_MCP_Server' ) ) {
+		( new HTSFree_MCP_Server() )->init();
+	}
 	if ( class_exists( 'HTSFree_Schema_Markup' ) ) {
 		( new HTSFree_Schema_Markup() )->init();
 	}
@@ -926,6 +976,7 @@ function htsfree_init_analysis_modules() {
 		'HTSFree_Cannibalization',
 		'HTSFree_Health_Check',
 		'HTSFree_Migration_Wizard',
+		'HTSFree_Weekly_Report',
 	);
 
 	foreach ( $modules as $class ) {
@@ -968,6 +1019,8 @@ function htsfree_admin_menu() {
 		'htsfree-visites-ia'             => array( __( 'Analytics', 'hack-the-seo' ), 'htsfree_render_visites_ia' ),
 		'htsfree-cocoons'                => array( __( 'Content groups', 'hack-the-seo' ), 'htsfree_render_cocoons' ),
 		'htsfree-cannibalization'        => array( __( 'Competing pages', 'hack-the-seo' ), 'htsfree_render_cannibalization' ),
+		// Connexion IA : meme place que dans le Pro, juste avant les Reglages.
+		'htsfree-mcp'                    => array( __( 'AI connection', 'hack-the-seo' ), 'htsfree_render_mcp' ),
 		'htsfree-seo-settings'           => array( __( 'Settings', 'hack-the-seo' ), 'htsfree_render_seo_settings' ),
 		'htsfree-upgrade'                => array( __( 'Go Pro', 'hack-the-seo' ), 'htsfree_render_upgrade' ),
 	);
@@ -1289,6 +1342,7 @@ function htsfree_partial_exists( $slug ) {
 		'htsfree-migration-wizard' => 'migration-wizard.php',
 		'htsfree-onboarding'       => 'onboarding.php',
 		'htsfree-coexistence'      => 'coexistence.php',
+		'htsfree-mcp'              => 'mcp.php',
 	);
 	if ( ! isset( $map[ $slug ] ) ) {
 		return false;
@@ -1328,6 +1382,9 @@ function htsfree_render_cannibalization() {
 function htsfree_render_cocoons() {
 	htsfree_render_partial( 'cocoons.php' );
 }
+function htsfree_render_mcp() {
+	htsfree_render_partial( 'mcp.php' );
+}
 function htsfree_render_health() {
 	htsfree_render_partial( 'health.php' );
 }
@@ -1364,8 +1421,17 @@ function htsfree_render_upgrade() {
 function htsfree_action_links( $links ) {
 	$own = array(
 		'<a href="' . esc_url( admin_url( 'admin.php?page=htsfree-seo-settings' ) ) . '">' . esc_html__( 'Settings', 'hack-the-seo' ) . '</a>',
-		'<a href="' . esc_url( 'https://hacktheseo.com/upgrade?utm_source=plugin&utm_medium=plugin_row&utm_campaign=free&utm_content=action_link' ) . '" target="_blank" rel="noopener">' . esc_html__( 'Go Pro', 'hack-the-seo' ) . '</a>',
 	);
+	/*
+	 * Le lien « Go Pro » passe par le point de passage unique. S'il manque, on
+	 * n'ajoute PAS le lien : une URL sortante ecrite en dur ici echapperait a
+	 * l'attribution et rendrait la mesure fausse sans que rien ne le signale.
+	 */
+	if ( class_exists( 'HTSFree_Attribution' ) ) {
+		$own[] = '<a href="' . esc_url( HTSFree_Attribution::sortant(
+			'https://hacktheseo.com/upgrade', 'plugin_row', 'action_link'
+		) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Go Pro', 'hack-the-seo' ) . '</a>';
+	}
 	return array_merge( $own, $links );
 }
 
@@ -1510,6 +1576,7 @@ function htsfree_cron_hooks() {
 		'htsfree_sitemap_cron',                  // FR-12 — rafraîchissement du sitemap.
 		'htsfree_sitemap_first_generation',      // FR-12 — génération unique après activation.
 		'htsfree_global_score_weekly_snapshot',  // FR-25 — historique lu par le tableau de bord.
+		'htsfree_weekly_report',                 // Rapport hebdomadaire par e-mail.
 	);
 }
 

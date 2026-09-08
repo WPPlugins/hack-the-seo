@@ -435,6 +435,14 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 				update_option( 'htsfree_visits_tracking', $ss_track );
 				update_option( 'htsfree_module_impact_tracker', $ss_track );
 			}
+
+			// Rapport hebdomadaire. Le message de desabonnement promet qu'on
+			// peut le rallumer depuis les reglages : cette case est cette
+			// promesse. La replanification est faite par maybe_schedule() au
+			// prochain admin_init, qui deprogramme aussi quand on decoche.
+			if ( class_exists( 'HTSFree_Weekly_Report' ) ) {
+				update_option( 'htsfree_wr_enabled', ! empty( $_POST['htsfree_wr_enabled'] ) ? '1' : '0' );
+			}
 		}
 
 		/* ══════════ Onglet MODULES : interrupteurs on/off ══════════ */
@@ -1570,6 +1578,49 @@ HTSFree_DS::out( HTSFree_DS::hero(
 		<input type="hidden" name="<?php echo esc_attr( $ss_action ); ?>" value="1">
 		<input type="hidden" name="stab" value="ai">
 
+		<?php // ══════════ CONNECTER UN AGENT (MCP) ══════════ ?>
+		<?php
+		/*
+		 * Point d'ENTREE seulement. Le mode d'emploi complet vit sur sa propre
+		 * page ( admin/partials/mcp.php ) : connecter un agent est une tache en
+		 * trois etapes, pas un reglage a cocher, et un tutoriel a besoin de place.
+		 * On ne dit donc pas deux fois la meme chose a deux endroits.
+		 */
+		$ss_mcp = class_exists( 'HTSFree_MCP_Server' ) ? HTSFree_MCP_Server::status() : null;
+		if ( $ss_mcp ) :
+			$ss_mcp_pret = ( 'ok' === $ss_mcp['adapter_state'] && ! empty( $ss_mcp['abilities_api'] ) );
+			?>
+		<div class="hts-ds-card" id="hts-card-mcp" style="margin-bottom:16px">
+			<div class="hts-ds-card__body">
+				<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+					<div style="flex:1;min-width:240px">
+						<?php
+						HTSFree_DS::out( HTSFree_DS::section_title(
+							__( 'Connect an AI agent', 'hack-the-seo' ),
+							__( 'Let Claude read your SEO data straight from this site. Read-only: an agent can look, never change anything.', 'hack-the-seo' )
+						) );
+						?>
+					</div>
+					<div style="flex-shrink:0;align-self:center">
+						<?php
+						/*
+						 * Une ancre, PAS HTSFree_DS::button() : button() rend un
+						 * <button>, et un href sur un <button> est inerte. Ce
+						 * bouton est la SEULE porte d'entree vers l'ecran de
+						 * connexion depuis les Reglages ; en <button> il ne
+						 * menait nulle part.
+						 */
+						?>
+						<a class="hts-ds-btn<?php echo $ss_mcp_pret ? ' hts-ds-btn--primary' : ''; ?>" style="text-decoration:none"
+							href="<?php echo esc_url( admin_url( 'admin.php?page=htsfree-mcp' ) ); ?>"><?php
+							echo esc_html( $ss_mcp_pret ? __( 'Set up the connection', 'hack-the-seo' ) : __( 'See why', 'hack-the-seo' ) );
+						?></a>
+					</div>
+				</div>
+			</div>
+		</div>
+		<?php endif; ?>
+
 		<?php // ══════════ LLMS.TXT ══════════ ?>
 		<?php if ( class_exists( 'HTSFree_LLMs_Txt' ) ) : ?>
 		<div class="hts-ds-card" id="hts-card-llms" style="margin-bottom:16px">
@@ -1672,6 +1723,27 @@ HTSFree_DS::out( HTSFree_DS::hero(
 		</div>
 		<?php endif; ?>
 
+		<?php // ══════════ RAPPORT HEBDOMADAIRE ══════════ ?>
+		<?php if ( class_exists( 'HTSFree_Weekly_Report' ) ) : ?>
+		<div class="hts-ds-card" id="hts-card-weekly" style="margin-bottom:16px">
+			<div class="hts-ds-card__body">
+				<?php
+				HTSFree_DS::out( HTSFree_DS::section_title(
+					__( 'Weekly report by email', 'hack-the-seo' ),
+					__( 'Once a week, a short email to your site administrator: which AI crawlers came, what broke, and how your score moved. Sent by your own site, to your own address.', 'hack-the-seo' )
+				) );
+				?>
+				<label class="hts-ss-check">
+					<input type="checkbox" name="htsfree_wr_enabled" value="1" <?php checked( HTSFree_Weekly_Report::actif() ); ?>>
+					<span>
+						<?php esc_html_e( 'Send me the weekly report', 'hack-the-seo' ); ?>
+						<span style="display:block;font-size:11px;color:var(--hts-text-3);margin-top:2px"><?php esc_html_e( 'Nothing is sent on a week with nothing to report, and every email carries a one-click unsubscribe link.', 'hack-the-seo' ); ?></span>
+					</span>
+				</label>
+			</div>
+		</div>
+		<?php endif; ?>
+
 		<?php
 		HTSFree_DS::out( HTSFree_DS::info_box(
 			esc_html__( 'Everything on this tab runs 100% on your own server: no account, no external service, no data sent anywhere.', 'hack-the-seo' )
@@ -1700,7 +1772,11 @@ HTSFree_DS::out( HTSFree_DS::hero(
 				<?php
 				HTSFree_DS::out( HTSFree_DS::section_title(
 					__( 'Modules', 'hack-the-seo' ),
-					__( 'Turn off a module if another tool already handles it: this avoids duplicate tags.', 'hack-the-seo' )
+					// Conseil devenu inutile : le plugin s'efface DEJA tout seul devant
+					// un concurrent. Demander a l'utilisateur de le faire a la main
+					// lui donne du travail pour rien, et laisse croire que
+					// l'effacement automatique n'existe pas.
+					__( 'Switch a module off to stop it entirely. You do not need to do this to avoid duplicates: Hack The SEO already steps aside wherever another SEO plugin is in charge.', 'hack-the-seo' )
 				) );
 
 				?>

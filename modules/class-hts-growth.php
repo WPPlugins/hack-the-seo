@@ -38,6 +38,28 @@ class HTSFree_Growth {
 	const SNOOZE_DAYS  = 30;
 
 	/**
+	 * Delai minimum entre l'installation et la PREMIERE sollicitation, en jours.
+	 *
+	 * Sans ce garde-fou, un site qui migre depuis Yoast voit l'invitation le jour
+	 * meme : il n'a encore rien constate, et son avis ne peut porter sur rien.
+	 * Ce delai n'a pu etre ecrit que le jour ou l'activation s'est mise a poser
+	 * htsfree_installed_at : le plugin ne savait pas depuis quand il tournait.
+	 */
+	const T_MIN_DAYS = 7;
+
+	/**
+	 * Fenetre de fraicheur du palier « premiers passages de robots IA », en jours.
+	 *
+	 * MEME RAISONNEMENT QUE MIGRATION_FRESH_DAYS, et il est essentiel : une
+	 * condition du type « au moins un passage » est vraie A JAMAIS des le premier
+	 * robot. Non bornee, elle deviendrait le palier permanent du site et
+	 * priverait celui-ci des trois phrases chiffrees, qui sont les seules a
+	 * rendre la demande credible. Bornee, elle ne sert que de repli les premieres
+	 * semaines, quand aucun compteur n'a encore atteint son seuil.
+	 */
+	const AI_FIRST_FRESH_DAYS = 21;
+
+	/**
 	 * Fenêtre de fraîcheur du rapport de migration, en jours. Au-delà, le palier
 	 * « migration » ne déclenche plus rien : c'est le seul palier SANS chiffre,
 	 * et l'option n'est effacée que par un rollback.
@@ -92,6 +114,28 @@ class HTSFree_Growth {
 		return ( false !== strpos( $id, 'hack-the-seo' ) )
 			|| ( 0 === strpos( $id, 'htsfree-' ) )
 			|| ( false !== strpos( $id, '_page_htsfree-' ) );
+	}
+
+	/**
+	 * Age de l'installation en jours, ou null si la date est inconnue.
+	 *
+	 * htsfree_installed_at n'existe que depuis la 1.1.1. Sur une installation
+	 * anterieure, on se rabat sur la fin de l'assistant de premier lancement,
+	 * qui est horodatee depuis longtemps. Si aucun des deux n'existe, on rend
+	 * null et l'appelant laisse passer : mieux vaut solliciter un ancien
+	 * utilisateur que de n'en solliciter aucun a cause d'une date manquante.
+	 *
+	 * @return int|null
+	 */
+	private function installed_since_days() {
+		$t = (int) get_option( 'htsfree_installed_at', 0 );
+		if ( $t <= 0 ) {
+			$t = (int) get_option( 'htsfree_onboarding_completed', 0 );
+		}
+		if ( $t <= 0 ) {
+			return null;
+		}
+		return (int) floor( ( time() - $t ) / DAY_IN_SECONDS );
 	}
 
 	private function get_state() {
@@ -183,6 +227,28 @@ class HTSFree_Growth {
 			);
 		}
 
+		// C-bis. PREMIERS PASSAGES DE ROBOTS IA. Le seuil de 50 passages ci-dessus
+		// est hors de portee d'un petit blog avant des mois : sur une installation
+		// neuve et sans migration, l'invitation pouvait litteralement ne JAMAIS
+		// s'afficher. Ce palier de repli s'ouvre des le premier passage, mais
+		// seulement pendant AI_FIRST_FRESH_DAYS apres celui-ci, et seulement
+		// apres les trois paliers chiffres : il ne peut donc pas les eclipser.
+		if ( $ai_hits > 0 ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table litteral ; valeur liee par placeholder ; resultat mis en cache 12 h avec le reste du palier.
+			$premier = (string) $wpdb->get_var(
+				$wpdb->prepare( "SELECT MIN(crawled_at) FROM {$crawls} WHERE bot_category = %s", 'ai' )
+			);
+			if ( '' !== $premier ) {
+				$age = time() - (int) strtotime( $premier );
+				if ( $age >= 0 && $age <= ( self::AI_FIRST_FRESH_DAYS * DAY_IN_SECONDS ) ) {
+					return array(
+						'key'   => 'ai_first',
+						'count' => $ai_hits,
+					);
+				}
+			}
+		}
+
 		// D. Migration terminée, et seulement si elle est RÉCENTE. Le rapport
 		// porte un 'timestamp' (posé par le wizard). Absent = format ancien,
 		// donc âge inconnu : on ne déclenche pas.
@@ -221,6 +287,9 @@ class HTSFree_Growth {
 			case 'ai':
 				/* translators: %d: number of recorded AI crawler visits. */
 				return sprintf( __( 'AI crawlers such as GPTBot and ClaudeBot have read your site %d times. You can see which pages they went to, and when.', 'hack-the-seo' ), $count );
+			case 'ai_first':
+				/* translators: %d: number of AI crawler visits recorded so far. */
+				return sprintf( _n( 'An AI crawler has just read your site for the first time. That is %d recorded visit, with the page and the date.', 'AI crawlers have started reading your site. That is %d recorded visits so far, each with the page and the date.', $count, 'hack-the-seo' ), $count );
 			case 'scores':
 				/* translators: 1: number of pages that reached the threshold. 2: the score threshold, e.g. 80. */
 				return sprintf( __( '%1$d of your pages now score %2$d or higher. That is technical SEO fixed, not just audited.', 'hack-the-seo' ), $count, self::T_GOOD_SCORE );
@@ -238,6 +307,18 @@ class HTSFree_Growth {
 			return;
 		}
 		if ( 'snoozed' === $state['status'] && time() < (int) $state['snooze_until'] ) {
+			return;
+		}
+
+		/*
+		 * DELAI MINIMUM DEPUIS L'INSTALLATION. Un palier peut etre atteint le jour
+		 * meme — une migration depuis Yoast en est un — et solliciter quelqu'un
+		 * qui n'a encore rien constate produit soit un silence, soit un avis creux.
+		 * null = date inconnue (installation anterieure a la 1.1.1) : on laisse
+		 * passer plutot que de bloquer tout un parc sur une donnee absente.
+		 */
+		$anciennete = $this->installed_since_days();
+		if ( null !== $anciennete && $anciennete < self::T_MIN_DAYS ) {
 			return;
 		}
 
@@ -261,6 +342,13 @@ class HTSFree_Growth {
 			</p>
 			<p style="margin:0 0 12px;">
 				<?php esc_html_e( 'You read reviews before you installed this plugin. Write the one you were looking for: two lines on WordPress.org that say what changed on your site, and by how much. That takes about a minute.', 'hack-the-seo' ); ?>
+				<?php
+				printf(
+					' <a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+					esc_url( 'https://wordpress.org/support/plugin/hack-the-seo/#new-topic-0' ),
+					esc_html__( 'Something not working? Tell us on the support forum instead.', 'hack-the-seo' )
+				);
+				?>
 			</p>
 			<p style="margin:0;">
 				<a href="<?php echo esc_url( $review_url ); ?>" class="button button-primary" target="_blank" rel="noopener noreferrer">

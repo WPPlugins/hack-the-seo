@@ -4,7 +4,7 @@ Tags: json ld, cannibalization, geo, noindex, chatgpt
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -388,7 +388,7 @@ Yes, and it is a separate product. Everything on this page works in the free ver
 
 Hack The SEO also has a commercial version, which adds automated internal linking and semantic cocoons, AI-assisted content workflows, and a hosted dashboard. It is a separate product and is not required for anything described here.
 
-The free version is not a trial and does not expire. It stores its data under the same keys as the commercial version, so if you ever move up, your metadata, redirects and scores are picked up exactly as they are. Details at [hacktheseo.com](https://hacktheseo.com/).
+The free version is not a trial and does not expire. If you ever move to the commercial version, the work you did page by page comes with you: your meta titles and descriptions, your canonical and robots choices, your redirects and your scores are stored in shared keys and are read as they are. The free plugin's own settings, such as which modules you switched on, are stored separately and are set again in the other plugin. Details at [hacktheseo.com](https://hacktheseo.com/).
 
 == Screenshots ==
 
@@ -407,6 +407,14 @@ The free version is not a trial and does not expire. It stores its data under th
 13. The twelve read-only tools, what each one returns, and the minimum WordPress role it requires. There is no write among them.
 
 == Changelog ==
+
+= 1.1.1 =
+* Added: a dashboard widget, "AI crawlers this week". Until now the plugin only existed inside its own menu: an administrator who did not open that menu never saw the product again after installing it. The widget shows how many times AI crawlers read the site over the last seven days, how that compares with the week before, and which crawlers came. It reads the log that is already in your database, adds no query to the front end, and carries no promotion.
+* Fix: the "Go Pro" link on the Plugins screen pointed at a page that returns 404. It is the one link the plugin shows outside its own menu, so every click on it was lost. It now points at the pricing page.
+* Fix: the notice that tells you your import is done and that you may keep both plugins was never displayed. It was written and translated, but the function that renders it was not attached to anything, and the condition governing the second half read a setting that no file in this plugin ever writes. Both are corrected, and the notice is confined to the plugin's own screens and the Plugins screen.
+* Changed: the review request now reaches sites it could never reach before. It asked for a review after 50 AI crawler visits, 15 redirects or 10 pages scoring 80, thresholds a small site may take months to cross, so on a new install the invitation could simply never appear. A new step opens on the first AI crawler visit, for three weeks, and only after the numbered milestones have been checked, so it never replaces a sentence carrying a real figure. The invitation also waits seven days after installation, and it now offers the support forum to anyone for whom something is not working, without ever hiding the review link.
+* Added: the plugin records its installation date, once, at activation. Without it no rule of the form "and at least so many days after installing" could be written at all.
+* Fix: the description said that moving to the commercial version picks your data up exactly as it is. That is true of the work you do page by page, which is stored in shared keys, and it is not true of this plugin's own settings, which are stored under their own names. The sentence now says which is which.
 
 = 1.1.0 =
 * Added: a read-only MCP server, at `/wp-json/htsfree/v1/mcp`. Claude Code, Claude Desktop and other MCP clients can read what the plugin measures: AI-crawler passages by page and over time, GEO, on-page and meta scores, the site-wide score distribution, the competing-pages report, redirects, the 404 log, llms.txt, the Markdown of a page, and the health check. Twelve abilities, and all twelve read: there is no write among them, and no setting that turns one on. It needs WordPress 6.9, where the Abilities API entered core; below that it does not register and nothing else changes.

@@ -153,14 +153,73 @@ class HTSFree_Compat {
      *  ADMIN WARNING — Competitor still active
      * ═══════════════════════════════════════ */
 
+    /**
+     * Accroche le bandeau ci-dessous.
+     *
+     * Il ne l'etait PAS : la methode existait, traduite et corrigee, et n'etait
+     * appelee de nulle part. Le message le plus utile de la cohabitation — « vos
+     * donnees sont importees, gardez les deux si vous voulez » — n'a donc jamais
+     * ete rendu a personne depuis qu'il a ete ecrit.
+     */
+    /** Fermeture definitive du bandeau ci-dessous. */
+    const OPT_WARN_OFF = 'htsfree_compat_warn_dismissed';
+    const NONCE_WARN   = 'htsfree_compat_warn';
+
+    public static function crochets() {
+        add_action( 'admin_notices', array( __CLASS__, 'maybe_warn_competitor_active' ) );
+        add_action( 'admin_post_htsfree_compat_dismiss', array( __CLASS__, 'handle_dismiss' ) );
+    }
+
+    /**
+     * Enregistre la fermeture. Sans ce gestionnaire, le bandeau reviendrait a
+     * CHAQUE chargement, pour toujours.
+     *
+     * `is-dismissible` seul est DECORATIF : le coeur retire le bandeau du DOM et
+     * n'enregistre rien. Le plugin le sait deja et le documente ailleurs
+     * (class-hts-migration-wizard.php, fermeture_persistante). Un bandeau dont
+     * la croix ne ferme rien est le motif de refus type de la guideline 11, et
+     * celui-ci sort aussi sur l'ecran Extensions : il faut une vraie sortie.
+     *
+     * On prend le lien explicite plutot que le JavaScript de la croix : c'est le
+     * meme mecanisme que la demande d'avis (HTSFree_Growth), il fonctionne sans
+     * JavaScript, et il est verifiable a la lecture.
+     */
+    public static function handle_dismiss() {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            wp_die( esc_html__( 'Insufficient permissions.', 'hack-the-seo' ), 403 );
+        }
+        check_admin_referer( self::NONCE_WARN );
+        update_option( self::OPT_WARN_OFF, time(), false );
+        $retour = wp_get_referer();
+        wp_safe_redirect( $retour ? $retour : admin_url( 'plugins.php' ) );
+        exit;
+    }
+
     public static function maybe_warn_competitor_active() {
         if ( ! current_user_can( 'manage_options' ) ) return;
+        if ( get_option( self::OPT_WARN_OFF ) ) return;
         if ( ! self::has_competing_plugin() ) return;
 
-        // Don't warn on the migration wizard page itself
         $screen = get_current_screen();
-        if ( $screen && strpos( $screen->id, 'htsfree-migration' ) !== false ) return;
-        if ( $screen && strpos( $screen->id, 'htsfree-onboarding' ) !== false ) return;
+        if ( ! $screen ) return;
+
+        /*
+         * CANTONNEMENT. Le reste de l'extension s'interdit de parler ailleurs que
+         * sur ses propres ecrans (guideline 11, voir HTSFree_Growth). Cette
+         * methode ne le faisait pas : accrochee telle quelle, elle aurait pose un
+         * bandeau sur CHAQUE page de l'administration, y compris celles des
+         * autres extensions. On garde donc les ecrans HTS, plus plugins.php —
+         * la ou l'on desactive un plugin, donc la ou ce message sert — ce qui est
+         * exactement le perimetre deja retenu pour le bandeau de bienvenue.
+         */
+        $ecran_hts = ( false !== strpos( $screen->id, 'hack-the-seo' ) )
+            || ( 0 === strpos( $screen->id, 'htsfree-' ) )
+            || ( false !== strpos( $screen->id, '_page_htsfree-' ) );
+        if ( ! $ecran_hts && 'plugins' !== $screen->id ) return;
+
+        // Don't warn on the migration wizard page itself
+        if ( strpos( $screen->id, 'htsfree-migration' ) !== false ) return;
+        if ( strpos( $screen->id, 'htsfree-onboarding' ) !== false ) return;
 
         // Check if migration was completed
         $migration_state = get_option( 'htsfree_migration_state', 'not_started' );
@@ -192,6 +251,10 @@ class HTSFree_Compat {
             ) );
             echo ' <a href="' . esc_url( admin_url( 'admin.php?page=htsfree-coexistence' ) ) . '"><strong>' . esc_html__( 'Choose who handles what', 'hack-the-seo' ) . '</strong></a>';
             echo ' &middot; <a href="' . esc_url( admin_url( 'plugins.php' ) ) . '">' . esc_html__( 'Go to plugins', 'hack-the-seo' ) . '</a>';
+            echo ' &middot; <a href="' . esc_url( wp_nonce_url(
+                admin_url( 'admin-post.php?action=htsfree_compat_dismiss' ),
+                self::NONCE_WARN
+            ) ) . '">' . esc_html__( 'Do not show this again', 'hack-the-seo' ) . '</a>';
             echo '</p></div>';
         }
         // Note: if migration not started, the Migration Wizard's own notice handles the prompt

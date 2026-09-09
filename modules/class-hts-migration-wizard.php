@@ -2284,10 +2284,19 @@ class HTSFree_Migration_Wizard {
         //   - hts_onboarding_done (timestamp posé par l'onboarding)
         //   - hts_onboarding_identity.import_choice (posé par hts_onboarding_confirm_identity en .52)
         // Si import_choice='no' (refus explicite) OU onboarding pas fait → comportement actuel inchangé.
-        $identity    = get_option( 'hts_onboarding_identity', array() );
-        $ob_imported = (int) get_option( 'htsfree_onboarding_completed', 0 ) > 0
-            && is_array( $identity )
-            && ( ( $identity['import_choice'] ?? '' ) === 'yes' );
+        /*
+         * SIGNAL CORRIGE. Cette condition lisait hts_onboarding_identity, une
+         * option qu'AUCUN fichier de cette extension n'ecrit : elle etait donc
+         * fausse a jamais, et le bandeau de reassurance qu'elle gouverne — le
+         * seul endroit qui dit « votre import est fait, vous pouvez garder les
+         * deux » — n'a jamais ete affiche. Le commentaire d'origine l'avoue a
+         * demi-mot : le poseur cite etait un handler du plugin payant, jamais
+         * porte ici.
+         *
+         * On lit desormais le signal REEL, celui que ajax_apply_takeover ecrit a
+         * la fin d'un import : OPTION_STATE vaut 'completed'.
+         */
+        $ob_imported = ( 'completed' === get_option( self::OPTION_STATE, 'not_started' ) );
 
         if ( $ob_imported ) {
             // v3.33.0 — GARDE-FOU SCHEMA : ne PAS afficher le bouton "Désactiver" si on a

@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed 100% locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required, no data sent anywhere.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.0' );
+define( 'HTSFREE_VERSION', '1.1.1' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -803,6 +803,10 @@ function htsfree_load_modules() {
 		'modules/class-hts-growth.php',
 		// Visite guidee du tableau de bord (spotlight natif, aucune lib externe).
 		'modules/class-hts-tour.php',
+		// Widget de l'accueil de wp-admin. Le plugin n'existait que dans son
+		// propre menu : sans cette carte, un administrateur qui n'ouvre pas le
+		// menu ne recroise jamais le produit. 100% local, aucune promotion.
+		'modules/class-hts-dashboard-widget.php',
 		// Analyse locale (P2) : scoring, cannibalisation, santé, bots IA, import.
 		'modules/class-hts-freshness.php',
 		'modules/class-hts-seo-panel.php',
@@ -914,6 +918,14 @@ function htsfree_init_modules() {
 		}
 		if ( class_exists( 'HTSFree_Tour' ) ) {
 			( new HTSFree_Tour() )->init();
+		}
+		if ( class_exists( 'HTSFree_Dashboard_Widget' ) ) {
+			( new HTSFree_Dashboard_Widget() )->init();
+		}
+		// Bandeau de cohabitation. Ecrit depuis longtemps, accroche seulement
+		// maintenant : sans cet appel, la methode n'etait jamais invoquee.
+		if ( class_exists( 'HTSFree_Compat' ) && method_exists( 'HTSFree_Compat', 'crochets' ) ) {
+			HTSFree_Compat::crochets();
 		}
 	}
 
@@ -1428,8 +1440,15 @@ function htsfree_action_links( $links ) {
 	 * l'attribution et rendrait la mesure fausse sans que rien ne le signale.
 	 */
 	if ( class_exists( 'HTSFree_Attribution' ) ) {
+		/*
+		 * DESTINATION CORRIGEE. Cette URL pointait sur /upgrade, qui repond 404
+		 * depuis toujours : le lien le plus vu du plugin — celui que WordPress
+		 * affiche sur l'ecran Extensions, sans qu'on ait a ouvrir notre menu —
+		 * envoyait 100 % de ses clics dans le vide. /pricing/ repond 200.
+		 * Le slash final evite une redirection inutile a chaque clic.
+		 */
 		$own[] = '<a href="' . esc_url( HTSFree_Attribution::sortant(
-			'https://hacktheseo.com/upgrade', 'plugin_row', 'action_link'
+			'https://hacktheseo.com/pricing/', 'plugin_row', 'action_link'
 		) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Go Pro', 'hack-the-seo' ) . '</a>';
 	}
 	return array_merge( $own, $links );
@@ -1455,6 +1474,18 @@ function htsfree_activate() {
 	update_option( 'htsfree_version', HTSFREE_VERSION, true );
 	// Le flush est différé : les CPT/règles ne sont pas encore enregistrés ici.
 	update_option( 'htsfree_flush_needed', 1, false );
+
+	/*
+	 * DATE D'INSTALLATION. Le plugin ne savait pas depuis quand il tournait, ce
+	 * qui rendait littéralement inécrivable toute règle de la forme « et au
+	 * moins N jours après l'installation » — condition dont dépend la demande
+	 * d'avis (voir HTSFree_Growth::T_MIN_DAYS).
+	 *
+	 * add_option et JAMAIS update_option : une désactivation/réactivation de
+	 * dépannage est un geste courant, et elle ne doit pas remettre le compteur
+	 * à zéro. Non autoloadé : lu seulement en administration.
+	 */
+	add_option( 'htsfree_installed_at', time(), '', false );
 
 	// Défauts des réglages lus sur le chemin front. Sans ce seed, chaque option
 	// absente et non-autoloadée coûte 1 SELECT wp_options par page vue sur les

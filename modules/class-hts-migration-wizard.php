@@ -2396,13 +2396,24 @@ class HTSFree_Migration_Wizard {
             // is-dismissible du coeur, et pas un bouton de fermeture maison : un
             // bandeau qu'on ne peut pas fermer avec le mecanisme standard de
             // WordPress est precisement ce que la guideline 11 refuse.
-            echo '<div class="notice notice-warning is-dismissible" id="hts-migration-persistent-notice">';
+            /*
+             * TON REECRIT. L'ancienne version comptait les jours (« It has been
+             * 12 days ») et fermait sur une menace de perte de donnees : un
+             * decompte de culpabilite plus une menace, pour une action qui est
+             * facultative et annulable. Elle etait aussi PERIMEE depuis la
+             * 1.1.0 : l'extension cohabite desormais avec le plugin concurrent,
+             * donc rien n'est perdu si l'on n'importe pas.
+             *
+             * On dit ce qu'on APPORTE, pas ce qu'on risque. Le decompte de jours
+             * est supprime : il ne renseignait personne et ne servait qu'a peser.
+             * Bandeau d'information, plus d'avertissement.
+             */
+            echo '<div class="notice notice-info is-dismissible" id="hts-migration-persistent-notice">';
             echo '<p><strong>Hack The SEO</strong>: ';
             /* translators: %s: competing plugin name. */
-            echo esc_html( sprintf( /* translators: %s: competing plugin name. */ __( '%s is still active and your data has not been imported. ', 'hack-the-seo' ), $competitor ) );
-            /* translators: %d: number of days since detection. */
-            echo esc_html( sprintf( /* translators: %d: number of days since detection. */ __( 'It has been %d days. ', 'hack-the-seo' ), (int) $days_since ) );
-            echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Start the migration now', 'hack-the-seo' ) . '</a> ' . esc_html__( 'to avoid losing anything.', 'hack-the-seo' ) . '</p>';
+            echo esc_html( sprintf( /* translators: %s: competing plugin name. */ __( '%s still handles your titles and descriptions, and that is fine. ', 'hack-the-seo' ), $competitor ) );
+            echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Copy your SEO data across', 'hack-the-seo' ) . '</a> ';
+            echo esc_html__( 'whenever you like: it takes one pass, it changes nothing in the other plugin, and it can be undone.', 'hack-the-seo' ) . '</p>';
             echo '</div>';
             self::fermeture_persistante( 'hts-migration-persistent-notice', 'migration' );
             return;
@@ -2415,12 +2426,27 @@ class HTSFree_Migration_Wizard {
         if ( get_option( 'htsfree_migration_notice_dismissed' ) ) {
             return;
         }
+        /*
+         * TON REECRIT, meme raison que le bandeau d'escalade ci-dessus. La
+         * seconde ligne, en ambre, enumerait ce qui « serait perdu » : elle
+         * decrivait un danger que l'extension ELLE-MEME empeche depuis la 1.1.0,
+         * et elle disait « avant de le desinstaller » alors qu'on ne demande
+         * plus a personne de desinstaller quoi que ce soit.
+         *
+         * La seconde ligne dit maintenant ce qui rassure vraiment : l'autre
+         * plugin n'est pas touche, et l'operation s'annule.
+         */
         echo '<div class="notice notice-info is-dismissible" id="hts-migration-early-notice">';
         echo '<p><strong>Hack The SEO</strong>: ';
         /* translators: %s: competing plugin name. */
         echo esc_html( sprintf( /* translators: %s: competing plugin name. */ __( '%s detected. ', 'hack-the-seo' ), $competitor ) );
-        echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Import your SEO data', 'hack-the-seo' ) . '</a> ' . esc_html__( 'before uninstalling it.', 'hack-the-seo' );
-        echo '<br><span style="font-size:12px;color:#92400e;">' . esc_html__( 'Without an import, your indexing settings (noindex on categories, tags, author), your canonicals and your redirects would be lost.', 'hack-the-seo' ) . '</span>';
+        echo '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Copy your SEO data across', 'hack-the-seo' ) . '</a> ';
+        echo esc_html__( 'in one pass: your titles, your descriptions, your canonicals and your redirects, with nothing to type again.', 'hack-the-seo' );
+        echo '<br><span style="font-size:12px;color:#646970;">' . esc_html__( 'Your other SEO plugin keeps running and is not modified. Hack The SEO steps aside wherever it is in charge, and the import can be undone.', 'hack-the-seo' ) . ' ';
+        // Le lien manquait : la phrase disait que HTS s'efface, sans dire OU
+        // l'on decide de cela. L'ecran existe depuis la 1.1.0, il etait juste
+        // invisible.
+        echo '<a href="' . esc_url( admin_url( 'admin.php?page=htsfree-coexistence' ) ) . '">' . esc_html__( 'Choose who handles what', 'hack-the-seo' ) . '</a></span>';
         echo '</p></div>';
         self::fermeture_persistante( 'hts-migration-early-notice', 'migration' );
     }

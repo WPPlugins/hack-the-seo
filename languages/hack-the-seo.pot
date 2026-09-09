@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Hack The SEO 1.1.0\n"
+"Project-Id-Version: Hack The SEO 1.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hack-the-seo\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-08T12:51:30+00:00\n"
+"POT-Creation-Date: 2026-09-09T11:06:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: hack-the-seo\n"
@@ -18,12 +18,17 @@ msgstr ""
 #. Author of the plugin
 #: hack-the-seo.php
 #: admin/partials/upgrade.php:176
-#: hack-the-seo.php:999
-#: hack-the-seo.php:1000
-#: hack-the-seo.php:1058
+#: hack-the-seo.php:1012
+#: hack-the-seo.php:1013
+#: hack-the-seo.php:1104
 #: modules/class-hts-mcp-server.php:239
 #: modules/class-hts-term-meta.php:79
 msgid "Hack The SEO"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: hack-the-seo.php
+msgid "https://hacktheseo.com/wordpress-seo-plugin/"
 msgstr ""
 
 #. Description of the plugin
@@ -492,7 +497,7 @@ msgstr ""
 
 #: admin/partials/cannibalization.php:218
 #: admin/partials/onboarding.php:235
-#: hack-the-seo.php:1020
+#: hack-the-seo.php:1033
 msgid "Competing pages"
 msgstr ""
 
@@ -1190,6 +1195,8 @@ msgstr ""
 
 #: admin/partials/coexistence.php:210
 #: admin/partials/coexistence.php:223
+#: hack-the-seo.php:1080
+#: hack-the-seo.php:1081
 msgid "Overlaps"
 msgstr ""
 
@@ -1210,55 +1217,55 @@ msgid "What Hack The SEO outputs, alongside your current SEO plugin."
 msgstr ""
 
 #. translators: %s: name of the detected plugin(s).
-#: admin/partials/coexistence.php:244
+#: admin/partials/coexistence.php:259
 #, php-format
 msgid "%s is already in place on this site. By default, Hack The SEO steps aside on the output below: it adds nothing twice and never deactivates your plugin. Your analysis (scores, keyword cannibalization, AI crawler visits) keeps working either way."
 msgstr ""
 
 #. translators: %s: name of the detected competing plugin.
-#: admin/partials/coexistence.php:292
+#: admin/partials/coexistence.php:308
 #, php-format
 msgid "%s handles it"
 msgstr ""
 
-#: admin/partials/coexistence.php:295
+#: admin/partials/coexistence.php:311
 msgid "Hack The SEO handles it"
 msgstr ""
 
-#: admin/partials/coexistence.php:311
+#: admin/partials/coexistence.php:327
 msgid "Hack The SEO outputs"
 msgstr ""
 
 #. translators: %s: name of the detected competing plugin.
-#: admin/partials/coexistence.php:315
+#: admin/partials/coexistence.php:331
 #, php-format
 msgid "%s outputs"
 msgstr ""
 
-#: admin/partials/coexistence.php:342
+#: admin/partials/coexistence.php:358
 #: admin/partials/health.php:609
 #: admin/partials/onboarding.php:423
 msgid "Save"
 msgstr ""
 
-#: admin/partials/coexistence.php:345
+#: admin/partials/coexistence.php:361
 msgid "Hand everything to Hack The SEO"
 msgstr ""
 
-#: admin/partials/coexistence.php:352
+#: admin/partials/coexistence.php:368
 msgid "Undo my choices"
 msgstr ""
 
-#: admin/partials/coexistence.php:361
+#: admin/partials/coexistence.php:377
 msgid "If you hand an output to Hack The SEO while your current plugin also produces it, Hack The SEO suppresses the other output to avoid duplicates. That is the only case where it touches it."
 msgstr ""
 
-#: admin/partials/coexistence.php:370
+#: admin/partials/coexistence.php:386
 #: admin/partials/migration-wizard.php:196
 msgid "Who handles what"
 msgstr ""
 
-#: admin/partials/coexistence.php:372
+#: admin/partials/coexistence.php:388
 msgid "One choice per output. Nothing is overwritten without your approval."
 msgstr ""
 
@@ -1563,7 +1570,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: admin/partials/dashboard.php:876
-#: hack-the-seo.php:1019
+#: hack-the-seo.php:1032
 msgid "Content groups"
 msgstr ""
 
@@ -1625,8 +1632,8 @@ msgstr ""
 
 #: admin/partials/dashboard.php:994
 #: admin/partials/seo-settings.php:671
-#: hack-the-seo.php:1024
-#: hack-the-seo.php:1432
+#: hack-the-seo.php:1037
+#: hack-the-seo.php:1485
 msgid "Go Pro"
 msgstr ""
 
@@ -1691,7 +1698,7 @@ msgstr ""
 #: admin/partials/migration-wizard.php:1201
 #: admin/partials/redirections.php:83
 #: admin/partials/redirections.php:116
-#: hack-the-seo.php:1017
+#: hack-the-seo.php:1030
 #: modules/class-hts-feedback.php:57
 #: modules/class-hts-health-check.php:109
 msgid "Redirects"
@@ -2096,7 +2103,7 @@ msgid "Activity"
 msgstr ""
 
 #: admin/partials/mcp.php:56
-#: hack-the-seo.php:1022
+#: hack-the-seo.php:1035
 msgid "AI connection"
 msgstr ""
 
@@ -2716,7 +2723,7 @@ msgid "Applying…"
 msgstr ""
 
 #: admin/partials/migration-wizard.php:1150
-#: modules/class-hts-migration-wizard.php:2361
+#: modules/class-hts-migration-wizard.php:2370
 msgid "Deactivating…"
 msgstr ""
 
@@ -2734,6 +2741,7 @@ msgstr ""
 msgid "Finish"
 msgstr ""
 
+#. translators: %s: name of the previous SEO plugin still active.
 #: admin/partials/migration-wizard.php:1160
 #, php-format
 msgid "%s is still active, so it is still producing the output and your import is not visible yet. Nothing is duplicated."
@@ -3553,8 +3561,8 @@ msgid "This module is currently turned off: settings are saved but have no effec
 msgstr ""
 
 #: admin/partials/seo-settings.php:648
-#: hack-the-seo.php:1023
-#: hack-the-seo.php:1422
+#: hack-the-seo.php:1036
+#: hack-the-seo.php:1468
 msgid "Settings"
 msgstr ""
 
@@ -4703,7 +4711,7 @@ msgid "of all crawler passages"
 msgstr ""
 
 #: admin/partials/visites-ia.php:406
-#: hack-the-seo.php:1018
+#: hack-the-seo.php:1031
 msgid "Analytics"
 msgstr ""
 
@@ -5211,32 +5219,32 @@ msgstr[1] ""
 msgid "Sitemap, schema, redirects and duplicate tags, checked locally"
 msgstr ""
 
-#: hack-the-seo.php:718
+#: hack-the-seo.php:719
 msgid "The full version of Hack The SEO is active, so the free version stays idle to avoid duplicate output. You can deactivate it without losing any data."
 msgstr ""
 
-#: hack-the-seo.php:1016
+#: hack-the-seo.php:1029
 msgid "Dashboard"
 msgstr ""
 
-#: hack-the-seo.php:1125
+#: hack-the-seo.php:1171
 msgid "Hack The SEO is active."
 msgstr ""
 
-#: hack-the-seo.php:1126
+#: hack-the-seo.php:1172
 msgid "A short setup walks through making your site indexable, importing from your previous SEO plugin and filling in your details. It takes about two minutes."
 msgstr ""
 
-#: hack-the-seo.php:1129
+#: hack-the-seo.php:1175
 #: modules/class-hts-setup-checklist.php:223
 msgid "Start setup"
 msgstr ""
 
-#: hack-the-seo.php:1130
+#: hack-the-seo.php:1176
 msgid "No thanks"
 msgstr ""
 
-#: hack-the-seo.php:1369
+#: hack-the-seo.php:1415
 msgid "This screen is not available."
 msgstr ""
 
@@ -5574,33 +5582,97 @@ msgstr ""
 msgid "Canonical resolve refused: winner (%1$s) and loser (%2$s) in different languages: translations, not cannibalization"
 msgstr ""
 
-#. translators: 1: name of the still-active competing SEO plugin. 2: same plugin name.
 #: modules/class-hts-compat.php:189
+#: modules/class-hts-growth.php:386
+#: modules/class-hts-meta-score.php:583
+#: modules/class-hts-meta-score.php:590
+#: modules/class-hts-on-page-score.php:496
+#: modules/class-hts-robots.php:553
+#: modules/class-hts-robots.php:564
+#: modules/class-hts-robots.php:570
+#: modules/class-hts-robots.php:600
+#: modules/class-hts-robots.php:853
+#: modules/class-hts-robots.php:878
+msgid "Insufficient permissions."
+msgstr ""
+
+#. translators: 1: name of the still-active competing SEO plugin. 2: same plugin name.
+#: modules/class-hts-compat.php:248
 #, php-format
 msgid "Your data has been imported, but %1$s still handles the output, so the import is not visible on your pages yet. Nothing is broken and nothing is duplicated: Hack The SEO steps aside wherever %2$s is in charge. Deactivate it when you are ready, or keep both and choose module by module."
 msgstr ""
 
-#: modules/class-hts-compat.php:193
+#: modules/class-hts-compat.php:252
+#: modules/class-hts-migration-wizard.php:2449
 msgid "Choose who handles what"
 msgstr ""
 
-#: modules/class-hts-compat.php:194
+#: modules/class-hts-compat.php:253
 msgid "Go to plugins"
 msgstr ""
 
-#: modules/class-hts-compat.php:210
+#: modules/class-hts-compat.php:257
+msgid "Do not show this again"
+msgstr ""
+
+#: modules/class-hts-compat.php:273
 msgid "No other SEO plugin detected. Hack The SEO handles everything."
 msgstr ""
 
-#: modules/class-hts-compat.php:237
+#. translators: %s: comma-separated list of detected competing SEO plugins.
+#: modules/class-hts-compat.php:300
 #, php-format
 msgid "The migration is complete. %s is still active and still produces the output, so the import is not visible yet. Nothing is duplicated."
 msgstr ""
 
 #. translators: 1: comma-separated list of detected competing SEO plugins. 2: same list.
-#: modules/class-hts-compat.php:250
+#: modules/class-hts-compat.php:313
 #, php-format
 msgid "%1$s detected — Run the Migration Wizard to import your data and deactivate %2$s."
+msgstr ""
+
+#: modules/class-hts-dashboard-widget.php:67
+msgid "Hack The SEO: AI crawlers this week"
+msgstr ""
+
+#: modules/class-hts-dashboard-widget.php:220
+msgid "The crawler log is not available yet. It is created the first time an AI crawler reads one of your pages."
+msgstr ""
+
+#: modules/class-hts-dashboard-widget.php:244
+msgid "AI crawler visit in the last 7 days"
+msgid_plural "AI crawler visits in the last 7 days"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: number of visits. 2: date.
+#: modules/class-hts-dashboard-widget.php:262
+#, php-format
+msgid "%1$s visit on %2$s"
+msgid_plural "%1$s visits on %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: modules/class-hts-dashboard-widget.php:297
+msgid "No AI crawler has read your site yet. This is normal on a new or quiet site. To check that logging works, request one of your pages with an AI user agent."
+msgstr ""
+
+#. translators: %s: human readable time difference, for example "3 weeks".
+#: modules/class-hts-dashboard-widget.php:301
+#, php-format
+msgid "None this week. The last one came %s ago, and everything recorded before that is still on the Analytics screen."
+msgstr ""
+
+#: modules/class-hts-dashboard-widget.php:309
+msgid "See which pages they read"
+msgstr ""
+
+#: modules/class-hts-dashboard-widget.php:333
+msgid "Want to know which of these pages get quoted back by AI, and act on it?"
+msgstr ""
+
+#: modules/class-hts-dashboard-widget.php:335
+msgid "See the commercial version"
 msgstr ""
 
 #: modules/class-hts-design-system.php:480
@@ -5860,59 +5932,58 @@ msgstr ""
 msgid "Not rated"
 msgstr ""
 
-#: modules/class-hts-growth.php:217
+#: modules/class-hts-growth.php:283
 msgid "Your SEO setup moved over in one pass. Your meta titles, your descriptions, your redirects and your schema all run on Hack The SEO now."
 msgstr ""
 
 #. translators: %d: number of redirects currently enabled.
-#: modules/class-hts-growth.php:220
+#: modules/class-hts-growth.php:286
 #, php-format
 msgid "You have %d redirects live. Each one catches a visitor who would otherwise land on an error page."
 msgstr ""
 
 #. translators: %d: number of recorded AI crawler visits.
-#: modules/class-hts-growth.php:223
+#: modules/class-hts-growth.php:289
 #, php-format
 msgid "AI crawlers such as GPTBot and ClaudeBot have read your site %d times. You can see which pages they went to, and when."
 msgstr ""
 
+#. translators: %d: number of AI crawler visits recorded so far.
+#: modules/class-hts-growth.php:292
+#, php-format
+msgid "An AI crawler has just read your site for the first time. That is %d recorded visit, with the page and the date."
+msgid_plural "AI crawlers have started reading your site. That is %d recorded visits so far, each with the page and the date."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: 1: number of pages that reached the threshold. 2: the score threshold, e.g. 80.
-#: modules/class-hts-growth.php:226
+#: modules/class-hts-growth.php:295
 #, php-format
 msgid "%1$d of your pages now score %2$d or higher. That is technical SEO fixed, not just audited."
 msgstr ""
 
-#: modules/class-hts-growth.php:263
+#: modules/class-hts-growth.php:344
 msgid "You read reviews before you installed this plugin. Write the one you were looking for: two lines on WordPress.org that say what changed on your site, and by how much. That takes about a minute."
 msgstr ""
 
-#: modules/class-hts-growth.php:267
+#: modules/class-hts-growth.php:349
+msgid "Something not working? Tell us on the support forum instead."
+msgstr ""
+
+#: modules/class-hts-growth.php:355
 msgid "Leave a review"
 msgstr ""
 
-#: modules/class-hts-growth.php:278
+#: modules/class-hts-growth.php:366
 msgid "I already left one"
 msgstr ""
 
-#: modules/class-hts-growth.php:279
+#: modules/class-hts-growth.php:367
 msgid "Remind me later"
 msgstr ""
 
-#: modules/class-hts-growth.php:280
+#: modules/class-hts-growth.php:368
 msgid "Do not ask again"
-msgstr ""
-
-#: modules/class-hts-growth.php:298
-#: modules/class-hts-meta-score.php:583
-#: modules/class-hts-meta-score.php:590
-#: modules/class-hts-on-page-score.php:496
-#: modules/class-hts-robots.php:553
-#: modules/class-hts-robots.php:564
-#: modules/class-hts-robots.php:570
-#: modules/class-hts-robots.php:600
-#: modules/class-hts-robots.php:853
-#: modules/class-hts-robots.php:878
-msgid "Insufficient permissions."
 msgstr ""
 
 #: modules/class-hts-health-check.php:73
@@ -6901,103 +6972,91 @@ msgid "Missing plugin"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2321
+#: modules/class-hts-migration-wizard.php:2330
 #, php-format
 msgid "your SEO data has been imported from %s, "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2322
+#: modules/class-hts-migration-wizard.php:2331
 msgid "but your <strong>business listing</strong> (LocalBusiness) could not be imported automatically. "
-msgstr ""
-
-#. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2324
-#, php-format
-msgid "To avoid losing your Google stars, finish the setup before deactivating %s.</p>"
-msgstr ""
-
-#. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2325
-msgid "Open the migration wizard"
 msgstr ""
 
 #. translators: %s: competing plugin name.
 #: modules/class-hts-migration-wizard.php:2333
 #, php-format
+msgid "To avoid losing your Google stars, finish the setup before deactivating %s.</p>"
+msgstr ""
+
+#. translators: %s: competing plugin name.
+#: modules/class-hts-migration-wizard.php:2334
+msgid "Open the migration wizard"
+msgstr ""
+
+#. translators: %s: competing plugin name.
+#: modules/class-hts-migration-wizard.php:2342
+#, php-format
 msgid "your SEO data has been imported from %s. "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2335
+#: modules/class-hts-migration-wizard.php:2344
 #, php-format
 msgid "You can now <strong>deactivate %s</strong> safely"
 msgstr ""
 
 #. translators: %s: URL to the Plugins screen.
-#: modules/class-hts-migration-wizard.php:2337
+#: modules/class-hts-migration-wizard.php:2346
 #, php-format
 msgid "or <a href=\"%s\">delete it under Plugins</a>"
 msgstr ""
 
 #. translators: %s: URL to the Plugins screen.
-#: modules/class-hts-migration-wizard.php:2338
+#: modules/class-hts-migration-wizard.php:2347
 msgid "You can reinstall it later if needed."
 msgstr ""
 
 #. translators: 1: competing plugin name. 2: URL of the Overlaps screen.
-#: modules/class-hts-migration-wizard.php:2351
+#: modules/class-hts-migration-wizard.php:2360
 #, php-format
 msgid "Or keep both: Hack The SEO steps aside wherever %1$s is in charge, so nothing is emitted twice. <a href=\"%2$s\">Choose who handles what</a>."
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2358
-#: modules/class-hts-migration-wizard.php:2360
+#: modules/class-hts-migration-wizard.php:2367
+#: modules/class-hts-migration-wizard.php:2369
 #, php-format
 msgid "Deactivate %s now"
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2393
+#: modules/class-hts-migration-wizard.php:2414
 #, php-format
-msgid "%s is still active and your data has not been imported. "
-msgstr ""
-
-#. translators: %d: number of days since detection.
-#: modules/class-hts-migration-wizard.php:2395
-#, php-format
-msgid "It has been %d days. "
-msgstr ""
-
-#. translators: %d: number of days since detection.
-#: modules/class-hts-migration-wizard.php:2396
-msgid "Start the migration now"
-msgstr ""
-
-#. translators: %d: number of days since detection.
-#: modules/class-hts-migration-wizard.php:2396
-msgid "to avoid losing anything."
+msgid "%s still handles your titles and descriptions, and that is fine. "
 msgstr ""
 
 #. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2412
+#: modules/class-hts-migration-wizard.php:2415
+#: modules/class-hts-migration-wizard.php:2443
+msgid "Copy your SEO data across"
+msgstr ""
+
+#: modules/class-hts-migration-wizard.php:2416
+msgid "whenever you like: it takes one pass, it changes nothing in the other plugin, and it can be undone."
+msgstr ""
+
+#. translators: %s: competing plugin name.
+#: modules/class-hts-migration-wizard.php:2442
 #, php-format
 msgid "%s detected. "
 msgstr ""
 
-#. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2413
-msgid "Import your SEO data"
+#: modules/class-hts-migration-wizard.php:2444
+msgid "in one pass: your titles, your descriptions, your canonicals and your redirects, with nothing to type again."
 msgstr ""
 
-#. translators: %s: competing plugin name.
-#: modules/class-hts-migration-wizard.php:2413
-msgid "before uninstalling it."
-msgstr ""
-
-#: modules/class-hts-migration-wizard.php:2414
-msgid "Without an import, your indexing settings (noindex on categories, tags, author), your canonicals and your redirects would be lost."
+#: modules/class-hts-migration-wizard.php:2445
+msgid "Your other SEO plugin keeps running and is not modified. Hack The SEO steps aside wherever it is in charge, and the import can be undone."
 msgstr ""
 
 #. translators: %d: number of H1 tags found.

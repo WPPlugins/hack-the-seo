@@ -238,15 +238,31 @@ if ( empty( $hts_cx_overlaps ) ) {
 		$hts_cx_names = $hts_cx_first['competitor'];
 	}
 
-	HTSFree_DS::out( HTSFree_DS::alert( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		sprintf(
-			/* translators: %s: name of the detected plugin(s). */
-			esc_html__( '%s is already in place on this site. By default, Hack The SEO steps aside on the output below: it adds nothing twice and never deactivates your plugin. Your analysis (scores, keyword cannibalization, AI crawler visits) keeps working either way.', 'hack-the-seo' ),
-			'<strong>' . esc_html( $hts_cx_names ) . '</strong>'
-		),
-		'info'
-	) );
-	echo '<div style="height:16px"></div>';
+	/*
+	 * UN SEUL BANDEAU A LA FOIS.
+	 *
+	 * L'encadre permanent explique le principe ; la confirmation d'action dit ce
+	 * qui vient de se passer. Empiles, ils disaient deux fois la meme chose a
+	 * quelques centimetres d'ecart : « chaque sortie revient a l'extension qui la
+	 * gere deja » juste au-dessus de « Hack The SEO s'efface sur les sorties
+	 * ci-dessous ». Deux bandeaux pour une idee, sur l'ecran meme dont le sujet
+	 * est d'eviter les doublons.
+	 *
+	 * Quand une action vient d'avoir lieu, sa confirmation suffit : elle est plus
+	 * precise et c'est elle qu'on est venu lire. L'explication permanente revient
+	 * des le chargement suivant.
+	 */
+	if ( ! $hts_cx_notice ) {
+		HTSFree_DS::out( HTSFree_DS::alert( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			sprintf(
+				/* translators: %s: name of the detected plugin(s). */
+				esc_html__( '%s is already in place on this site. By default, Hack The SEO steps aside on the output below: it adds nothing twice and never deactivates your plugin. Your analysis (scores, keyword cannibalization, AI crawler visits) keeps working either way.', 'hack-the-seo' ),
+				'<strong>' . esc_html( $hts_cx_names ) . '</strong>'
+			),
+			'info'
+		) );
+		echo '<div style="height:16px"></div>';
+	}
 
 	$hts_cx_rows  = '';
 	$hts_cx_i     = 0;

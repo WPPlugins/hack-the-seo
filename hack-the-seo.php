@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed 100% locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required, no data sent anywhere.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.1' );
+define( 'HTSFREE_VERSION', '1.1.2' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -1057,15 +1057,48 @@ function htsfree_admin_menu() {
 	// - l'onboarding, affiché une fois au premier lancement ;
 	// - l'écran de recouvrements (FR-9), affiché quand un plugin SEO
 	//   concurrent est détecté, et atteignable depuis les Réglages SEO.
+	/*
+	 * L'ECRAN DE RECOUVREMENTS ENTRE DANS LE MENU quand un autre plugin SEO est
+	 * actif, et seulement dans ce cas.
+	 *
+	 * Il etait cache, atteignable par un lien depuis les Reglages et depuis un
+	 * bandeau. Resultat : le seul endroit ou l'on choisit QUI emet QUOI, module
+	 * par module, etait invisible pour qui n'avait pas croise le bon lien. Or
+	 * c'est precisement l'ecran qu'on cherche quand on installe cette extension
+	 * a cote de Yoast, c'est-a-dire le cas d'entree principal du produit.
+	 *
+	 * Sans concurrent, l'entree n'apparait pas : elle ne servirait a rien et
+	 * allongerait le menu pour tout le monde.
+	 */
+	$hts_free_cx_visible = class_exists( 'HTSFree_Compat' )
+		&& method_exists( 'HTSFree_Compat', 'has_competing_plugin' )
+		&& HTSFree_Compat::has_competing_plugin();
+
+	if ( $hts_free_cx_visible && htsfree_partial_exists( 'htsfree-coexistence' ) && function_exists( 'htsfree_render_coexistence' ) ) {
+		add_submenu_page(
+			'hack-the-seo',
+			__( 'Overlaps', 'hack-the-seo' ),
+			__( 'Overlaps', 'hack-the-seo' ),
+			'manage_options',
+			'htsfree-coexistence',
+			'htsfree_render_coexistence'
+		);
+	}
+
 	$hidden = array(
 		'htsfree-migration-wizard' => 'htsfree_render_migration_wizard',
 		'htsfree-onboarding'       => 'htsfree_render_onboarding',
-		'htsfree-coexistence'      => 'htsfree_render_coexistence',
 		// v1.0.12 : retirés du menu visible (cf. Pro : Actions = onglet Inbox,
 		// Santé = onglet cockpit). Atteints depuis le Dashboard / les Réglages.
 		'htsfree-audit'            => 'htsfree_render_audit',
 		'htsfree-health'           => 'htsfree_render_health',
 	);
+	// Un seul enregistrement : l'ecran de recouvrements est soit dans le menu
+	// (concurrent detecte, voir plus haut), soit cache. Jamais les deux.
+	if ( ! $hts_free_cx_visible ) {
+		$hidden['htsfree-coexistence'] = 'htsfree_render_coexistence';
+	}
+
 	foreach ( $hidden as $slug => $callback ) {
 		if ( htsfree_partial_exists( $slug ) ) {
 			add_submenu_page( null, __( 'Hack The SEO', 'hack-the-seo' ), '', 'manage_options', $slug, $callback );

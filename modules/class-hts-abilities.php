@@ -559,13 +559,60 @@ class HTSFree_Abilities {
 			}
 		}
 
-		return array(
+		/*
+		 * VENTILATION PAR MÉTIER. Un total de passages IA additionne des robots qui
+		 * n'ont pas le même métier : entraîner un modèle, alimenter un index, ou aller
+		 * chercher la page MAINTENANT parce qu'un humain vient de poser une question.
+		 * Seul le dernier peut produire une citation qu'un visiteur voit. Mesuré le
+		 * 09/09/2026 sur deux sites sans rapport : les métiers qui ne répondent à
+		 * personne pesaient environ neuf dixièmes du total. Rendre le seul total laisse
+		 * un agent conclure « votre visibilité IA vaut 5 583 » et le dire à l'utilisateur
+		 * comme un fait.
+		 *
+		 * La ventilation porte sur l'AGENT UTILISATEUR, jamais sur bot_source : un bucket
+		 * bot_source vaut pour un fournisseur, et « chatgpt » réunit GPTBot (entraînement),
+		 * ChatGPT-User (réponse) et OAI-SearchBot (index). Voir ua_purpose().
+		 *
+		 * total_ai_hits et by_bot ne changent pas.
+		 */
+		$par_metier = null;
+		if ( class_exists( 'HTSFree_Impact_Tracker' ) && method_exists( 'HTSFree_Impact_Tracker', 'ventile_par_metier' ) ) {
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$ua_rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT user_agent, COUNT(*) AS hits
+					 FROM {$table} WHERE bot_category = 'ai' AND crawled_at >= %s
+					 GROUP BY user_agent ORDER BY hits DESC LIMIT 1000",
+					$cutoff
+				)
+			);
+			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$par_ua = array();
+			foreach ( (array) $ua_rows as $u ) {
+				$par_ua[ (string) $u->user_agent ] = (int) $u->hits;
+			}
+			$par_metier = HTSFree_Impact_Tracker::ventile_par_metier( $par_ua );
+		}
+
+		$out = array(
 			'period_days'      => $days,
 			'total_ai_hits'    => $total_ai,
 			'total_seo_hits'   => $total_seo,
 			'by_bot'           => $by_bot,
 			'trend'            => $this->qualified_trend( $last7, $prev7 ),
 		);
+
+		if ( is_array( $par_metier ) ) {
+			$out['by_purpose']            = $par_metier['by_purpose'];
+			$out['by_purpose_classified'] = $par_metier['classified'];
+			// Les passages dont l'agent est inconnu ou absent ne sont rangés dans aucun
+			// métier, et les parts portent sur by_purpose_classified, pas sur le total.
+			$out['by_purpose_unknown']    = $par_metier['unknown'];
+			$out['by_purpose_survey']     = HTSFree_Impact_Tracker::BOT_PURPOSE_SURVEY;
+			$out['by_purpose_note']       = __( 'Real purpose of each robot, derived from its user agent. user_fetch means the page was fetched to answer someone right now, the only purpose that can produce a citation a visitor sees; search feeds an index queried at answer time; training collects a corpus to train a model; preview is link unfurling, not an AI signal. Shares are computed on by_purpose_classified, not on total_ai_hits: by_purpose_unknown counts hits whose user agent is unknown or missing.', 'hack-the-seo' );
+		}
+
+		return $out;
 	}
 
 	/**

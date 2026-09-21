@@ -25,7 +25,16 @@
  *      wizard est livré ;
  *   2. « Votre site », le formulaire qui écrit réellement ;
  *   3. après enregistrement : le récapitulatif de ce qui a été appliqué, puis
- *      le bloc d'analyse.
+ *      le bloc d'analyse ;
+ *   4. l'encart d'inscription au guide, rendu par HTSFree_Optin, SANS
+ *      condition d'enregistrement : il fait partie de la page dès l'arrivée
+ *      au lieu de surgir après un clic sur « Save » ;
+ *   5. la sortie, « Go to the dashboard », toujours le dernier élément.
+ *
+ * Les quatre premiers sont des blocs de contenu et portent le même rythme
+ * vertical (feuille en haut de fichier). Aucun n'en portait avant : ils se
+ * touchaient tous, y compris l'encart d'inscription qui, en plus, était 340px
+ * plus court que ses voisines.
  *
  * Le seul fil d'étapes restant dans le produit est celui du wizard d'import,
  * qui est un vrai processus en plusieurs passes.
@@ -44,9 +53,18 @@
  * ⚠️ Aucun paramètre d'aiguillage n'est plus lu : un hts_step ou un hts_key
  * hérité d'un ancien lien est simplement ignoré, la page se rend entière.
  *
- * ⚠️ AUCUN appel réseau. Le seul échange est un admin-ajax vers ce même site
- * (analyse locale, action htsfree_global_score_bulk), ce qui n'est pas un appel
- * sortant.
+ * ⚠️ LES APPELS SORTANTS DE CET ÉCRAN. Le rendu n'en fait AUCUN, et
+ * l'analyse non plus : elle passe par un admin-ajax vers ce même site (action
+ * htsfree_global_score_bulk), ce qui n'est pas un appel sortant.
+ *
+ * En revanche, depuis que le bas de page porte HTSFree_Optin::etape_wizard()
+ * (voir le bloc en bas de fichier), cette page peut déclencher UN appel sortant :
+ * un clic volontaire sur le bouton de l'encart poste en admin-ajax vers
+ * htsfree_optin_submit, qui fait un wp_remote_post() vers hacktheseo.com. Rien ne
+ * part sans ce clic, et rien ne part si le module n'est pas livré.
+ * Ne plus écrire ici que cet écran ne peut pas appeler l'extérieur : c'était vrai,
+ * ça ne l'est plus, et readme.txt compte désormais NEUF sites d'appel wp_remote_,
+ * dont celui-là.
  *
  * ⚠️ Le bloc d'analyse RÉUTILISE les identifiants figés du tableau de bord
  * (hts-scan-btn, hts-scan-progress, hts-scan-bar, hts-scan-counter,
@@ -271,10 +289,73 @@ $onb_ajax_url    = admin_url( 'admin-ajax.php' );
 <?php HTSFree_DS::out( HTSFree_DS::page_open( true ) ); ?>
 
 <?php
-// CSS servi par le coeur (wp_add_inline_style) plutot qu'ecrit en balise :
-// exigence de l'annuaire wordpress.org. Le contenu est inchange.
+/*
+ * CSS servi par le coeur (wp_add_inline_style) plutot qu'ecrit en balise :
+ * exigence de l'annuaire wordpress.org.
+ *
+ * ⚠️ LE POURQUOI VIT ICI, PAS DANS LA FEUILLE. Un commentaire ecrit dans le
+ * nowdoc ci-dessous part sur le reseau a chaque chargement de l'ecran ; ecrit
+ * ici, il est lu par PHP et ne quitte jamais le serveur. Les regles gardent
+ * donc un repere court, et l'explication est ci-dessous.
+ *
+ * ── LE RYTHME VERTICAL DE LA PAGE ─────────────────────────────────────────
+ * Aucune carte du design system ne porte de marge : sur les autres ecrans,
+ * c'est l'appelant qui la pose (tableau de bord : margin-bottom 20px sur
+ * chaque carte, admin/partials/dashboard.php:1036, 1059, 1101). Cet ecran ne
+ * la posait NULLE PART. Mesure sur le rendu reel : ZERO pixel entre la carte
+ * du formulaire et « Your site is set up ». C'est le « tout est colle » vu par
+ * Eric, et ce n'etait pas une impression.
+ * La valeur est REPRISE du tableau de bord (--hts-sp-5 = 20px), elle n'est pas
+ * inventee ici : deux ecrans du meme produit ne doivent pas respirer
+ * differemment.
+ * Le selecteur d'enfant direct ne vise que les blocs de PREMIER niveau, donc
+ * jamais une carte imbriquee. Et cette feuille ne part que sur cet ecran :
+ * htsfree_inline_css() greffe le CSS sur la requete en cours, pas sur une
+ * feuille de fichier partagee par les onze ecrans.
+ *
+ * ── LA LARGEUR DE L'ENCART D'INSCRIPTION ──────────────────────────────────
+ * C'est une piece a part, avec sa propre feuille : il se donne 760px et ses
+ * propres marges (class-hts-optin.php:566). Sur cette page large (1100px
+ * mesures) il se calait donc 340px plus court que ses voisines, ce qui le
+ * faisait lire comme un bloc etranger tombe en bas de page. On l'aligne ICI,
+ * depuis l'ecran qui le recoit, sans toucher au module : les deux autres
+ * emplacements (la carte et les reglages) gardent leur largeur.
+ *
+ * ── RECAPITULATIF : TROIS BLOCS, TROIS RESPIRATIONS ───────────────────────
+ * Le titre, la liste de ce qui a ete ecrit, la rangee de pastilles et
+ * l'encadre d'analyse se touchaient : 4px sous le titre, 18px ailleurs.
+ * Chaque bloc pose desormais sa propre marge HAUTE, une seule fois, pour que
+ * l'ordre reel des blocs (ils sont TOUS conditionnels) ne change jamais
+ * l'espacement.
+ * ⚠️ Ne pas remettre de marge BASSE : deux blocs absents laisseraient un vide
+ * en bas de carte.
+ * ⚠️ .hts-ds-section-desc porte 20px de marge basse dans le design system.
+ * Sans la neutraliser, la phrase se cumule avec la marge haute du bloc
+ * suivant : 40px quand elle est la, 20px quand elle ne l'est pas, soit deux
+ * mises en page differentes pour la meme carte.
+ * ⚠️ #hts-onb-recap est l'IDENTIFIANT DE LA CARTE, .hts-onb-recap la liste a
+ * l'interieur : ce sont deux choses, malgre le nom.
+ * Les pastilles : le gap a DEUX valeurs, et la premiere est l'interligne quand
+ * elles passent a la ligne. Elles y passent des qu'il y en a cinq plus le
+ * compteur, donc sur un ecran de portable, toujours.
+ *
+ * ── DEUX SEUILS, ET C'EST VOULU ───────────────────────────────────────────
+ * 782px est celui de wp-admin, qui replie sa propre barre laterale : c'est la
+ * que la grille des profils sociaux doit tomber sur une colonne.
+ * 800px est celui de l'encadre d'analyse, mesure sur son contenu : sous cette
+ * largeur, le texte (min-width 240px) et le bouton (white-space:nowrap) ne
+ * tiennent plus cote a cote. Mesure a 760px avant correctif : le texte etait
+ * ecrase a 472px contre le bouton ; apres, le bouton passe dessous et prend la
+ * largeur.
+ */
 htsfree_inline_css(
 	<<<'CSS'
+/* Rythme vertical : meme valeur que les cartes du tableau de bord. */
+.hts-ds-page > .hts-ds-card,
+.hts-ds-page > form,
+.hts-ds-page > .htsfree-optin{margin-bottom:var(--hts-sp-5)}
+/* L'encart d'inscription se donne 760px : on l'aligne sur ses voisines. */
+.hts-ds-page > .htsfree-optin{max-width:none;margin-top:0}
 .hts-onb-desc{font-size:13px;color:var(--hts-text-3);line-height:1.55}
 .hts-onb-actions{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 /* Blocs de réglage de la carte « Votre site ». */
@@ -287,13 +368,21 @@ htsfree_inline_css(
 .hts-onb-social{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
 .hts-onb-social__f{display:flex;flex-direction:column;gap:4px}
 .hts-onb-social__l{font-size:11px;font-weight:600;color:var(--hts-text-3)}
-/* Récapitulatif. */
-.hts-onb-recap{display:flex;flex-direction:column;gap:8px;margin:4px 0 18px}
-.hts-onb-recap__i{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--hts-text-2)}
-.hts-onb-scan{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 20px;margin-top:18px;border-radius:var(--hts-radius-sm);background:var(--hts-surface);border:1px solid var(--hts-border-sub)}
+/* Recapitulatif : chaque bloc pose sa marge HAUTE, jamais de marge basse. */
+.hts-onb-recap{display:flex;flex-direction:column;gap:10px;margin:14px 0 0}
+.hts-onb-recap__i{display:flex;align-items:flex-start;gap:9px;font-size:13px;color:var(--hts-text-2);line-height:1.5}
+#hts-onb-recap .hts-ds-section-desc{margin-bottom:0}
+.hts-onb-mods{display:flex;flex-wrap:wrap;gap:10px 8px;margin-top:var(--hts-sp-5)}
+.hts-onb-scan{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:18px 20px;margin-top:var(--hts-sp-6);border-radius:var(--hts-radius-sm);background:var(--hts-surface);border:1px solid var(--hts-border-sub)}
 .hts-onb-scan__b{flex:1;min-width:240px}
 /* Sortie unique, en bas de page, après le contenu. */
-.hts-onb-exit{margin:18px 0 4px}
+.hts-onb-exit{margin:0 0 4px}
+/* 800px : l'encadre d'analyse. 782px : wp-admin. Voir le bloc PHP ci-dessus. */
+@media(max-width:800px){
+	.hts-onb-scan{flex-direction:column;align-items:stretch;gap:14px}
+	.hts-onb-scan__b{min-width:0}
+	.hts-onb-scan .hts-ds-btn{width:100%}
+}
 @media(max-width:782px){
 	.hts-onb-social{grid-template-columns:1fr}
 }
@@ -468,7 +557,8 @@ HTSFree_DS::out( HTSFree_DS::hero(
 		<?php endif; ?>
 
 		<?php if ( ! empty( $onb_modules ) ) : ?>
-		<div style="display:flex;flex-wrap:wrap;gap:8px">
+		<?php // La mise en page part dans la feuille : un style en ligne « gap:8px » ne dit rien de l'interligne des pastilles repliees, et c'est justement ce qui manquait. ?>
+		<div class="hts-onb-mods">
 			<?php foreach ( $onb_modules as $onb_m ) : ?>
 				<?php HTSFree_DS::out( HTSFree_DS::badge( $onb_m, 'default', true ) ); ?>
 			<?php endforeach; ?>
@@ -501,7 +591,7 @@ HTSFree_DS::out( HTSFree_DS::hero(
 					);
 					?>
 				</div>
-				<div class="hts-onb-desc"><?php esc_html_e( 'The analysis runs on your server, sends no data anywhere, and calculates your visibility score.', 'hack-the-seo' ); ?></div>
+				<div class="hts-onb-desc"><?php esc_html_e( 'The analysis runs on your server and calculates your visibility score.', 'hack-the-seo' ); ?></div>
 				<div id="hts-scan-progress" style="display:none;margin-top:10px">
 					<div style="height:6px;background:var(--hts-bg);border-radius:3px;overflow:hidden">
 						<div id="hts-scan-bar" style="height:100%;width:0%;background:var(--hts-geo);border-radius:3px;transition:width .3s"></div>
@@ -527,6 +617,71 @@ HTSFree_DS::out( HTSFree_DS::hero(
 	</div>
 </div>
 <?php endif; ?>
+
+<?php
+/*
+ * ══ Le guide, dans le flux de la page, juste avant la sortie ══
+ *
+ * POURQUOI ICI, ET NULLE PART AILLEURS.
+ *
+ * Cet écran n'a pas d'étapes : c'est UNE page qui défile (voir l'en-tête du
+ * fichier). L'encart est le dernier BLOC DE CONTENU de cette page, à la suite
+ * de « Your site is set up », et il porte le même rythme vertical que les
+ * cartes qui le précèdent (voir la feuille en haut de ce fichier : la marge de
+ * 20px et la largeur sont posées ici, l'écran qui le reçoit, pas dans le
+ * module).
+ *
+ * ⛔ IL N'EST PLUS CONDITIONNÉ À $onb_saved, NE PAS REMETTRE CETTE GARDE.
+ *
+ * $onb_saved ne vaut vrai qu'entre l'enregistrement du formulaire et
+ * l'expiration du transient de récapitulatif, quinze minutes plus tard
+ * (le set_transient de fin de htsfree_onboarding_handle(), dans
+ * hack-the-seo.php — pas de numéro de ligne : ce fichier est édité tous les
+ * jours, le numéro était déjà faux de 48 lignes en le relisant).
+ * Conditionné à lui, l'encart n'existait donc pas à
+ * l'arrivée sur la page, puis APPARAISSAIT d'un coup après un clic sur
+ * « Save » : un bloc surgi en bas d'écran, sous un bouton qu'on venait
+ * d'actionner pour autre chose. Un élément qui n'était pas là et qui apparaît
+ * n'est pas lu comme une suite, il est lu comme une interruption — c'est
+ * exactement le reproche fait à cet écran. Et passé quinze minutes, il
+ * disparaissait aussi discrètement qu'il était venu.
+ *
+ * Rendu sans condition, il fait partie du décor dès qu'on arrive : on le voit,
+ * on le lit, on l'ignore ou on s'en sert, mais il ne surgit jamais.
+ *
+ * ⚠️ APRÈS </form>. La carte « Votre site » ouvre un formulaire plus haut et
+ * le referme avant ce bloc : un formulaire imbriqué casserait son
+ * enregistrement. Ne jamais remonter cet appel au-dessus de </form>.
+ *
+ * ⚠️ AVANT la sortie, jamais autour. L'INSCRIPTION NE DOIT JAMAIS BLOQUER LA
+ * FIN DU PARCOURS : le lien « Go to the dashboard » qui suit est rendu hors de
+ * toute condition, hors de tout formulaire, et c'est un vrai <a> traité sur
+ * admin_init. Que le module soit absent, qu'il rende un encart, un message
+ * d'erreur ou rien du tout, ce lien reste affiché et cliquable, et il reste le
+ * DERNIER élément de la page. Aucun chemin de ce bloc ne peut retenir
+ * quelqu'un ici.
+ *
+ * ⚠️ Garde double, class_exists + method_exists : le module est une pièce
+ * séparée, il peut ne pas être livré. Sans lui, ce bloc ne fait rien et la page
+ * se rend entière, sortie comprise.
+ *
+ * ⚠️ Le module se tait tout seul quand il le doit : etape_wizard() sort sans
+ * rien rendre si l'inscription est déjà faite ou définitivement refusée
+ * (class-hts-optin.php:934), sans capacité manage_options, et dans le bac à
+ * sable de wordpress.org. Retirer $onb_saved ne montre donc rien de plus à
+ * quelqu'un qui a déjà dit non.
+ *
+ * Le module rend TOUT lui-même (titre, texte, case, bouton, mention légale) :
+ * aucune chaîne affichée n'est écrite ici, et il n'y a donc rien à traduire
+ * dans ce fichier pour cet encart.
+ */
+if (
+	class_exists( 'HTSFree_Optin' )
+	&& method_exists( 'HTSFree_Optin', 'etape_wizard' )
+) {
+	HTSFree_Optin::etape_wizard();
+}
+?>
 
 <?php // ══ Sortie unique, après tout le contenu. Elle sort, elle ne félicite pas. ══ ?>
 <div class="hts-onb-exit">

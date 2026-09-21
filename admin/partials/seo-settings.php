@@ -646,7 +646,7 @@ htsfree_inline_css( $ss_css );
 <?php
 HTSFree_DS::out( HTSFree_DS::hero(
 	__( 'Settings', 'hack-the-seo' ),
-	__( 'How your site presents itself to Google, social networks and AI assistants. Everything is computed on your own server.', 'hack-the-seo' )
+	__( 'How your site presents itself to Google, social networks and AI assistants. Your SEO is computed on your own server.', 'hack-the-seo' )
 ) );
 ?>
 
@@ -1704,7 +1704,7 @@ HTSFree_DS::out( HTSFree_DS::hero(
 						<?php
 						HTSFree_DS::out( HTSFree_DS::section_title(
 							__( 'AI visit tracking', 'hack-the-seo' ),
-							__( 'Counts visits arriving from AI chats and AI crawler hits. Stored locally on your site, nothing is sent anywhere.', 'hack-the-seo' )
+							__( 'Counts visits arriving from AI chats and AI crawler hits. Stored locally on your site.', 'hack-the-seo' )
 						) );
 						?>
 					</div>
@@ -1746,7 +1746,7 @@ HTSFree_DS::out( HTSFree_DS::hero(
 
 		<?php
 		HTSFree_DS::out( HTSFree_DS::info_box(
-			esc_html__( 'Everything on this tab runs 100% on your own server: no account, no external service, no data sent anywhere.', 'hack-the-seo' )
+			esc_html__( 'The SEO features on this tab run entirely on your own server.', 'hack-the-seo' )
 		) );
 		?>
 
@@ -1756,6 +1756,27 @@ HTSFree_DS::out( HTSFree_DS::hero(
 			<span style="font-size:12px;color:var(--hts-text-3)"><?php esc_html_e( 'Settings take effect immediately on your site.', 'hack-the-seo' ); ?></span>
 		</div>
 	</form>
+
+	<?php
+	/*
+	 * RATTRAPAGE, pas accroche. La carte d'inscription (admin_notices) ne
+	 * revient plus une fois l'inscription faite, et se tait 60 jours apres un
+	 * refus. Cette section-ci, elle, reste visible EN PERMANENCE : c'est le
+	 * seul endroit ou quelqu'un qui a dit non, ou qui veut s'inscrire plus
+	 * tard, peut encore le faire.
+	 *
+	 * Posee APRES le formulaire de reglages, et HORS du <form> : ce n'est pas
+	 * un reglage du site, et son bouton ne doit pas pouvoir etre confondu avec
+	 * « Save settings ».
+	 *
+	 * Double garde volontaire. Le module vit dans un fichier separe : s'il
+	 * n'est pas charge (build partiel, module retire), cet ecran doit
+	 * continuer a s'afficher normalement, sans erreur fatale.
+	 */
+	if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section_reglages' ) ) {
+		HTSFree_Optin::section_reglages();
+	}
+	?>
 <?php endif; ?>
 
 <?php /* ════════════════════════════════════════════════════════════════════

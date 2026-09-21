@@ -562,6 +562,10 @@ class HTSFree_Cannibalization {
      * Extract meaningful words from text (strip stopwords, short words).
      */
     private function extract_words( $text ) {
+        // Meme raison que dans title_words() : wp_strip_all_tags() retire les balises mais pas
+        // les entites, et le decoupage sur la ponctuation transforme ensuite &nbsp; en jeton
+        // « nbsp » et &eacute; en « eacute ». Decodage avant nettoyage, une seule fois.
+        $text = html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
         $text = mb_strtolower( wp_strip_all_tags( $text ) );
         $words = preg_split( '/[\s\p{P}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
         $stopwords = array( 'le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'et', 'en', 'à', 'a', 'au', 'aux', 'pour', 'par', 'sur', 'dans', 'avec', 'qui', 'que', 'ce', 'est', 'son', 'sa', 'ses', 'il', 'elle', 'nous', 'vous', 'ils', 'elles', 'pas', 'ne', 'se', 'ou', 'mais', 'the', 'and', 'or', 'is', 'to', 'of', 'in', 'for', 'on', 'it', 'this', 'that', 'are', 'was', 'be', 'has', 'have', 'not', 'your', 'our', 'their', 'plus', 'aussi', 'très', 'bien', 'peut', 'être', 'fait', 'comme', 'tout', 'même', 'cette', 'ces', 'nos', 'vos' );
@@ -1939,6 +1943,75 @@ class HTSFree_Cannibalization {
     }
 
     /**
+     * Purge, UNE SEULE FOIS par site, les paires nees de la tokenisation des entites HTML.
+     *
+     * Pourquoi une purge est indispensable et pas seulement le correctif de
+     * title_words() / extract_words() : run_scan() part de TOUTES les paires deja
+     * stockees et ne fait que superposer les nouvelles detections
+     * ($final = $existing_by_key). Une paire fantome entre deux pages toujours
+     * publiees n'est donc jamais retiree par un scan suivant : elle ne sera
+     * simplement pas re-detectee, et elle survivra indefiniment. Sans cette purge,
+     * le correctif ne change rien pour un site deja scanne.
+     *
+     * Le retrait est CHIRURGICAL, deux conditions cumulees :
+     *   1. la paire a ete detectee par le SEUL titre — c'est la detection que les
+     *      jetons de typographie faussaient ; une paire vue par les mots-cles ou
+     *      les embeddings repose sur un autre signal, on la garde ;
+     *   2. le client n'a rien decide dessus — pas d'action enregistree et statut
+     *      encore « active ». Une paire traitee, ignoree ou fusionnee porte une
+     *      decision humaine : la supprimer la ferait revenir en « a traiter » au
+     *      scan suivant, et ferait perdre ce choix.
+     *
+     * Les paires legitimes retirees ici reviennent au prochain scan, avec un
+     * score calcule sur des jetons justes.
+     *
+     * @return int Nombre de paires retirees (0 = rien a faire, aucune ecriture).
+     */
+    public static function purge_entity_phantom_pairs() {
+        $data = get_option( self::PAIRS_OPTION, array() );
+        if ( ! is_array( $data ) || empty( $data['pairs'] ) || ! is_array( $data['pairs'] ) ) {
+            return 0;
+        }
+
+        $kept    = array();
+        $removed = 0;
+        foreach ( $data['pairs'] as $p ) {
+            if ( ! is_array( $p ) ) { continue; }
+            $methods    = array_values( array_unique( (array) ( $p['methods'] ?? array() ) ) );
+            $title_only = ( array( 'title' ) === $methods );
+            $status     = (string) ( $p['status'] ?? 'active' );
+            $decided    = ! empty( $p['action_taken'] ) || ! in_array( $status, array( '', 'active' ), true );
+            if ( $title_only && ! $decided ) { $removed++; continue; }
+            $kept[] = $p;
+        }
+
+        if ( 0 === $removed ) {
+            return 0;
+        }
+
+        // On reecrit les memes compteurs que run_scan(), et RIEN d'autre : les autres
+        // cles de l'option (horodatage du dernier scan, modele de score) restent en place.
+        $data['pairs']    = array_values( $kept );
+        $data['total']    = count( $kept );
+        $data['critical'] = count( array_filter( $kept, function( $p ) { return ( $p['score'] ?? 0 ) >= self::SCORE_CRITICAL; } ) );
+        $data['warning']  = count( array_filter( $kept, function( $p ) { return ( $p['score'] ?? 0 ) >= self::SCORE_WARNING && ( $p['score'] ?? 0 ) < self::SCORE_CRITICAL; } ) );
+        update_option( self::PAIRS_OPTION, $data, false );
+
+        // Les groupes sont DERIVES des paires : en garder des anciens afficherait
+        // encore les grappes fantomes. On ne les recalcule pas ici (Union-Find sur
+        // un hebergement mutualise, pendant un « init » de mise a jour, c'est le
+        // genre de calcul qui fait expirer la requete) : l'ecran repart sur son etat
+        // vide, qui invite a relancer une analyse, et le prochain scan les reconstruit.
+        delete_option( self::GROUPS_OPTION );
+
+        if ( function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log( sprintf( 'Cannibalisation : %d paire(s) retiree(s), detectees sur des entites HTML prises pour des mots.', $removed ), 'info' );
+        }
+
+        return $removed;
+    }
+
+    /**
      * Generate a consistent key for a pair (always lower ID first).
      */
     private function pair_key( $a, $b ) {
@@ -1956,6 +2029,15 @@ class HTSFree_Cannibalization {
      */
     private function title_words( $title ) {
         $stop = function_exists( 'htsfree_get_stopwords' ) ? htsfree_get_stopwords() : array();
+        // WordPress stocke et sert les titres texturises : wptexturize remplace l'apostrophe
+        // par &#8217;, le tiret par &#8211;, les guillemets par &laquo; / &raquo;, et les
+        // imports laissent des entites nommees en base. Sans decodage, le nettoyage qui suit
+        // efface le &, le # et le ; et laisse « 8217 », « laquo », « amp » comme jetons : deux
+        // titres francais sans rapport partagent alors des jetons de pure typographie, ce qui
+        // gonfle Jaccard et fabrique des paires de cannibalisation qui n'existent pas. Pire,
+        // &eacute; coupe « debutant » en « eacute » + « butant » : le vrai mot disparait du calcul.
+        // Un seul decodage, jamais en boucle. Ces jetons ne sont jamais reaffiches (calcul seul).
+        $title = html_entity_decode( (string) $title, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
         $title = preg_replace( '/[^\p{L}\p{N}\s\'-]/u', ' ', mb_strtolower( trim( $title ) ) );
         $words = preg_split( '/\s+/', $title, -1, PREG_SPLIT_NO_EMPTY ) ?: [];
         return array_values( array_unique( array_filter( $words, function( $w ) use ( $stop ) {

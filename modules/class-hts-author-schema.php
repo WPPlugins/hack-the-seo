@@ -123,27 +123,42 @@ class HTSFree_Author_Schema {
     public function render_profile_fields( $user ) {
         $fields = self::get_author_data( $user->ID );
         ?>
-        <h3>Hack The SEO -- Author E-E-A-T Schema</h3>
+        <?php
+        /*
+         * ⛔ CES LIBELLES DOIVENT RESTER TRADUISIBLES.
+         *
+         * Ils etaient en dur, en anglais, jusqu'a la 1.1.6. C'etait peu visible
+         * tant que personne ne trouvait cet ecran ; la carte « Premieres etapes »
+         * y envoie desormais explicitement (« Completez votre fiche auteur »).
+         * Un utilisateur francais cliquait donc une etape en francais pour
+         * atterrir sur un formulaire en anglais.
+         *
+         * Les noms propres (LinkedIn, Wikidata, ORCID, GitHub, Google Scholar)
+         * restent tels quels DANS la chaine traduisible : c'est au traducteur de
+         * decider ce qui s'adapte, pas au code de decider a sa place.
+         */
+        ?>
+        <h3><?php esc_html_e( 'Hack The SEO, author E-E-A-T schema', 'hack-the-seo' ); ?></h3>
         <table class="form-table">
-            <tr><th><label for="hts_job_title">Job Title</label></th>
+            <tr><th><label for="hts_job_title"><?php esc_html_e( 'Job title', 'hack-the-seo' ); ?></label></th>
                 <td><input type="text" name="hts_job_title" id="hts_job_title" value="<?php echo esc_attr( $fields['job_title'] ); ?>" class="regular-text"></td></tr>
-            <tr><th><label for="hts_organization">Organization</label></th>
+            <tr><th><label for="hts_organization"><?php esc_html_e( 'Organization', 'hack-the-seo' ); ?></label></th>
                 <td><input type="text" name="hts_organization" id="hts_organization" value="<?php echo esc_attr( $fields['organization'] ); ?>" class="regular-text"></td></tr>
-            <tr><th><label for="hts_knows_about">Expertise (comma-separated)</label></th>
+            <tr><th><label for="hts_knows_about"><?php esc_html_e( 'Expertise (comma-separated)', 'hack-the-seo' ); ?></label></th>
                 <td><input type="text" name="hts_knows_about" id="hts_knows_about" value="<?php echo esc_attr( $fields['knows_about_raw'] ); ?>" class="regular-text"></td></tr>
-            <tr><th><label for="hts_linkedin">LinkedIn URL</label></th>
+            <tr><th><label for="hts_linkedin"><?php esc_html_e( 'LinkedIn URL', 'hack-the-seo' ); ?></label></th>
                 <td><input type="url" name="hts_linkedin" id="hts_linkedin" value="<?php echo esc_url( $fields['linkedin'] ); ?>" class="regular-text"></td></tr>
-            <tr><th><label for="hts_twitter">Twitter/X URL</label></th>
+            <tr><th><label for="hts_twitter"><?php esc_html_e( 'Twitter/X URL', 'hack-the-seo' ); ?></label></th>
                 <td><input type="url" name="hts_twitter" id="hts_twitter" value="<?php echo esc_url( $fields['twitter'] ); ?>" class="regular-text"></td></tr>
-            <tr><th><label for="hts_author_wikipedia_url">Wikipedia URL</label></th>
+            <tr><th><label for="hts_author_wikipedia_url"><?php esc_html_e( 'Wikipedia URL', 'hack-the-seo' ); ?></label></th>
                 <td><input type="url" name="hts_author_wikipedia_url" id="hts_author_wikipedia_url" value="<?php echo esc_url( get_user_meta( $user->ID, 'hts_author_wikipedia_url', true ) ); ?>" class="regular-text" placeholder="https://fr.wikipedia.org/wiki/..."></td></tr>
-            <tr><th><label for="hts_author_wikidata_id">Wikidata ID</label></th>
+            <tr><th><label for="hts_author_wikidata_id"><?php esc_html_e( 'Wikidata ID', 'hack-the-seo' ); ?></label></th>
                 <td><input type="text" name="hts_author_wikidata_id" id="hts_author_wikidata_id" value="<?php echo esc_attr( get_user_meta( $user->ID, 'hts_author_wikidata_id', true ) ); ?>" class="regular-text" placeholder="Q12345"></td></tr>
-            <tr><th><label for="hts_author_orcid_id">ORCID ID</label></th>
+            <tr><th><label for="hts_author_orcid_id"><?php esc_html_e( 'ORCID ID', 'hack-the-seo' ); ?></label></th>
                 <td><input type="text" name="hts_author_orcid_id" id="hts_author_orcid_id" value="<?php echo esc_attr( get_user_meta( $user->ID, 'hts_author_orcid_id', true ) ); ?>" class="regular-text" placeholder="0000-0000-0000-0000"></td></tr>
-            <tr><th><label for="hts_author_googlescholar_url">Google Scholar URL</label></th>
+            <tr><th><label for="hts_author_googlescholar_url"><?php esc_html_e( 'Google Scholar URL', 'hack-the-seo' ); ?></label></th>
                 <td><input type="url" name="hts_author_googlescholar_url" id="hts_author_googlescholar_url" value="<?php echo esc_url( get_user_meta( $user->ID, 'hts_author_googlescholar_url', true ) ); ?>" class="regular-text"></td></tr>
-            <tr><th><label for="hts_author_github_url">GitHub URL</label></th>
+            <tr><th><label for="hts_author_github_url"><?php esc_html_e( 'GitHub URL', 'hack-the-seo' ); ?></label></th>
                 <td><input type="url" name="hts_author_github_url" id="hts_author_github_url" value="<?php echo esc_url( get_user_meta( $user->ID, 'hts_author_github_url', true ) ); ?>" class="regular-text"></td></tr>
         </table>
         <?php

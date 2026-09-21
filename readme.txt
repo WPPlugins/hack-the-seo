@@ -4,7 +4,7 @@ Tags: json ld, cannibalization, geo, noindex, chatgpt
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,43 +12,46 @@ See which AI bots (GPTBot, ChatGPT, Claude) read your pages. GEO score, keyword 
 
 == Description ==
 
-**[Hack The SEO](https://hacktheseo.com/wordpress-seo-plugin/)** shows you something no analytics tool can: which AI crawlers read your pages, which pages they read, and when. Then it tells you what to fix so those pages are worth quoting. And it handles the whole technical SEO layer on top, free.
+**[Hack The SEO](https://hacktheseo.com/wordpress-seo-plugin/)** does three things, free.
 
-**You do not have to choose.** Hack The SEO is built to run next to **Yoast SEO, Rank Math, All in One SEO and SEOPress**. It detects the one you already have and steps aside on everything that plugin already produces, so nothing is emitted twice and you configure nothing. It never deactivates it and never touches its settings. What it adds is what none of them gives you: the AI crawler log, the GEO score, and the cannibalization report.
+It shows you which AI crawlers read your pages, which pages they read, and when. No analytics tool can tell you that. It tells you what to fix so those pages are worth quoting. And it handles the whole technical SEO layer: schema, sitemaps, redirects, meta tags.
+
+It also ships a read-only **MCP server** — the Model Context Protocol, the standard an AI client uses to read data from a tool. You connect Claude and ask about your site instead of clicking through screens.
+
+**You do not have to choose.** Hack The SEO runs next to **Yoast SEO, Rank Math, All in One SEO and SEOPress**. It detects the one you already have, then steps aside on everything that plugin already produces. Nothing is printed twice, and you configure nothing. What it adds is what none of them gives you: the AI crawler log, the GEO score, the cannibalization report.
 
 **Why your analytics cannot see this.** GPTBot, ClaudeBot and PerplexityBot do not run JavaScript, so a JavaScript analytics tool never sees them. Hack The SEO reads the request on your server, before any script runs, and writes every visit into a table in your own database.
 
 = Safe to install today, on the site you already have =
 
-* **Keep your current SEO plugin.** Hack The SEO detects Yoast, Rank Math, All in One SEO or SEOPress and steps aside, module by module. No duplicate title tags, no duplicate schema, nothing to configure.
-* **Nothing leaves your site.** No account, no API key, no telemetry. Out of the box the plugin makes zero outbound requests.
-* **Nothing breaks if you uninstall.** Your redirects, your metadata and your settings stay in the database unless you ask for them to be deleted.
+* **Nothing leaves your site on its own.** No account, no API key, no telemetry. Out of the box the plugin makes zero outbound requests. Every request it can make is triggered by you, and listed under "External services".
+* **Nothing breaks if you uninstall.** Your redirects, metadata and settings stay in the database unless you ask for them to be deleted.
 * **Nothing slows your visitors down.** No external call in the front-end path. Scores and audits run in the admin, never on a visitor's request.
-* **Runs on the hosting your clients actually have.** PHP 7.4, WordPress 5.9, MySQL or MariaDB. No Composer, no build step, no cron daemon.
+* **Runs on the hosting your clients actually have.** PHP 7.4, WordPress 5.9, MySQL or MariaDB. No Composer, no build step.
 
 = Everything you get, and all of it is free =
 
 * **AI crawler log**: 18 user agents from OpenAI, Anthropic, Perplexity, Apple, Google, Meta, Cohere and Common Crawl, recorded server-side.
 * **Weekly report by email**: once a week, your own site tells you how many AI crawlers came, on how many pages, how many visitors arrived from an AI chat, and which broken links appeared. Sent by WordPress, from your site, to you. Opt-in.
-* **[GEO score](https://hacktheseo.com/geo-score-wordpress/) per page**: scored out of 100 on six criteria, with the failing ones named.
-* **[Keyword cannibalization report](https://hacktheseo.com/keyword-cannibalization-wordpress/)**: which of your pages compete against each other, and what to do about each pair.
-* **A read-only MCP server**: connect Claude and ask your site directly. Twelve abilities, and all twelve read.
-* **[JSON-LD schema and structured data](https://hacktheseo.com/structured-data-wordpress/)**: 60+ types generated automatically, configurable per page, so your pages are eligible for rich results (rich snippets).
+* **[GEO score](https://hacktheseo.com/geo-score-wordpress/) per page**: generative engine optimization, also called AEO, scored out of 100 on six criteria, with the failing ones named.
+* **[Keyword cannibalization report](https://hacktheseo.com/keyword-cannibalization-wordpress/)**: cannibalization is when two of your own pages chase the same search, so Google has to pick and both lose. The report names each competing pair and what to do with it.
+* **A read-only MCP server** (Model Context Protocol): connect Claude and ask your site directly. Twelve abilities, and all twelve read.
+* **[JSON-LD schema and structured data](https://hacktheseo.com/structured-data-wordpress/)**: the hidden summary Google reads to understand a page. 60+ types, generated automatically, editable page by page. It is what makes a page eligible for rich results, also called rich snippets.
 * **XML sitemaps**: sitemap index, per-type sitemaps, human-readable XSL stylesheet.
 * **[Redirects and 404 monitor](https://hacktheseo.com/404-redirects-wordpress/)**: 301s, regex rules, CSV import and export, a 404 log with one-click 404-to-redirect.
-* **Meta titles and descriptions**: templates, variables, live SERP preview.
-* **Open Graph and Twitter Cards**: `og:title`, `og:description`, `og:image`, `twitter:card` and the rest, on every post, page and custom post type.
+* **Meta titles and descriptions**: the blue line and the grey text Google shows. Templates, variables, and a live SERP preview.
+* **Open Graph and Twitter Cards**: the title, text and image people see when your link is shared on social media. On every post, page and custom post type.
 * **Alt text auto-fill**: images published without alt text get one, derived from the file name, the title or the focus keyword. The audit lists the ones still missing.
-* **Canonicals, breadcrumbs, robots, noindex**: per post, per type, per taxonomy.
-* **[On-page audit](https://hacktheseo.com/on-page-seo-audit-tool/)**: 21 checks in the editor, a Google score and an AI citability score side by side.
+* **Canonicals, breadcrumbs, robots and noindex**: which page is the original, the trail of links back to the home page, and what you keep out of Google. Per post, per type, per category. A robots.txt editor is included.
+* **[On-page audit](https://hacktheseo.com/on-page-seo-audit-tool/)** (onpage SEO): 21 checks in the editor, a Google score and an AI citability score side by side.
 * **Orphan detection**: pages with no inbound internal link are flagged in the global score, because a page nothing links to is a page nothing finds.
 * **IndexNow**: ping Bing, Yandex, Naver, Seznam and Yep the moment you publish. Off until you switch it on.
-* **llms.txt**: generated from your real content, not a static template. Plus a Markdown version of every page, at `/your-page.md`, the format an LLM reads most reliably.
+* **llms.txt**: a plain-text index of your key pages, for AI crawlers. Built from your real content, not from a template. Every page also gets a Markdown version at `/your-page.md`, the plain format an AI model reads most reliably.
 * **[WooCommerce](https://hacktheseo.com/woocommerce-seo/)**: product and category schema, shop-aware sitemaps.
 
 = See which AI crawlers read your pages =
 
-* Detection runs on `template_redirect`, server-side. No beacon, no tracking script, no external service.
+* Detection runs on your own server, while WordPress builds the page. No beacon, no tracking script, no external service.
 * GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Perplexity-User, Applebot, CCBot, Bytespider and seven more.
 * Every hit is written to a table in your own database, with the URL and the timestamp.
 * Human visits arriving from an AI chat are counted through the referrer, so you see the crawler and the click it eventually sent.
@@ -56,24 +59,26 @@ See which AI bots (GPTBot, ChatGPT, Claude) read your pages. GEO score, keyword 
 
 Other plugins give you a switch to block AI crawlers. This one tells you whether they came.
 
-= Prove it to yourself in ten seconds =
+= How you know it works =
 
-Run this in a terminal, then refresh the AI visibility screen:
+You do not have to do anything. Activate the plugin and let it sit: the crawlers come on their own and the screen fills up on its own. On a new site that can take weeks, and an empty screen is an answer too.
+
+**If you have a terminal and want to check today**, ask your own server for a page while pretending to be GPTBot, then refresh the screen:
 
 `curl -A GPTBot https://your-site.tld/any-page/`
 
-The row is there, with the page and the timestamp. That is the whole mechanism. Everything else on this page is built the same way: if we claim it, you can check it.
+Use a real post or page URL, not the home page: the detector only reads single pages. Everything here is built the same way: if we claim it, you can check it.
 
 = Find out which of your pages are worth quoting =
 
 [GEO](https://hacktheseo.com/seo-geo-glossary/), generative engine optimization (also called AEO), is the work of making a page a generative engine can read, understand and quote. Each page is scored out of 100 on six questions:
 
-* Does the page answer its question explicitly and early?
-* Is that answer above the fold, or buried under four paragraphs of preamble?
-* Are there stable facts that can be quoted and attributed?
-* Is there a definition block a model can lift as it stands?
-* Is the structure parseable by a machine?
-* Is the page fresh enough to be worth citing?
+* Does the introduction answer the question directly?
+* Are there lists or tables a machine can parse?
+* Are there figures to quote: percentages, dates, amounts?
+* Are outside sources cited?
+* Is there an FAQ or a definition a model can lift as it stands?
+* Has the page been updated recently?
 
 The rules are plain PHP in the plugin. Open the file and read them. No model decides your score, and no API key is involved.
 
@@ -81,17 +86,12 @@ The rules are plain PHP in the plugin. Open the file and read them. No model dec
 
 The plugin ships a **read-only MCP server**. Connect Claude Code or Claude Desktop, and ask instead of clicking through screens:
 
-* Which pages has ClaudeBot never touched?
+* Which published pages has no AI crawler read at all?
 * Why does this article score 38 out of 100?
 * Which of my pages compete with each other?
-* What are the most-hit 404s since Monday?
+* Which URLs return a 404 most often?
 
-How it stays safe:
-
-* **Twelve abilities, and all twelve read.** There is no write among them, and no setting that turns one on.
-* **It answers a signed-in WordPress user and nobody else.** Every call checks a WordPress capability. Unpublished and password-protected content stays out.
-* **The connection is inbound.** Your client calls your site. No relay, no third party, no data sent anywhere.
-* **It needs WordPress 6.9**, where the Abilities API entered core. Below that it simply does not register, and nothing else changes.
+**Twelve abilities, and all twelve read.** No write among them, and no setting that turns one on. Every call is made by a signed-in WordPress user and checks a capability, so drafts and password-protected content stay out. The connection is inbound: your client calls your site, and no third party is contacted. It needs WordPress 6.9, where the Abilities API entered core. The FAQ has the detail.
 
 = Already running Yoast, Rank Math, All in One SEO or SEOPress? =
 
@@ -99,23 +99,21 @@ How it stays safe:
 
 The usual reason not to run two SEO plugins is duplicate output: two title tags, two canonicals, two sets of schema. This plugin is built to avoid exactly that, without you configuring anything.
 
-* **It gets out of the way, module by module.** On activation it detects the plugin already in place and stops emitting whatever that plugin handles: meta tags, canonical, schema, sitemap, breadcrumbs, robots, and hreflang when a multilingual plugin owns it. Nothing is emitted twice.
-* **It never deactivates your plugin, and never changes its settings.** Your existing setup keeps running exactly as it did.
-* **What you came for works from day one.** The AI crawler log, the GEO score and the cannibalization report have no front-end output, so there is nothing to overlap. They start measuring the moment you activate.
-* **You stay in charge.** A dedicated screen lists every overlap and lets you decide, one by one, which plugin owns what. Your choice always wins over the automatic default.
+* **It gets out of the way, module by module.** On activation it detects the plugin in place and stops emitting what that plugin handles: meta tags, canonical, schema, sitemap, breadcrumbs, robots, and hreflang. Nothing is emitted twice.
+* **It never deactivates your plugin and never changes its settings.**
+* **What you came for works from day one.** The AI crawler log, the GEO score and the cannibalization report print nothing on the front end, so nothing can overlap.
+* **You stay in charge.** A dedicated screen lists every overlap and lets you decide which plugin owns what. Your choice always wins.
 * **And if you would rather replace than stack**, the [migration wizard](https://hacktheseo.com/documentation/wordpress-integration/) imports your meta titles and descriptions, your robots and noindex rules, your canonicals, your redirects and your schema settings. It runs as a dry run first, so you see what will be imported, counted per type, before anything is written. It never deletes the source data.
 
 = Your data stays yours =
 
 * AI crawler data, GEO scores and audit results stay in your database. No telemetry, no phone-home, no usage statistics.
-* The only outbound request is one you switch on yourself: IndexNow pings. The weekly report is your own WordPress writing to you.
+* Outbound requests happen only when you ask for them: IndexNow pings and the opt-in form for the guide and newsletter, both idle until you use them. The weekly report is your own WordPress writing to you.
 * Read the [privacy policy](https://hacktheseo.com/privacy-policy/) if you want the long version.
 
 = Works with the tools you already use =
 
-* Tested with Elementor, Divi, Bricks, Oxygen and WPBakery. The plugin reads the rendered content, so scores and schema see what your visitors see.
-* Works with caching plugins and CDNs. Crawler detection happens before the cache layer can swallow it.
-* Multisite compatible. Each site keeps its own settings, redirects, sitemap and data.
+Tested with Elementor, Divi, Bricks, Oxygen and WPBakery: it reads the rendered page, so scores and schema see what your visitors see. Multisite compatible. Works with caching plugins and CDNs, with one honest limit: a full-page cache that answers before WordPress loads also answers before this plugin runs, so those hits are not logged.
 
 = What this plugin will not do, and will not pretend to =
 
@@ -136,7 +134,7 @@ The usual reason not to run two SEO plugins is duplicate output: two title tags,
 
 == External services ==
 
-This plugin connects to exactly one external service, and it is disabled by default: IndexNow.
+This plugin connects to two external services, neither used out of the box: IndexNow is off by default, and hacktheseo.com is contacted only when you submit the opt-in form.
 
 = IndexNow =
 
@@ -153,6 +151,18 @@ This plugin connects to exactly one external service, and it is disabled by defa
 No post content, no personal data, no visitor data, no site credentials and no administrator information are transmitted. Requests are rate-limited to one ping per URL per ten minutes.
 
 **Where to read their terms.** Terms of use, which also contain the privacy statement for the service: [https://www.indexnow.org/terms](https://www.indexnow.org/terms). Protocol documentation: [https://www.indexnow.org/documentation](https://www.indexnow.org/documentation). Microsoft's privacy statement, as one of the sponsors processing submissions: [https://privacy.microsoft.com/privacystatement](https://privacy.microsoft.com/privacystatement).
+
+= hacktheseo.com (guide and newsletter opt-in) =
+
+**What it is.** hacktheseo.com is this plugin author's site. It receives the email address you submit, at `https://hacktheseo.com/wp-json/hts/v1/free-optin`, and passes it to Klaviyo, the email service operated by Klaviyo, Inc. (United States), which stores the address and sends the guide and newsletter.
+
+**When it is used.** Only when you type your email address in the opt-in form, tick the consent box and submit it. Never on activation, cron, a page view, or in the front end.
+
+**What is sent.** Six fields and nothing else: `email`, the address you typed; `consent`, whether you ticked the box; `consent_version`, the wording you agreed to, currently `2026-09-optin-v1`; `source`, the fixed word `wp-plugin-free`; `plugin_version`; and `locale`, your WordPress language code, for example `fr_FR`. The body carries no site name, no user name, no content, no settings, no scores, no AI crawler data, no visitor data, and no identifier of the plugin's own. Outside the body, as on any WordPress request, the receiving server sees your IP address and the standard WordPress User-Agent, which contains your site address.
+
+**What happens next.** The Klaviyo list is double opt-in: you are subscribed only after you click the link in its confirmation email. Every message carries an unsubscribe link.
+
+**Where to read their terms.** Hack The SEO legal notice: [https://hacktheseo.com/legal-notice/](https://hacktheseo.com/legal-notice/), and privacy policy: [https://hacktheseo.com/privacy-policy/](https://hacktheseo.com/privacy-policy/). Klaviyo terms of service: [https://www.klaviyo.com/legal/terms-of-service](https://www.klaviyo.com/legal/terms-of-service). Klaviyo privacy notice: [https://www.klaviyo.com/legal/privacy/privacy-notice](https://www.klaviyo.com/legal/privacy/privacy-notice).
 
 = The weekly report (your own site, to you) =
 
@@ -239,17 +249,23 @@ It reads: AI crawler activity three ways (totals per bot, the detail page by pag
 
 Every call is made by a signed-in WordPress user and checks a capability: administrator for the site-wide readings, and a user who can edit posts for the four that concern a single page. Unpublished and password-protected content stays out, and no visitor's IP, referrer or user agent is ever returned. Delete the application password from your user profile and that client is locked out immediately.
 
+= What is the Model Context Protocol (MCP), and does WordPress support it? =
+
+The Model Context Protocol is the open standard an AI client uses to read data from a tool, instead of you copying and pasting it. WordPress 6.9 brought the Abilities API into core, and this plugin builds a read-only MCP server on top of it at `/wp-json/htsfree/v1/mcp`.
+
+Twelve abilities, and all twelve read. Point Claude Code or Claude Desktop at it and ask about your own site: which published pages no AI crawler has read, why an article scores 38 out of 100, which of your pages compete with each other. The connection is inbound, so your client calls your site and no third party is contacted. Below WordPress 6.9 the server simply does not register.
+
 = Does the MCP server send my data to OpenAI or Anthropic? =
 
-The plugin sends nothing and contacts no third party. Your AI client calls your site, not the other way round. What you then read inside your client goes wherever that client goes, which is between you and the client you chose, exactly as if you had typed the same figures in by hand.
+The MCP server sends nothing and contacts no third party. Your AI client calls your site, not the other way round. What you then read inside your client goes wherever that client goes, which is between you and the client you chose, exactly as if you had typed the same figures in by hand.
 
-On the plugin's side nothing changed: still exactly nine `wp_remote_` call sites, the same nine as before the MCP server existed, and the bundled library adds none of its own. If another plugin has already loaded the same MCP library in an older version, this server stays off rather than fight over it, and the AI connection screen says so plainly.
+On the plugin's side the MCP server changed nothing: it added no `wp_remote_` call site of its own, and neither does the bundled library. If another plugin has already loaded the same MCP library in an older version, this server stays off rather than fight over it, and the AI connection screen says so plainly.
 
 = What is the best free SEO plugin for WordPress? =
 
 That depends on what you need, and anyone giving you a single answer is selling something. Yoast SEO and Rank Math are the two largest and have the biggest ecosystems. All in One SEO is the oldest. SEOPress is the leanest of the big four. Slim SEO is the right answer if you want zero configuration.
 
-Hack The SEO is built for a specific case: you want the whole technical layer (schema, sitemap, redirects, canonical, robots, breadcrumbs) plus keyword cannibalization detection and real AI-crawler measurement, computed locally, with no account and nothing sent to a third party. If cannibalization or GEO measurement is what you are missing, this is the free plugin that has it, and it runs next to whichever of the others you already use. If you mostly want AI-generated content, it is not.
+Hack The SEO is built for a specific case: you want the whole technical layer (schema, sitemap, redirects, canonical, robots, breadcrumbs) plus keyword cannibalization detection and real AI-crawler measurement, computed locally, with no account and none of it sent to a third party. If cannibalization or GEO measurement is what you are missing, this is the free plugin that has it, and it runs next to whichever of the others you already use. If you mostly want AI-generated content, it is not.
 
 = How do I add schema (JSON-LD) to WordPress? =
 
@@ -307,23 +323,27 @@ No. Front-end output is meta tags, JSON-LD and, if you enable them, breadcrumbs,
 
 = Does this plugin send my data anywhere? =
 
-No. Out of the box it makes **zero outbound requests**.
+Not on its own. Out of the box it makes **zero outbound requests**, and it never starts one by itself. Two features can contact a third party, and each of them waits for you.
 
-There is exactly one feature that can ever contact a third party, and you have to switch it on yourself: **IndexNow**. When enabled, it sends the URL you just published, your host name and your IndexNow key to `api.indexnow.org`. Nothing else, ever. While it is off, which is how it ships, no hook is even registered.
+**IndexNow**, which you switch on yourself. When enabled, it sends the URL you just published, your host name and your IndexNow key to `api.indexnow.org`. While it is off, which is how it ships, no hook is even registered.
+
+**The opt-in form**, if you type your email address and tick the box to receive the guide and the newsletter. It then sends that address to `hacktheseo.com`, along with your consent, the version of the wording you agreed to, the word `wp-plugin-free`, the plugin version and your site language, and from there the address goes to Klaviyo, the mailing service. The body of that request says nothing about your site, and the plugin sets its own User-Agent header rather than the WordPress default, which carries the site address. So the site address is not sent either. Leave the form alone and nothing is ever sent.
+
+Nothing else is sent to a third party. Both are described field by field under "External services".
 
 The weekly report is an email your own WordPress sends to you, through the mail setup your site already has. It is not a call to us.
 
 Some features do load pages of *your own site* over HTTP, to verify that your sitemap answers and your schema is really in the rendered HTML. Those requests go to your domain, not to us.
 
-That is the whole story, and you can verify it: grep the plugin for `wp_remote_` and read the nine call sites yourself: two are IndexNow, the seven others load a page of your own site.
+That is the whole story, and you can verify it: grep the plugin for `wp_remote_` and read the call sites yourself. There are ten. Two are IndexNow. Seven load a page of your own site, to read it back the way a crawler would: three in the health check, and one each for structured data, page builder detection, content extraction and redirect testing. The tenth is the opt-in form, and it runs only when you submit it.
 
 = Is it GDPR compliant? =
 
-The plugin sets no cookie, loads no third-party script and sends no personal data anywhere. The on-site content performance module counts views, reading time and scroll depth in your own database; visitor IP addresses are never stored, only hashed as a short-lived rate-limit key, and the module can be switched off. As always, GDPR compliance is a property of your whole site, not of one plugin, but this one gives you nothing to declare.
+The plugin sets no cookie and loads no third-party script. Nothing about your visitors ever leaves your site: the on-site content performance module counts views, reading time and scroll depth in your own database, visitor IP addresses are never stored, only hashed as a short-lived rate-limit key, and the module can be switched off. The one piece of personal data the plugin can transmit is your own email address, and only if you type it into the opt-in form and tick the box; it then goes to Hack The SEO and to Klaviyo, and you can withdraw it from any email they send you. As always, GDPR compliance is a property of your whole site, not of one plugin. Leave the opt-in form alone and this one gives you nothing to declare.
 
 = Do I need an account to use it? =
 
-No. Every feature described on this page runs locally. There is no sign-up, no key to paste, and no feature that stops working because a server somewhere is down.
+No. Every SEO feature described on this page runs locally: no key to paste, and nothing that stops working because a server somewhere is down. The plugin does offer one sign-up, for a guide and a newsletter, in a form you are free to ignore. It is not an account, and nothing in the plugin depends on it.
 
 = Does it guarantee I will rank better on Google? =
 
@@ -350,6 +370,12 @@ Yes. Each site keeps its own settings, redirects, sitemap and data.
 Alt text is the sentence a screen reader announces and a search engine reads in place of the image. Hack The SEO fills in the missing ones automatically when you save a post, deriving the text from the file name, the post title or the focus keyword, and never overwriting alt text you wrote yourself.
 
 The audit screen lists every image still without one, so you can fix the ones that matter by hand. Images with no alt text are also one of the criteria of the on-page score.
+
+= How do I edit robots.txt in WordPress? =
+
+Open the SEO settings and write your rules in the robots.txt box. Hack The SEO serves the file virtually, through WordPress core's own `robots_txt` filter, so nothing is written to disk. If a physical `robots.txt` file already sits at the root of your site, your server answers with that one instead and the screen tells you so: a file on disk always wins over anything PHP can produce.
+
+Two things worth knowing before you block an AI crawler there: `robots.txt` is a request, not a wall, and this plugin never adds a blocking rule for you. It measures which crawlers came; what you allow is your decision.
 
 = How do I noindex a page or post in WordPress? =
 
@@ -382,13 +408,12 @@ It should not be any more. The plugin is developed in France and is fully intern
 
 = Is there a paid version? =
 
-Yes, and it is a separate product. Everything on this page works in the free version, permanently, without an account. See the section below.
-
-== A paid version exists ==
+Yes, and it is a separate product. Everything on this page works in the free version, permanently, without an account.
 
 Hack The SEO also has a commercial version, which adds automated internal linking and semantic cocoons, AI-assisted content workflows, and a hosted dashboard. It is a separate product and is not required for anything described here.
 
 The free version is not a trial and does not expire. If you ever move to the commercial version, the work you did page by page comes with you: your meta titles and descriptions, your canonical and robots choices, your redirects and your scores are stored in shared keys and are read as they are. The free plugin's own settings, such as which modules you switched on, are stored separately and are set again in the other plugin. Details at [hacktheseo.com](https://hacktheseo.com/).
+
 
 == Screenshots ==
 
@@ -407,6 +432,60 @@ The free version is not a trial and does not expire. If you ever move to the com
 13. The twelve read-only tools, what each one returns, and the minimum WordPress role it requires. There is no write among them.
 
 == Changelog ==
+
+= 1.1.10 =
+* Fix: saying "Not now" to the guide offer now silences it on the AI crawlers screen too, for the same fifteen days it already applied everywhere else. It used to quiet only the floating card, so the offer sitting inside that screen came back on every single visit: a refusal counted for one surface out of two, and nothing told you so.
+* Fix: the "How to check right now" box gave you a curl command pointing at your home page. On a default WordPress install the home page lists your posts, and detection only runs on a single post or page, so the command recorded nothing: you followed the instruction on the first screen after activation and concluded the module was broken. It now points at your most recent published content.
+
+= 1.1.9 =
+* Added: the AI connection screen now says what the connection is for before asking you to create a key. It opened on "Step 1, create your key", which is a set of instructions for something it had never named. Three tiles now answer it in a line each: ask a question about your own site instead of hunting for the answer, get your own figures rather than general advice, and nothing can be changed because every tool on the connection is read-only.
+* Added: the same screen now walks you through it, tool by tool. Pick yours from Claude Code, Claude Desktop, Cursor, Windsurf and ChatGPT, and you get its line, three numbered steps and how to tell it worked. Before, every tool's instructions were stacked on the same page and you read the other four before finding yours.
+* Fix: the screen said ChatGPT could not use this connection. That was wrong. The ChatGPT desktop app does accept a key carried in a header, in its own configuration file, and it now has its own block and its own steps like every other tool. What is true, and the screen now says so on the first step, is that this does not work on chatgpt.com in a browser.
+* Changed: the Claude Code line now registers your site for your whole account rather than for the single folder the command was typed in. Run from anywhere else, the old line left Claude Code answering that no server was configured, with nothing to explain why.
+* Changed: the guide is now offered on the AI crawlers screen itself, under the figures, from the day you install the plugin. The floating card that carried the offer waits a week before it appears, so on a fresh install the only place it showed up was the first-steps list, which is not where the question comes up. The card keeps every other screen; it simply stops competing with the offer now sitting inside this one.
+* Changed: once you have asked for the guide, or said you do not want it, the offer disappears everywhere, the first-steps list included. That step used to stay struck through for good. A completed setup step is worth showing; an offer already taken up is just a line that never goes away.
+* Fix: two pages with nothing in common were reported as competing for the same keyword. WordPress stores a curly apostrophe, a dash or French quotation marks as a code rather than as the character itself, and the comparison was reading those codes as if they were words. Two French pages both containing an accent and a pair of quotation marks therefore shared three invented words, which was enough to pair them. Worse, an accented word was cut in two and vanished from the comparison entirely. Pairs already recorded this way are removed once, on update, unless you had already decided something about them, in which case your decision is kept.
+* Added: the AI crawler figures are now split by what each robot came for. A robot collecting text to train a model, a robot feeding a search index, and a robot fetching the page right now to answer somebody's question are three different things, and only the last can put you in an answer a visitor reads. Measured on two unrelated sites, the purposes that answer nobody accounted for about nine tenths of the total, so a single total invited the conclusion that your AI visibility was ten times what it is. The total is unchanged and still there; the split sits beside it, and hits from a robot we cannot identify are counted separately instead of being spread across the three.
+* Added: the first-steps card now has a step for the guide. Its button opens the form in a dialog box rather than sending you to another screen, and a grey "Mark as done" next to it puts the step away for anyone who is not interested. The step disappears entirely for anyone who has asked not to be offered the guide again.
+* Changed: both cards now use the full width of the screen, like every other notice in the admin. They were capped at 760 pixels and floated in the middle of a wide screen. The text itself is still capped, at around 65 characters a line, because that is what makes it readable.
+* Changed: the "Leave a review" button keeps its white, bold label whatever the rest of the admin does to links.
+
+= 1.1.8 =
+* Fix: two different cards could ask you for something on the same screen. The card offering the guide and the one asking for a review used the same rule about where to appear, with nothing deciding between them, so the day you crossed a milestone both turned up one under the other. Two requests stacked are not two chances, they are two refusals. Only one appears now, and the review goes first: it only fires on a milestone you actually reached, once, and it goes stale, while the other card has every other page to itself.
+* Changed: the card offering the guide now starts on the AI crawlers screen. That screen shows you what GPTBot and ClaudeBot did on your site, and the guide answers the question that screen just raised; anywhere else it interrupts something unrelated. If you do not go there, it appears everywhere after three plugin screens, so nothing is lost by not visiting it.
+* Changed: both cards were redrawn. The guide carries a white-paper cover and the indigo the plugin uses everywhere it talks about AI visibility; the review request carries the amber of its own stars. They no longer look like a WordPress error message, and you can tell which is which before reading either.
+* Changed: the guide card's send button no longer looks broken while it waits. It stays dimmed until you tick the consent box, then lights up, instead of sitting there greyed out with nothing saying why.
+* Fix: the review card's button showed blue text on a blue background on some setups, because a link rule from the admin overrode the button's own colour. Its label is white in every state now.
+
+= 1.1.7 =
+* Fix: the author profile screen was written in English and could not be translated. Eleven field labels, from "Job Title" to "GitHub URL", were fixed in the code rather than passed through the translation system, so a French, German, Spanish, Italian or Brazilian site showed an English form. It went unnoticed while few people found that screen; the new first-steps card now sends you there on purpose, from a step written in your own language. The labels are translated in all five languages.
+* Changed: the interface is fully translated again in French, German, Spanish, Italian and Brazilian Portuguese, including everything added by the new first-steps card.
+
+= 1.1.6 =
+* Changed: the first-run experience has been rebuilt. Until now the dashboard offered a banner and a card that proposed the same thing, one above the other, and the card itself held nothing but a button. There is one call to action at a time, and the card is now the list of what is left to do: a progress bar, a count, one line per step with what it is for and a button that takes you there, and the line struck through once it is done.
+* Fix: one of those steps said to add your logo and your social profiles, and sent you to a screen that has no logo field. The logo comes from your theme, not from this plugin. The step now describes what the screen actually offers.
+* Changed: the end of the setup no longer runs everything together. The block listing what is already active has room to breathe, and the line that offers to analyse your pages no longer touches it.
+* Changed: the card offering the guide appeared under the last button, and only after you pressed Save, so it arrived by surprise once the page was already finished. It now sits in the flow of the recap, and the button that ends the setup is the last thing on the page again.
+
+= 1.1.5 =
+* Changed: the line under the form said your address went to hacktheseo.com and Klaviyo, and that nothing else was sent. It meant the request carries nothing but your address, no site address and no measurement, and it is written that way on this page where the six fields are listed just above. Under a box that offers a newsletter, read quickly, it says the opposite: that we will not write to you again. It now names the two services and stops there, and the detail stays one click away in the privacy policy.
+* Changed: the card can now be turned down two ways. "Not now" hides it for fifteen days instead of sixty. "Do not show this again" hides it for good. In both cases the form stays where you can find it, at the bottom of the Settings screen, because turning down an interruption is not the same as giving up the guide.
+* Fix: the link to the privacy policy opens in a new tab so you do not lose what you typed, but nothing told people using a screen reader that it would. It now says so, the way WordPress itself does.
+
+= 1.1.4 =
+* Changed: the form that offers the guide has been rewritten and redrawn. It opens on a question rather than on a description, and it now looks like the rest of the plugin instead of like a WordPress error message: a title, one sentence, then the address field and the button side by side, the consent box on its own line, and the legal note in small grey type underneath.
+* Added: the form also lives at the bottom of the Settings screen, permanently. Someone who said no the first time, or who wants the guide three months later, had no way of finding it again. The card at the top of the screens still appears once and still never comes back.
+* Added: the form appears at the end of the first-run walkthrough, the moment someone has just seen what the plugin measures. It is not shown there to anyone who has already asked for the guide, and it never stands between you and the end of the walkthrough.
+* Fix: a site could only ever request the guide once. A second request was answered with the same success message without anything being sent, so a site with several administrators, or anyone who mistyped their address the first time, was stuck with no way to correct it. Requests are no longer refused on that basis.
+* Fix: this page said your site address travelled in the standard technical header of the request. That was true when it was written and it is no longer: the plugin now sets its own header, so the site address is not sent at all. The sentence has been corrected rather than left to declare more than what happens.
+* Changed: the dashboard and the walkthrough said the analysis "sends no data anywhere". The analysis still sends nothing, but that sentence sat ten lines above a form that sends an email address, and an absolute in that position reads as a contradiction whatever it actually means. It now says what the analysis does, without the absolute.
+
+= 1.1.3 =
+* Added: an optional form to receive a short guide on how AI assistants read a WordPress site. You type your address and tick a box, and nothing happens at all unless you do both. The address goes to hacktheseo.com, which passes it to Klaviyo, the service that sends the emails. Nothing else is sent: not your site address, not your name, not one measurement. You are then sent a confirmation email, and you are subscribed only after you click it, so an address typed by mistake, or typed by somebody else, never receives anything.
+* Changed: the plugin description and four screens no longer say that nothing ever leaves your site. That sentence was true, and it stops being true for anyone who uses the form, so it has been replaced by what stays true: the SEO work is computed on your own server, and every request the plugin can make waits for you to start it.
+* Changed: the "External services" section of this page now declares hacktheseo.com and Klaviyo next to IndexNow, names the six fields that are sent, and links to both privacy policies.
+* Fix: this page invited you to count the outbound call sites yourself and said there were nine. There were eight. There are nine now, and the breakdown is written out, so the count can be checked in a minute.
+* Changed: the form never appears in the preview sandbox on wordpress.org, where every visitor is signed in as an administrator, and it never appears on the settings screen.
 
 = 1.1.2 =
 * Changed: the dashboard widget now draws the week. Seven bars, one per day, with the busiest crawler names underneath and the difference with the previous week. A day with no visit keeps a thin grey line rather than disappearing, because a missing column reads as missing data and not as a zero. Same figures as before, read in a second instead of a sentence.
@@ -432,7 +511,7 @@ The free version is not a trial and does not expire. If you ever move to the com
 * Security: every MCP call is made by a signed-in WordPress user and checks a capability, `manage_options` for the site-wide readings and `edit_posts` for the four that concern a single page. An anonymous request cannot even list the tools. No ability returns unpublished or password-protected content, nor a visitor's IP address, referrer or user agent.
 * Fix: the crawler report no longer lists a page that has been unpublished or password-protected since a crawler read it. Its rows stayed in the log, so its title could still appear.
 * Fix: the "Set up the connection" button in the settings, and the Pro link on the AI connection screen, navigate again. Both were rendered as buttons carrying a link, which does nothing.
-* Unchanged: the plugin still makes exactly the same nine outbound calls as before, and the bundled MCP library adds none. MCP is inbound: your client calls your site, and no third party is contacted.
+* Unchanged: the MCP server added no outbound call, and the bundled MCP library adds none. MCP is inbound: your client calls your site, and no third party is contacted.
 
 = 1.0.25 =
 * Fix: `Google-Extended` and `Applebot-Extended` have been removed from the AI crawler list. Neither is a crawler: Google documents that Google-Extended has no separate user agent string, and Apple documents that Applebot-Extended does not crawl web pages. Both were robots.txt tokens, so neither could ever have been detected. Apple is now tracked through its real crawler, `Applebot`.

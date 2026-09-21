@@ -107,6 +107,132 @@ class HTSFree_Impact_Tracker {
     );
 
     /**
+     * Metier reel de chaque robot, par motif d'agent utilisateur.
+     *
+     * Table REPRISE du harnais d'analyse de journaux (skills/ai-bot-log-forensics/
+     * scripts/parse_logs.py, champ « purpose »), et non reecrite : deux tables
+     * divergeraient, et c'est le chiffre rendu au client qui en paierait le prix.
+     * Vocabulaire, tel quel :
+     *   training   : collecte de corpus pour entrainer un modele
+     *   search     : construction ou rafraichissement d'un index interroge au moment de repondre
+     *   user_fetch : aller chercher la page MAINTENANT, parce qu'un humain vient de poser une question
+     *   preview    : depliage de lien, ce n'est pas un signal IA
+     *
+     * Les motifs sont ordonnes du PLUS SPECIFIQUE au plus general : « applebot » est un
+     * prefixe de « applebot-extended » et « mistralai » de « mistralai-user ». Le premier
+     * motif trouve gagne, donc cet ordre n'est pas cosmetique.
+     *
+     * Releve des agents : 2026-09-08. Cette liste bouge, la re-verifier avant de la citer.
+     */
+    const BOT_PURPOSE_SURVEY = '2026-09-08';
+
+    private static $bot_purposes = array(
+        'google-cloudvertexbot' => 'user_fetch', // Google-CloudVertexBot (Google)
+        'meta-externalfetcher'  => 'user_fetch', // meta-externalfetcher (Meta)
+        'facebookexternalhit'   => 'preview', // facebookexternalhit (Meta)
+        'meta-externalagent'    => 'training', // meta-externalagent (Meta)
+        'applebot-extended'     => 'training', // Applebot-Extended (Apple)
+        'claude-searchbot'      => 'search', // Claude-SearchBot (Anthropic)
+        'perplexity-user'       => 'user_fetch', // Perplexity-User (Perplexity)
+        'google-extended'       => 'training', // Google-Extended (Google)
+        'webzio-extended'       => 'training', // Webzio-Extended (Webz.io)
+        'mistralai-user'        => 'user_fetch', // MistralAI-User (Mistral AI)
+        'oai-searchbot'         => 'search', // OAI-SearchBot (OpenAI)
+        'perplexitybot'         => 'search', // PerplexityBot (Perplexity)
+        'chatgpt-user'          => 'user_fetch', // ChatGPT-User (OpenAI)
+        'anthropic-ai'          => 'training', // anthropic-ai (legacy) (Anthropic)
+        'tiktokspider'          => 'training', // TikTokSpider (ByteDance)
+        'imagesiftbot'          => 'training', // ImagesiftBot (Hive)
+        'claude-user'           => 'user_fetch', // Claude-User (Anthropic)
+        'googleother'           => 'training', // GoogleOther (Google)
+        'facebookbot'           => 'training', // FacebookBot (Meta)
+        'claude-web'            => 'user_fetch', // claude-web (legacy) (Anthropic)
+        'bytespider'            => 'training', // Bytespider (ByteDance)
+        'claudebot'             => 'training', // ClaudeBot (Anthropic)
+        'googlebot'             => 'search', // Googlebot (Google)
+        'amazonbot'             => 'search', // Amazonbot (Amazon)
+        'cohere-ai'             => 'user_fetch', // cohere-ai (Cohere)
+        'mistralai'             => 'training', // MistralAI (other) (Mistral AI)
+        'omgilibot'             => 'training', // Omgilibot (Webz.io)
+        'applebot'              => 'search', // Applebot (Apple)
+        'deepseek'              => 'training', // DeepSeek (undocumented) (DeepSeek)
+        'timpibot'              => 'training', // Timpibot (Timpi)
+        'petalbot'              => 'search', // PetalBot (Huawei)
+        'bingbot'               => 'search', // Bingbot (Microsoft)
+        'xai-bot'               => 'training', // xAI-Bot (xAI)
+        'grokbot'               => 'user_fetch', // GrokBot (xAI)
+        'diffbot'               => 'training', // Diffbot (Diffbot)
+        'gptbot'                => 'training', // GPTBot (OpenAI)
+        'youbot'                => 'search', // YouBot (You.com)
+        'ccbot'                 => 'training', // CCBot (Common Crawl)
+    );
+
+    /**
+     * Metier d'un passage, deduit de son AGENT UTILISATEUR.
+     *
+     * Pourquoi l'agent et pas bot_source : un bucket bot_source vaut pour un
+     * FOURNISSEUR, et un fournisseur fait les trois metiers a la fois. « chatgpt »
+     * reunit GPTBot (entrainement), ChatGPT-User (reponse a la demande) et
+     * OAI-SearchBot (index de recherche) ; « claude » reunit ClaudeBot, Claude-User
+     * et Claude-SearchBot. Deduire un metier d'un bucket reviendrait a presenter
+     * comme precis un chiffre qui ne l'est pas — exactement le defaut qu'on corrige.
+     * L'agent utilisateur, lui, nomme l'agent exact, et la table hts_crawls le garde.
+     *
+     * @param string $ua Agent utilisateur tel qu'il a ete enregistre.
+     * @return string 'training'|'search'|'user_fetch'|'preview', ou '' si inconnu.
+     *                Une chaine VIDE n'est pas un metier : l'appelant doit la compter
+     *                a part et ne jamais la ranger d'office dans un des quatre.
+     */
+    public static function ua_purpose( $ua ) {
+        $ua = strtolower( (string) $ua );
+        if ( '' === $ua ) {
+            return '';
+        }
+        foreach ( self::$bot_purposes as $motif => $metier ) {
+            if ( false !== strpos( $ua, $motif ) ) {
+                return $metier;
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Ventile des passages par metier, a partir de couples agent utilisateur => nombre.
+     *
+     * Methode PURE : aucune requete, aucun effet de bord, donc mesurable telle quelle.
+     *
+     * Ce que cette methode REFUSE de faire : repartir les passages non reconnus sur les
+     * quatre metiers, et calculer une part sur un total qui les inclurait. Un passage dont
+     * l'agent est inconnu ou vide (lignes anterieures a l'enregistrement de l'agent) est
+     * compte dans « unknown », et les parts sont calculees sur les seuls passages CLASSES.
+     * Une part inventee sur un denominateur gonfle est pire que l'absence de part.
+     *
+     * @param array $par_ua Paires agent utilisateur => nombre de passages.
+     * @return array { by_purpose: array, classified: int, unknown: int }
+     */
+    public static function ventile_par_metier( $par_ua ) {
+        $metiers = array( 'user_fetch' => 0, 'search' => 0, 'training' => 0, 'preview' => 0 );
+        $unknown = 0;
+        foreach ( (array) $par_ua as $ua => $n ) {
+            $n = (int) $n;
+            if ( $n <= 0 ) { continue; }
+            $m = self::ua_purpose( $ua );
+            if ( '' === $m || ! isset( $metiers[ $m ] ) ) { $unknown += $n; continue; }
+            $metiers[ $m ] += $n;
+        }
+        $classes = array_sum( $metiers );
+        $out = array();
+        foreach ( $metiers as $m => $n ) {
+            $out[ $m ] = array(
+                'crawls' => $n,
+                // Part calculee sur les passages CLASSES, jamais sur le total brut.
+                'share'  => $classes > 0 ? round( $n / $classes, 3 ) : 0.0,
+            );
+        }
+        return array( 'by_purpose' => $out, 'classified' => $classes, 'unknown' => $unknown );
+    }
+
+    /**
      * Robots des moteurs classiques — détectés à côté des IA pour l'analyse de crawl.
      * Séparés de $ai_bots pour pouvoir distinguer IA et SEO.
      */

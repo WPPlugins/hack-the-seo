@@ -54,7 +54,7 @@ HTSFree_DS::css();
 HTSFree_DS::out( HTSFree_DS::page_open( true ) );
 HTSFree_DS::out( HTSFree_DS::hero(
 	__( 'AI connection', 'hack-the-seo' ),
-	__( 'Let Claude read your SEO data straight from this site. Read-only: an agent can look, never change anything.', 'hack-the-seo' )
+	__( 'Let an AI assistant read your SEO data straight from this site. Read-only: an agent can look, never change anything.', 'hack-the-seo' )
 ) );
 
 // ── Bandeau d'état, visible sur tous les onglets ──
@@ -196,12 +196,58 @@ if ( ! $htsfree_mcp_api ) {
 	/* ══════════════════ ONGLET 1 — CONNEXION ══════════════════ */
 	if ( 'connexion' === $htsfree_mcp_tab ) :
 		?>
+		<?php
+		/*
+		 * POURQUOI CETTE CARTE EXISTE, ET POURQUOI ELLE EST COURTE.
+		 *
+		 * L'ecran ouvrait sur « Etape 1 — Creez votre cle » : un mode d'emploi pour
+		 * un objet jamais nomme. Premiere version : trois paragraphes. Verdict
+		 * d'Eric le 11/09 : « trop compliqué pas assez visuel ». Il avait raison,
+		 * personne ne lit trois paragraphes avant de cliquer sur un bouton.
+		 *
+		 * Trois tuiles, une icone et UNE phrase chacune. La regle tenue ici : si
+		 * une tuile demande deux phrases, c'est qu'elle en cache deux — on coupe.
+		 * La troisieme (lecture seule) reste la derniere parce que c'est l'objection
+		 * qui arrete la main, et elle doit etre lue juste avant le bouton.
+		 */
+		?>
+		<div class="hts-ds-card" style="margin-bottom:16px">
+			<div class="hts-ds-card__body">
+				<?php
+				HTSFree_DS::out( HTSFree_DS::section_title(
+					__( 'What this is for', 'hack-the-seo' ),
+					__( 'Ask questions about your own site and get answers from your real data.', 'hack-the-seo' )
+				) );
+
+				$htsfree_mcp_tuiles = array(
+					array( 'search', __( 'Ask, do not hunt', 'hack-the-seo' ),
+						__( '"Which pages have no meta description?" It reads the answer here.', 'hack-the-seo' ) ),
+					array( 'chart', __( 'Your figures', 'hack-the-seo' ),
+						__( 'Your pages, your scores, your crawler visits. Not general advice.', 'hack-the-seo' ) ),
+					array( 'shield', __( 'Read-only', 'hack-the-seo' ),
+						__( 'It cannot publish, edit or delete. Revoke the key anytime.', 'hack-the-seo' ) ),
+				);
+				?>
+				<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px">
+					<?php foreach ( $htsfree_mcp_tuiles as $htsfree_mcp_t ) : ?>
+						<div style="background:var(--hts-geo-soft);border:1px solid var(--hts-geo-border);border-radius:10px;padding:14px">
+							<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+								<?php HTSFree_DS::out( HTSFree_DS::icon( $htsfree_mcp_t[0], 16, 'var(--hts-geo)' ) ); ?>
+								<span style="font-weight:600;font-size:13px;color:var(--hts-geo-text)"><?php echo esc_html( $htsfree_mcp_t[1] ); ?></span>
+							</div>
+							<div style="font-size:12px;color:var(--hts-text-2);line-height:1.5"><?php echo esc_html( $htsfree_mcp_t[2] ); ?></div>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</div>
+
 		<div class="hts-ds-card" style="margin-bottom:16px">
 			<div class="hts-ds-card__body">
 				<?php
 				HTSFree_DS::out( HTSFree_DS::section_title(
 					__( 'Step 1 — Create your key', 'hack-the-seo' ),
-					__( 'One click. The key is created by WordPress itself and stays in your own database: no account, no sign-up, nothing leaves this site.', 'hack-the-seo' )
+					__( 'One click. The key is created by WordPress itself and stays in your own database.', 'hack-the-seo' )
 				) );
 				?>
 				<?php if ( ! $htsfree_mcp_ssl ) : ?>
@@ -230,25 +276,144 @@ if ( ! $htsfree_mcp_api ) {
 			<div class="hts-ds-card__body">
 				<?php
 				HTSFree_DS::out( HTSFree_DS::section_title(
-					__( 'Your connection line — paste it into your AI client', 'hack-the-seo' ),
-					__( 'Pick the line matching the tool you use. Copy it now: for your security, WordPress shows the key only once.', 'hack-the-seo' )
+					__( 'Your connection line', 'hack-the-seo' ),
+					__( 'Pick your tool. Copy it now: for your security, WordPress shows the key only once.', 'hack-the-seo' )
 				) );
+
+				/*
+				 * UN SELECTEUR, PAS UNE PILE.
+				 *
+				 * Les trois blocs etaient empiles : chacun lisait les instructions
+				 * des deux autres avant de trouver les siennes, et ChatGPT occupait
+				 * une carte entiere pour dire « non ». Un onglet par outil : on ne
+				 * voit que le sien.
+				 *
+				 * ChatGPT est DANS la liste, volontairement. L'en retirer ferait
+				 * croire a un oubli et enverrait essayer quand meme ; l'y laisser
+				 * avec sa reponse coute un clic et fait gagner une heure. Il porte
+				 * sa pastille grise : on voit avant de cliquer que ce n'est pas pret.
+				 *
+				 * « cible » vaut soit l'id d'un <textarea> rempli par le JS de la
+				 * page, soit une chaine vide pour un panneau purement textuel.
+				 * ⚠️ A REVERIFIER a chaque publication : si ChatGPT accepte un jour
+				 * un en-tete statique, sa pastille et son panneau doivent changer.
+				 */
+				/*
+				 * LES CINQ PARCOURS, ET D'OU ILS VIENNENT.
+				 *
+				 * Chaque suite d'etapes a ete relevee dans la doc de l'EDITEUR puis
+				 * soumise a un second passage charge de la REFUTER. Ce que ce second
+				 * passage a corrige, et qu'il ne faut pas « simplifier » plus tard :
+				 *
+				 *  - Claude Code : l'installation prealable manquait. Sans elle,
+				 *    l'etape suivante meurt sur « command not found » et le tuto est
+				 *    indebuggable pour un non-developpeur. Et la commande doit partir
+				 *    du terminal, PAS d'une session claude deja ouverte.
+				 *  - ChatGPT : la premiere version disait « impossible ». C'est FAUX.
+				 *    learn.chatgpt.com documente « http_headers : Map of header names
+				 *    to static values » pour un serveur Streamable HTTP. Notre en-tete
+				 *    passe — dans l'APPLICATION DE BUREAU seulement. Sur chatgpt.com,
+				 *    non : OAuth, aucune authentification, ou un melange, rien d'autre.
+				 *  - Windsurf s'appelle desormais Devin Desktop chez Cognition
+				 *    (docs.windsurf.com repond 308 vers docs.devin.ai). Le fichier,
+				 *    lui, n'a pas bouge : ~/.codeium/windsurf/mcp_config.json.
+				 *
+				 * ⚠️ RELEVE DU 11/09/2026. Ces interfaces bougent tous les mois. Une
+				 * etape qu'on ne peut plus confirmer dans la doc de l'editeur doit etre
+				 * RETIREE, pas devinee : un menu qui n'existe plus fait croire que le
+				 * plugin est casse.
+				 */
+				$htsfree_mcp_clients = array(
+					array(
+						'id'     => 'cli',
+						'nom'    => 'Claude Code',
+						'cible'  => 'hts-mcp-cli',
+						'pret'   => true,
+						'etapes' => array(
+							__( 'Install Claude Code and sign in. Without it, the command below does not exist yet.', 'hack-the-seo' ),
+							__( 'Open Terminal (macOS) or PowerShell (Windows). In the terminal itself, not inside an open Claude conversation.', 'hack-the-seo' ),
+							__( 'Paste the line above and press Enter. Any folder will do.', 'hack-the-seo' ),
+						),
+						'verif'  => __( 'Type claude mcp list. Your site should be listed as connected.', 'hack-the-seo' ),
+					),
+					array(
+						'id'     => 'desktop',
+						'nom'    => 'Claude Desktop',
+						'cible'  => 'hts-mcp-desktop',
+						'pret'   => true,
+						'etapes' => array(
+							__( 'In Claude Desktop, open Settings, then Developer, then Edit Config.', 'hack-the-seo' ),
+							__( 'Paste the block above into the file. If the file already has other servers, add ours inside the existing mcpServers section.', 'hack-the-seo' ),
+							__( 'Save, then quit and reopen the app. The file is only read at startup.', 'hack-the-seo' ),
+						),
+						'verif'  => __( 'Ask it a question about your site. It should answer with real figures.', 'hack-the-seo' ),
+					),
+					array(
+						'id'     => 'cursor',
+						'nom'    => 'Cursor',
+						'cible'  => 'hts-mcp-desktop-2',
+						'pret'   => true,
+						'etapes' => array(
+							__( 'Open the file mcp.json in the .cursor folder of your home directory. Create it if it is not there.', 'hack-the-seo' ),
+							__( 'Paste the block above into it.', 'hack-the-seo' ),
+							__( 'Save, then restart Cursor.', 'hack-the-seo' ),
+						),
+						'verif'  => __( 'Cursor lists the server in its MCP settings once it has restarted.', 'hack-the-seo' ),
+					),
+					array(
+						'id'     => 'windsurf',
+						'nom'    => 'Windsurf',
+						'cible'  => 'hts-mcp-desktop-3',
+						'pret'   => true,
+						'etapes' => array(
+							__( 'Windsurf is now called Devin Desktop. The steps are the same.', 'hack-the-seo' ),
+							__( 'Open the file mcp_config.json, in the .codeium/windsurf folder of your home directory.', 'hack-the-seo' ),
+							__( 'Paste the block above, save, and reopen the app.', 'hack-the-seo' ),
+						),
+						'verif'  => __( 'The server shows up in the MCP list of the Cascade panel.', 'hack-the-seo' ),
+					),
+					array(
+						'id'     => 'chatgpt',
+						'nom'    => 'ChatGPT',
+						'cible'  => 'hts-mcp-codex',
+						'pret'   => true,
+						'etapes' => array(
+							__( 'The ChatGPT desktop app only. This does not work on chatgpt.com in a browser, which accepts no key of this kind.', 'hack-the-seo' ),
+							__( 'Open the file config.toml, in the .codex folder of your home directory. Create it if it is not there.', 'hack-the-seo' ),
+							__( 'Paste the block above, save, then quit and reopen the app.', 'hack-the-seo' ),
+						),
+						'verif'  => __( 'In a conversation, type /mcp. Your site should be listed as connected.', 'hack-the-seo' ),
+					),
+				);
 				?>
-				<div style="margin-top:16px">
-					<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--hts-text-3);margin-bottom:6px">
-						<?php esc_html_e( 'Claude Code — paste in a terminal', 'hack-the-seo' ); ?>
-					</div>
-					<textarea id="hts-mcp-cli" readonly rows="3" class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px"></textarea>
+				<div style="display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 14px">
+					<?php foreach ( $htsfree_mcp_clients as $htsfree_mcp_i => $htsfree_mcp_c ) : ?>
+						<button type="button" class="hts-mcp-pill<?php echo 0 === $htsfree_mcp_i ? ' is-on' : ''; ?>"
+							data-cible="<?php echo esc_attr( $htsfree_mcp_c['id'] ); ?>">
+							<?php if ( ! $htsfree_mcp_c['pret'] ) : ?>
+								<span style="width:6px;height:6px;border-radius:50%;background:var(--hts-text-3);display:inline-block"></span>
+							<?php endif; ?>
+							<?php echo esc_html( $htsfree_mcp_c['nom'] ); ?>
+						</button>
+					<?php endforeach; ?>
 				</div>
-				<div style="margin-top:16px">
-					<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--hts-text-3);margin-bottom:6px">
-						<?php esc_html_e( 'Claude Desktop — add to your configuration file', 'hack-the-seo' ); ?>
+
+				<?php foreach ( $htsfree_mcp_clients as $htsfree_mcp_i => $htsfree_mcp_c ) : ?>
+					<div class="hts-mcp-panneau" data-panneau="<?php echo esc_attr( $htsfree_mcp_c['id'] ); ?>" <?php echo 0 === $htsfree_mcp_i ? '' : 'hidden'; ?>>
+						<textarea id="<?php echo esc_attr( $htsfree_mcp_c['cible'] ); ?>" readonly
+							rows="<?php echo 'hts-mcp-cli' === $htsfree_mcp_c['cible'] ? 3 : ( 'hts-mcp-codex' === $htsfree_mcp_c['cible'] ? 4 : 10 ); ?>"
+							class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px"></textarea>
+						<ol class="hts-mcp-etapes">
+							<?php foreach ( $htsfree_mcp_c['etapes'] as $htsfree_mcp_e ) : ?>
+								<li><?php echo esc_html( $htsfree_mcp_e ); ?></li>
+							<?php endforeach; ?>
+						</ol>
+						<div class="hts-mcp-verif">
+							<?php HTSFree_DS::out( HTSFree_DS::icon( 'check', 14, 'var(--hts-ok, #16a34a)' ) ); ?>
+							<span><?php echo esc_html( $htsfree_mcp_c['verif'] ); ?></span>
+						</div>
 					</div>
-					<textarea id="hts-mcp-desktop" readonly rows="10" class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px"></textarea>
-					<div style="font-size:12px;color:var(--hts-text-3);margin-top:8px">
-						<?php esc_html_e( 'In Claude Desktop the file is under Settings, Developer, Edit config. Restart the app after saving.', 'hack-the-seo' ); ?>
-					</div>
-				</div>
+				<?php endforeach; ?>
 			</div>
 		</div>
 
@@ -422,6 +587,70 @@ HTSFree_DS::out( HTSFree_DS::page_close() );
  * JS servi par le cœur. Jetons remplacés par strtr(). Aucun onclick en ligne :
  * il s'évaluerait en portée globale et ne verrait pas l'IIFE.
  */
+/*
+ * STYLE ET BASCULE DU SELECTEUR — HORS DE LA GARDE HTTPS, ET C'EST LE POINT.
+ *
+ * Ces deux blocs vivaient sous « $htsfree_mcp_ssl » avec le script qui fabrique
+ * la cle. Or la carte du selecteur, elle, s'affiche MEME sans HTTPS. Resultat
+ * mesure sur un site en clair : cinq pastilles sans style et sans clic, qui ont
+ * l'air casse. Le script de creation de cle garde sa garde (sans HTTPS,
+ * WordPress refuse d'emettre une cle) ; l'apparence et la bascule, non : elles
+ * doivent suivre ce qui est REELLEMENT rendu.
+ */
+if ( $htsfree_mcp_pret && 'connexion' === $htsfree_mcp_tab ) :
+	/*
+	 * STYLE DES PASTILLES.
+	 *
+	 * ⚠️ LA REGLE [hidden] EST OBLIGATOIRE, PAS DECORATIVE. Toute declaration
+	 * « display » d'auteur bat le [hidden]{display:none} du navigateur, quelle
+	 * que soit la specificite. Le jour ou quelqu'un donnera un display a
+	 * .hts-mcp-panneau, les cinq panneaux s'afficheront d'un coup et le
+	 * selecteur n'aura plus l'air de rien faire. Cette ligne l'empeche.
+	 */
+	htsfree_inline_css(
+		'.hts-mcp-panneau[hidden]{display:none}'
+		. '.hts-mcp-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;'
+		. 'border:1px solid var(--hts-border-sub);background:var(--hts-surface);color:var(--hts-text-2);'
+		. 'font-size:12px;font-weight:600;cursor:pointer;line-height:1.4}'
+		. '.hts-mcp-pill:hover{border-color:var(--hts-geo-border);color:var(--hts-geo-text)}'
+		. '.hts-mcp-pill.is-on{background:var(--hts-geo-soft);border-color:var(--hts-geo-border);color:var(--hts-geo-text)}'
+		// Compteur maison : les puces natives d'un <ol> heritent du reset de wp-admin
+		// et disparaissent une fois sur deux selon le theme d'administration.
+		. '.hts-mcp-etapes{counter-reset:hts-e;list-style:none;margin:14px 0 0;padding:0}'
+		. '.hts-mcp-etapes li{counter-increment:hts-e;position:relative;padding:0 0 0 28px;margin-bottom:9px;'
+		. 'font-size:12.5px;line-height:1.55;color:var(--hts-text-2)}'
+		. '.hts-mcp-etapes li:last-child{margin-bottom:0}'
+		. '.hts-mcp-etapes li::before{content:counter(hts-e);position:absolute;left:0;top:0;width:19px;height:19px;'
+		. 'border-radius:50%;background:var(--hts-geo-soft);color:var(--hts-geo-text);font-size:11px;font-weight:700;'
+		. 'display:flex;align-items:center;justify-content:center;line-height:1}'
+		. '.hts-mcp-verif{display:flex;align-items:flex-start;gap:7px;margin-top:14px;padding-top:12px;'
+		. 'border-top:1px solid var(--hts-border-sub);font-size:12px;color:var(--hts-text-3);line-height:1.5}'
+	);
+
+
+	$htsfree_mcp_selecteur_js = <<<'HTSPILLJS'
+/* Selecteur d'outil. Delegation sur le document : les pastilles vivent dans une
+   carte masquee jusqu'a la creation de la cle, donc elles peuvent ne pas exister
+   au moment ou ce script tourne. */
+(function(){
+	document.addEventListener('click', function(e){
+		var pill = e.target.closest ? e.target.closest('.hts-mcp-pill') : null;
+		if (!pill) { return; }
+		var cible = pill.getAttribute('data-cible');
+		document.querySelectorAll('.hts-mcp-pill').forEach(function(p){
+			p.classList.toggle('is-on', p === pill);
+		});
+		document.querySelectorAll('.hts-mcp-panneau').forEach(function(panneau){
+			/* .hidden et non style.display : le panneau retrouve l'affichage que
+			   sa feuille lui donne, au lieu d'un « block » impose en dur. */
+			panneau.hidden = ( panneau.getAttribute('data-panneau') !== cible );
+		});
+	});
+})();
+HTSPILLJS;
+	htsfree_inline_js( $htsfree_mcp_selecteur_js );
+endif;
+
 if ( $htsfree_mcp_pret && $htsfree_mcp_ssl && 'connexion' === $htsfree_mcp_tab ) :
 	$htsfree_mcp_js = <<<'HTSMCPJS'
 (function(){
@@ -446,7 +675,18 @@ if ( $htsfree_mcp_pret && $htsfree_mcp_ssl && 'connexion' === $htsfree_mcp_tab )
 					return;
 				}
 				document.getElementById('hts-mcp-cli').value     = j.data.cli;
-				document.getElementById('hts-mcp-desktop').value = j.data.desktop;
+				/* Cursor et Windsurf prennent le bloc de Claude Desktop mot pour mot.
+				   On recopie la MEME valeur plutot que d'en fabriquer d'autres cote
+				   serveur : trois sources pour une seule cle, c'est trois endroits
+				   ou elle peut diverger. */
+				['hts-mcp-desktop','hts-mcp-desktop-2','hts-mcp-desktop-3'].forEach(function(id){
+					var el = document.getElementById(id);
+					if (el) { el.value = j.data.desktop; }
+				});
+				/* ChatGPT partage sa configuration avec Codex, qui lit du TOML :
+				   son bloc n'a donc rien a voir avec le JSON des autres. */
+				var codex = document.getElementById('hts-mcp-codex');
+				if (codex && j.data.codex) { codex.value = j.data.codex; }
 				zone.style.display = '';
 				msg.textContent = L.pret;
 				zone.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -454,6 +694,7 @@ if ( $htsfree_mcp_pret && $htsfree_mcp_ssl && 'connexion' === $htsfree_mcp_tab )
 			.catch(function(){ msg.textContent = L.reseau; bouton.disabled = false; });
 	});
 })();
+
 HTSMCPJS;
 	htsfree_inline_js( strtr( $htsfree_mcp_js, array(
 		'__NONCE__'      => wp_json_encode( wp_create_nonce( 'htsfree_admin_nonce' ) ),

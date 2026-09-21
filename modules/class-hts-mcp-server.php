@@ -288,8 +288,31 @@ class HTSFree_MCP_Server {
 		wp_send_json_success(
 			array(
 				'endpoint' => $endpoint,
+				/*
+				 * --scope user N'EST PAS COSMETIQUE. Sans lui, « claude mcp add »
+				 * enregistre en portee « local » : le serveur n'existe que dans le
+				 * dossier ou la commande a ete tapee. Lance ailleurs, Claude Code
+				 * repond « No MCP servers configured » — sans erreur, sans indice.
+				 * Pour un proprietaire de site qui ne saura pas relier les deux,
+				 * c'est un echec indebuggable. La portee utilisateur vaut partout.
+				 */
 				'cli'      => sprintf(
-					'claude mcp add --transport http hack-the-seo %s --header "Authorization: Basic %s"',
+					'claude mcp add --transport http --scope user hack-the-seo %s --header "Authorization: Basic %s"',
+					$endpoint,
+					$basic
+				),
+				/*
+				 * CHATGPT PARLE TOML, PAS JSON. L'application de bureau partage sa
+				 * configuration avec Codex : ~/.codex/config.toml. La cle documentee
+				 * est « http_headers » — « Static HTTP headers included with each MCP
+				 * HTTP request » (learn.chatgpt.com, releve le 11/09/2026). Notre
+				 * en-tete Basic y passe donc, contrairement a chatgpt.com (web), qui
+				 * n'accepte qu'OAuth, aucune authentification, ou un melange.
+				 * Construit a la main : il n'existe pas d'encodeur TOML dans WordPress,
+				 * et les deux seules valeurs interpolees sont une URL et du base64.
+				 */
+				'codex'    => sprintf(
+					"[mcp_servers.hack-the-seo]\nurl = \"%s\"\nhttp_headers = { Authorization = \"Basic %s\" }",
 					$endpoint,
 					$basic
 				),

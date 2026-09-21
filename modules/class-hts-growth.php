@@ -297,17 +297,43 @@ class HTSFree_Growth {
 		return '';
 	}
 
-	public function maybe_render_review_notice() {
+	/**
+	 * LA PHRASE A SERVIR, OU UNE CHAINE VIDE. Toutes les gardes de la
+	 * sollicitation vivent ICI, et nulle part ailleurs.
+	 *
+	 * Pourquoi un predicat separe du rendu : l'encart du guide doit pouvoir
+	 * SAVOIR si cette carte va sortir, pour lui ceder la page. Sans ce point
+	 * unique, la question se poserait en dupliquant les gardes, et les deux
+	 * copies divergeraient au premier changement de seuil.
+	 *
+	 * @return string
+	 */
+	private function phrase_a_servir() {
 		if ( ! current_user_can( 'manage_options' ) || ! $this->is_own_screen() ) {
-			return;
+			return '';
 		}
 
 		$state = $this->get_state();
 		if ( in_array( $state['status'], array( 'done', 'never' ), true ) ) {
-			return;
+			return '';
 		}
-		if ( 'snoozed' === $state['status'] && time() < (int) $state['snooze_until'] ) {
-			return;
+
+		/*
+		 * APERCU, sur le meme modele que l'encart du guide (htsfree_optin_apercu).
+		 * Sans lui cette carte est intestable : elle attend un palier (15
+		 * redirections, 50 passages de robots IA, 10 contenus a 80) ET sept
+		 * jours, donc personne ne peut la voir sur un site frais, pas meme pour
+		 * juger son allure. Le parametre saute UNIQUEMENT les delais et le
+		 * palier. Il ne saute NI la capacite, NI l'ecran du plugin, NI « done »,
+		 * NI « never » : un aperçu qui contournerait un refus definitif rendrait
+		 * ce refus decoratif. Aucun nonce : il n'y a aucune action, on affiche.
+		 */
+		$apercu = current_user_can( 'manage_options' )
+			&& isset( $_GET['htsfree_avis_apercu'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- affichage seul, aucune action, capacite deja verifiee.
+			&& '1' === (string) $_GET['htsfree_avis_apercu']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
+
+		if ( ! $apercu && 'snoozed' === $state['status'] && time() < (int) $state['snooze_until'] ) {
+			return '';
 		}
 
 		/*
@@ -318,15 +344,38 @@ class HTSFree_Growth {
 		 * passer plutot que de bloquer tout un parc sur une donnee absente.
 		 */
 		$anciennete = $this->installed_since_days();
-		if ( null !== $anciennete && $anciennete < self::T_MIN_DAYS ) {
-			return;
+		if ( ! $apercu && null !== $anciennete && $anciennete < self::T_MIN_DAYS ) {
+			return '';
 		}
 
 		$milestone = $this->reached_milestone();
 		if ( empty( $milestone['key'] ) ) {
-			return;
+			if ( ! $apercu ) {
+				return '';
+			}
+			// Aperçu sans palier atteint : on montre la phrase du premier palier
+			// possible, celle du premier passage d'un robot IA.
+			$milestone = array( 'key' => 'ai_first', 'count' => 1 );
 		}
-		$sentence = $this->milestone_sentence( (string) $milestone['key'], (int) $milestone['count'] );
+
+		return (string) $this->milestone_sentence( (string) $milestone['key'], (int) $milestone['count'] );
+	}
+
+	/**
+	 * LA DEMANDE D'AVIS VA-T-ELLE SORTIR SUR CETTE PAGE ?
+	 *
+	 * Lue par HTSFree_Optin, qui s'efface quand elle rend true. Publique et
+	 * statique pour etre appelable sans instance, gardee par l'appelant.
+	 *
+	 * @return bool
+	 */
+	public static function va_solliciter() {
+		$instance = new self();
+		return '' !== $instance->phrase_a_servir();
+	}
+
+	public function maybe_render_review_notice() {
+		$sentence = $this->phrase_a_servir();
 		if ( '' === $sentence ) {
 			return;
 		}
@@ -335,50 +384,151 @@ class HTSFree_Growth {
 		$nonce      = wp_create_nonce( self::NONCE );
 		$review_url = 'https://wordpress.org/support/plugin/hack-the-seo/reviews/#new-post';
 		?>
-		<?php /* is-dismissible : un relecteur cherche cette classe sur chaque notice. La fermeture definitive passe deja par les trois liens ci-dessous, qui eux sont enregistres cote serveur. */ ?>
-		<div class="notice notice-info is-dismissible hts-review-notice" style="padding:14px 16px;border-left-color:#2271b1;">
-			<p style="margin:0 0 6px;font-size:14px;">
-				<strong><?php echo esc_html( $sentence ); ?></strong>
-			</p>
-			<p style="margin:0 0 12px;">
-				<?php esc_html_e( 'You read reviews before you installed this plugin. Write the one you were looking for: two lines on WordPress.org that say what changed on your site, and by how much. That takes about a minute.', 'hack-the-seo' ); ?>
+		<?php
+		/*
+		 * LA MEME CARTE QUE L'ENCART DU GUIDE. Cette notice etait une notice
+		 * WordPress brute (bandeau bleu a gauche, boutons du coeur, liens
+		 * soulignes en vrac) posee juste au-dessus d'une carte du design system :
+		 * deux langages sur le meme ecran. Elle parle maintenant le meme.
+		 *
+		 * On GARDE les classes « notice is-dismissible » : la croix de fermeture
+		 * du coeur s'accroche a la premiere, les relecteurs de l'annuaire
+		 * cherchent la seconde sur chaque notice. On retire « notice-info », qui
+		 * ne servait qu'a colorer le bandeau que le CSS neutralise de toute facon.
+		 * La fermeture ENREGISTREE passe par les trois liens du pied.
+		 */
+		if ( function_exists( 'htsfree_inline_css' ) ) {
+			htsfree_inline_css( $this->review_css() );
+		}
+		$icone = ( class_exists( 'HTSFree_DS' ) && method_exists( 'HTSFree_DS', 'icon' ) )
+			? HTSFree_DS::icon( 'star', 18, 'var(--hts-caution-ink,#B45309)', '1.9' )
+			: '';
+		?>
+		<div class="notice is-dismissible hts-review-notice">
+			<div class="hts-review-notice__tete">
+				<?php if ( '' !== $icone ) : ?>
+					<span class="hts-review-notice__icone" aria-hidden="true"><?php echo $icone; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG construit par le design system, attributs deja echappes. ?></span>
+				<?php endif; ?>
+				<div class="hts-review-notice__texte">
+					<p class="hts-review-notice__titre"><?php echo esc_html( $sentence ); ?></p>
+					<p class="hts-review-notice__phrase">
+						<?php esc_html_e( 'You read reviews before you installed this plugin. Write the one you were looking for: two lines on WordPress.org that say what changed on your site, and by how much. That takes about a minute.', 'hack-the-seo' ); ?>
+					</p>
+					<p class="hts-review-notice__aide">
+						<?php
+						printf(
+							'<a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
+							esc_url( 'https://wordpress.org/support/plugin/hack-the-seo/#new-topic-0' ),
+							esc_html__( 'Something not working? Tell us on the support forum instead.', 'hack-the-seo' )
+						);
+						?>
+					</p>
+				</div>
+			</div>
+			<div class="hts-review-notice__actions">
 				<?php
-				printf(
-					' <a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a>',
-					esc_url( 'https://wordpress.org/support/plugin/hack-the-seo/#new-topic-0' ),
-					esc_html__( 'Something not working? Tell us on the support forum instead.', 'hack-the-seo' )
-				);
+				// Un vrai <a> : HTSFree_DS::button() rend un <button> et avalerait
+				// le href. On porte les classes du design system a la main.
 				?>
-			</p>
-			<p style="margin:0;">
-				<a href="<?php echo esc_url( $review_url ); ?>" class="button button-primary" target="_blank" rel="noopener noreferrer">
+				<a href="<?php echo esc_url( $review_url ); ?>" class="hts-ds-btn hts-ds-btn--primary hts-review-notice__cta" target="_blank" rel="noopener noreferrer">
 					<?php esc_html_e( 'Leave a review', 'hack-the-seo' ); ?>
 				</a>
 				<?php
-				// ⚠️ PAS de « class="button button-link" » ici. Les deux classes
-				// se battent dans la feuille de wp-admin : .button repose la
-				// bordure et le fond que .button-link venait d'enlever, et les
-				// trois liens secondaires sortaient cerclés de bleu, à côté du
-				// bouton primaire — on aurait dit trois champs de saisie cassés.
-				// Ce sont des liens : on les rend comme des liens, sans emprunter
-				// une classe de bouton du cœur.
+				// Trois LIENS, rendus comme des liens. Pas de classe de bouton du
+				// coeur : « button button-link » se battent dans la feuille de
+				// wp-admin et sortaient cercles de bleu, comme trois champs casses.
 				foreach ( array(
 					'done'   => __( 'I already left one', 'hack-the-seo' ),
 					'snooze' => __( 'Remind me later', 'hack-the-seo' ),
 					'never'  => __( 'Do not ask again', 'hack-the-seo' ),
 				) as $act => $label ) :
 					?>
-					<a href="<?php echo esc_url( add_query_arg( array(
-						'action'   => 'htsfree_review_action',
-						'htsfree_act'  => $act,
-						'_wpnonce' => $nonce,
-					), $action_url ) ); ?>" style="margin-left:16px;font-size:13px;text-decoration:underline;vertical-align:middle;">
-						<?php echo esc_html( $label ); ?>
-					</a>
+					<a class="hts-review-notice__lien hts-review-notice__lien--<?php echo esc_attr( $act ); ?>" href="<?php echo esc_url( add_query_arg( array(
+						'action'      => 'htsfree_review_action',
+						'htsfree_act' => $act,
+						'_wpnonce'    => $nonce,
+					), $action_url ) ); ?>"><?php echo esc_html( $label ); ?></a>
 				<?php endforeach; ?>
-			</p>
+			</div>
 		</div>
 		<?php
+	}
+
+	/**
+	 * La feuille de la demande d'avis. Meme grille que l'encart du guide
+	 * (4 / 8 / 12 / 16 / 20 / 24), memes jetons, memes replis.
+	 *
+	 * @return string
+	 */
+	private function review_css() {
+			// PLEINE LARGEUR, comme toute notice de wp-admin. Un plafond de 760px
+			// laissait un blanc a droite : sur un ecran large la carte flottait au
+			// lieu d'occuper sa colonne. C'est le TEXTE qu'on borne (max-width:62ch
+			// sur la phrase), pas la carte : une ligne de 200 caracteres serait
+			// illisible, une carte de 760px au milieu de 1400 est juste bancale.
+		return '.hts-review-notice{box-sizing:border-box;margin:16px 0;padding:20px 24px;'
+			. 'background:var(--hts-bg,#fff);border:1px solid var(--hts-border,#e2e4e7);'
+			. 'border-radius:var(--hts-radius-lg,16px);'
+			. 'box-shadow:var(--hts-shadow,0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04));'
+			. 'font-family:var(--hts-font,inherit);color:var(--hts-text,#111827)}'
+			// Neutralise le bandeau et le remplissage que wp-admin pose sur toute .notice.
+			. '.hts-review-notice.notice{border-left:1px solid var(--hts-border,#e2e4e7);padding:20px 24px}'
+			. '.hts-review-notice p{margin:0}'
+			// L'EN-TETE teinte AMBRE, la couleur des etoiles partout ailleurs : un
+			// avis se reconnait avant meme d'etre lu. Meme construction que le
+			// bandeau GEO de l'encart du guide (fond perdu, filet, coins hauts).
+			. '.hts-review-notice__tete{display:flex;align-items:flex-start;gap:14px;'
+			. 'margin:-20px -24px 0;padding:18px 24px;'
+			. 'background:var(--hts-caution-bg,#FFF4CC);border-bottom:1px solid rgba(180,83,9,.18);'
+			. 'border-radius:var(--hts-radius-lg,16px) var(--hts-radius-lg,16px) 0 0}'
+			. '.hts-review-notice__icone{flex:none;display:inline-flex;align-items:center;justify-content:center;'
+			. 'width:36px;height:36px;border-radius:var(--hts-radius-sm,8px);'
+			. 'background:var(--hts-bg,#fff);box-shadow:0 1px 2px rgba(0,0,0,.06)}'
+			. '.hts-review-notice__texte{min-width:0;flex:1 1 auto}'
+			. '.hts-review-notice__titre{margin:0 0 4px;font-size:15px;font-weight:600;line-height:1.35;'
+			. 'color:var(--hts-text,#111827)}'
+			. '.hts-review-notice__phrase{font-size:13px;line-height:1.55;'
+			. 'color:var(--hts-text-2,#6B7280);max-width:62ch}'
+			. '.hts-review-notice__aide{margin:8px 0 0;font-size:12px;line-height:1.5;'
+			. 'color:var(--hts-text-3,#6B7280)}'
+			. '.hts-review-notice__aide a{color:inherit;text-decoration:underline;text-underline-offset:2px}'
+			. '.hts-review-notice__aide a:hover{color:var(--hts-text,#111827)}'
+			// Le bouton principal d'abord, puis les trois liens, alignes sur une
+			// ligne, avec un « gap » plutot que des marges : rien ne se decale
+			// quand l'un d'eux disparait.
+			. '.hts-review-notice__actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:16px 0 0}'
+			. '.hts-review-notice__cta{height:38px;padding:0 18px;font-size:13px;text-decoration:none;'
+			. 'box-shadow:var(--hts-shadow,0 1px 3px rgba(0,0,0,.06));'
+			. 'transition:transform var(--hts-dur-fast,120ms) var(--hts-ease-out,ease),'
+			. 'box-shadow var(--hts-dur-fast,120ms) var(--hts-ease-out,ease)}'
+			// ⚠️ LE CTA EST UN <a>. Une regle de lien de l'administration (le « a » du
+			// coeur, ou un « .wrap a » d'extension) peut battre .hts-ds-btn--primary et
+			// peindre le texte en bleu sur fond bleu : le bouton se lit alors « delave ».
+			// Mesure sur l'apercu. On requalifie avec le type d'element, comme le DS
+			// le fait lui-meme pour a.hts-ds-btn : specificite (0,1,1) et (0,2,1).
+			// ⚠️ BLANC ET GRAS, IMPOSES. Le libelle vient du design system (600), mais
+			// une feuille d'administration ou de theme d'admin peut le degraisser, et
+			// une regle de lien du coeur le repeindre en bleu — sur fond bleu, il
+			// disparait. On requalifie avec le type d'element (specificite (0,1,1) et
+			// (0,2,1)), comme le design system le fait deja pour a.hts-ds-btn.
+			. 'a.hts-review-notice__cta,a.hts-review-notice__cta:visited{color:#fff;font-weight:700}'
+			. 'a.hts-review-notice__cta:hover,a.hts-review-notice__cta:focus,a.hts-review-notice__cta:active{color:#fff;font-weight:700}'
+			. '.hts-review-notice__cta:hover{color:#fff;transform:translateY(-1px);'
+			. 'box-shadow:var(--hts-shadow-md,0 4px 6px -1px rgba(0,0,0,.07))}'
+			. '.hts-review-notice__cta:active{transform:translateY(0)}'
+			. '.hts-review-notice__lien{font-size:12px;color:var(--hts-text-3,#6B7280);'
+			. 'text-decoration:underline;text-underline-offset:2px}'
+			. '.hts-review-notice__lien:hover{color:var(--hts-text,#111827)}'
+			// « Do not ask again » : le refus definitif est plus discret que les
+			// deux autres, comme sur l'encart du guide.
+			. '.hts-review-notice__lien--never{text-decoration:none;opacity:.8}'
+			. '.hts-review-notice__lien--never:hover{text-decoration:underline;opacity:1}'
+			. '@media (max-width:600px){'
+			. '.hts-review-notice{padding:16px}'
+			. '.hts-review-notice.notice{padding:16px}'
+			. '.hts-review-notice__tete{margin:-16px -16px 0;padding:14px 16px}'
+			. '.hts-review-notice__actions{flex-direction:column;align-items:stretch;gap:12px}'
+			. '.hts-review-notice__cta{justify-content:center}}';
 	}
 
 	public function handle_review_action() {

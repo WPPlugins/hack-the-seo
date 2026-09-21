@@ -21,7 +21,9 @@
 			"step": "setSiteOptions",
 			"options": {
 				"blogname": "Hack The SEO demo",
-				"permalink_structure": "/%postname%/"
+				"permalink_structure": "/%postname%/",
+				"htsfree_demo_mode_why": "This option disables the email capture form in the public wordpress.org sandbox, where every anonymous visitor is logged in as administrator and could submit someone else's address. Never remove it.",
+				"htsfree_demo_mode": "1"
 			}
 		},
 		{

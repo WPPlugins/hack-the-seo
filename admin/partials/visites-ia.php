@@ -84,6 +84,46 @@ include_once __DIR__ . '/_helpers.php';
  * @param  int $s Secondes.
  * @return string
  */
+if ( ! function_exists( 'htsfree_url_test_crawler' ) ) :
+/**
+ * URL a proposer dans la commande curl de verification.
+ *
+ * PAS home_url(). Le detecteur sort immediatement sur
+ * « if ( is_admin() || ! is_singular() ) return; » — voir detect_ai_bot() dans
+ * modules/class-hts-impact-tracker.php, accroche a template_redirect priorite 1.
+ * Or l'accueil PAR DEFAUT de WordPress liste les articles : is_singular() y est
+ * FAUX. La commande affichee ici ne declenchait donc rien sur une install neuve.
+ * L'utilisateur suivait l'instruction du produit, sur le premier ecran apres
+ * activation, ne voyait rien s'inscrire, et en concluait que le module etait
+ * casse. Corrige en 1.1.10.
+ *
+ * On vise donc une page REELLEMENT singuliere : le dernier contenu publie.
+ * Repli sur l'accueil seulement si le site n'a rien publie — auquel cas il n'y
+ * a de toute facon aucune page a faire visiter, et si l'accueil est une page
+ * statique il est singulier lui aussi.
+ *
+ * @return string URL absolue.
+ */
+function htsfree_url_test_crawler() {
+	$derniers = get_posts( array(
+		'numberposts'      => 1,
+		'post_type'        => array( 'post', 'page' ),
+		'post_status'      => 'publish',
+		'orderby'          => 'date',
+		'order'            => 'DESC',
+		'fields'           => 'ids',
+		'suppress_filters' => false,
+	) );
+	if ( ! empty( $derniers[0] ) ) {
+		$lien = get_permalink( $derniers[0] );
+		if ( is_string( $lien ) && '' !== $lien ) {
+			return $lien;
+		}
+	}
+	return home_url( '/' );
+}
+endif;
+
 if ( ! function_exists( 'htsfree_fmt_time' ) ) :
 function htsfree_fmt_time( $s ) {
 	$s = (int) $s;
@@ -468,10 +508,10 @@ htsfree_inline_css( $hts_via_css );
 				__( 'How to check right now', 'hack-the-seo' ),
 				__( 'Simulate an AI crawler visit from a terminal: the visit shows up on this screen.', 'hack-the-seo' )
 			) );
-			HTSFree_DS::out( HTSFree_DS::code( 'curl -A "GPTBot" ' . home_url( '/' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTS_DS::code() echappe via esc_html().
+			HTSFree_DS::out( HTSFree_DS::code( 'curl -A "GPTBot" ' . htsfree_url_test_crawler() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTS_DS::code() echappe via esc_html().
 			?>
 			<div style="font-size:12px;color:var(--hts-text-3);margin-top:10px;line-height:1.5">
-				<?php esc_html_e( 'Detection happens on the server, from the crawler signature. No script is added to your pages and no data leaves your hosting.', 'hack-the-seo' ); ?>
+				<?php esc_html_e( 'Detection happens on the server, from the crawler signature. No script is added to your pages.', 'hack-the-seo' ); ?>
 			</div>
 		</div>
 	</div>
@@ -539,10 +579,10 @@ htsfree_inline_css( $hts_via_css );
 				__( 'How to check right now', 'hack-the-seo' ),
 				__( 'Simulate an AI crawler visit from a terminal: the visit shows up on this screen.', 'hack-the-seo' )
 			) );
-			HTSFree_DS::out( HTSFree_DS::code( 'curl -A "GPTBot" ' . home_url( '/' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTS_DS::code() echappe via esc_html().
+			HTSFree_DS::out( HTSFree_DS::code( 'curl -A "GPTBot" ' . htsfree_url_test_crawler() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTS_DS::code() echappe via esc_html().
 			?>
 			<div style="font-size:12px;color:var(--hts-text-3);margin-top:10px;line-height:1.5">
-				<?php esc_html_e( 'Detection happens on the server, from the crawler signature. No script is added to your pages and no data leaves your hosting.', 'hack-the-seo' ); ?>
+				<?php esc_html_e( 'Detection happens on the server, from the crawler signature. No script is added to your pages.', 'hack-the-seo' ); ?>
 			</div>
 		</div>
 	</div>
@@ -985,6 +1025,27 @@ htsfree_inline_css( $hts_via_css );
 		</div>
 	</div>
 	<?php endif; ?>
+
+	<?php // ══ 12. L'offre du guide, DANS le corps de l'ecran. ══
+	/*
+	 * POURQUOI ICI, ET PAS AILLEURS.
+	 *
+	 * Cet ecran vient de montrer QUI est passe. Le guide dit ce que ces robots
+	 * retiennent et ce qui change leur reponse : c'est la suite de la meme
+	 * phrase, pas une interruption. Place en douzieme position, il arrive une
+	 * fois les chiffres lus et l'action gratuite (llms.txt) deja proposee.
+	 *
+	 * La carte flottante, elle, ne peut pas tenir ce role : elle attend sept
+	 * jours apres l'installation. Ce bloc-ci n'attend rien, et il s'efface pour
+	 * de bon des que le guide est demande ou refuse. Voir CTX_ECRAN.
+	 *
+	 * Garde d'existence : ce partial doit rester lisible si le module n'est pas
+	 * charge — c'est la regle de tous les appels croises de ce plugin.
+	 */
+	if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section_ecran' ) ) {
+		HTSFree_Optin::section_ecran();
+	}
+	?>
 
 	<?php
 	// JS servi par le coeur (wp_add_inline_script), imprime dans le pied.

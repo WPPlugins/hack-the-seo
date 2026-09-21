@@ -3,8 +3,8 @@
  * @wordpress-plugin
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
- * Description:       Complete technical SEO, computed 100% locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required, no data sent anywhere.
- * Version:           1.1.2
+ * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
+ * Version:           1.1.10
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.2' );
+define( 'HTSFREE_VERSION', '1.1.10' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -801,6 +801,7 @@ function htsfree_load_modules() {
 		'modules/class-hts-setup-checklist.php',
 		// Relance d'avis contextuelle, 100% locale (aucune requete sortante).
 		'modules/class-hts-growth.php',
+		'modules/class-hts-optin.php',
 		// Visite guidee du tableau de bord (spotlight natif, aucune lib externe).
 		'modules/class-hts-tour.php',
 		// Widget de l'accueil de wp-admin. Le plugin n'existait que dans son
@@ -915,6 +916,9 @@ function htsfree_init_modules() {
 		}
 		if ( class_exists( 'HTSFree_Growth' ) ) {
 			( new HTSFree_Growth() )->init();
+		}
+		if ( class_exists( 'HTSFree_Optin' ) ) {
+			( new HTSFree_Optin() )->crochets();
 		}
 		if ( class_exists( 'HTSFree_Tour' ) ) {
 			( new HTSFree_Tour() )->init();
@@ -1146,6 +1150,20 @@ add_action( 'admin_init', 'htsfree_bienvenue_fermer' );
  * que les bandeaux du plugin ne débordent pas sur les écrans des autres. Il
  * sort donc sur les écrans Hack The SEO et sur la liste des extensions, qui
  * est précisément la page où l'on se trouve juste après avoir activé.
+ *
+ * POURQUOI IL SE TAIT DEVANT LA CARTE. Sur le tableau de bord du plugin, la
+ * carte « First steps » (HTSFree_Setup_Checklist) propose exactement la même
+ * action, « Start setup », vers exactement la même page. Les deux empilés,
+ * bandeau au-dessus et carte juste en dessous, se lisaient comme deux parcours
+ * différents pour la même installation. La carte gagne : elle est dans le
+ * contenu, à sa place, et elle sait d'elle-même quand se taire. Le bandeau
+ * garde tout son sens PARTOUT AILLEURS, et d'abord sur la liste des
+ * extensions, où personne n'a encore ouvert le menu du plugin.
+ *
+ * La garde est volontairement large : si la méthode n'est pas livrée par ce
+ * build, la condition est fausse et le bandeau se comporte comme avant. Un
+ * bandeau en trop est un défaut d'apparence, un premier lancement invisible
+ * serait un défaut de fond.
  */
 function htsfree_bandeau_bienvenue() {
 	if ( ! current_user_can( 'manage_options' ) || ! htsfree_bienvenue_a_proposer() ) {
@@ -1158,6 +1176,40 @@ function htsfree_bandeau_bienvenue() {
 		|| ( 'plugins' === $hts_id );
 	if ( ! $hts_ici ) {
 		return;
+	}
+
+	/*
+	 * UN SEUL APPEL À L'ACTION VISIBLE À LA FOIS, ET LE TABLEAU DE BORD
+	 * APPARTIENT À LA CARTE.
+	 *
+	 * Premier étage : est_visible() dit « la carte parle ». Le bandeau se tait
+	 * pour ne pas doubler l'invitation.
+	 *
+	 * Second étage : elle rend false. Cela NE VEUT PAS DIRE « à moi de
+	 * parler ». Sur le tableau de bord, la carte se tait aussi quand
+	 * l'utilisateur vient de cliquer « Dismiss », dont l'infobulle dit « Hide
+	 * this checklist ». Sans cet étage, masquer la carte FAISAIT APPARAÎTRE le
+	 * bandeau à sa place, en haut de la même page, avec le même bouton « Start
+	 * setup » : on rendait à l'utilisateur, plus haut et en plus voyant,
+	 * exactement ce qu'il venait de refuser.
+	 *
+	 * Le bandeau garde tout son rôle PARTOUT AILLEURS — liste des extensions
+	 * d'abord, puis les autres écrans du plugin — là où aucune carte ne le
+	 * relève, et il y garde son propre « No thanks ».
+	 *
+	 * Le tout est enfermé dans la garde de méthode : sur un build qui ne livre
+	 * pas est_visible(), aucun des deux étages ne s'applique et le bandeau se
+	 * comporte exactement comme avant. L'identifiant d'écran est celui du
+	 * add_menu_page() de ce fichier (slug « hack-the-seo »).
+	 */
+	if ( class_exists( 'HTSFree_Setup_Checklist' )
+		&& method_exists( 'HTSFree_Setup_Checklist', 'est_visible' ) ) {
+		if ( HTSFree_Setup_Checklist::est_visible() ) {
+			return;
+		}
+		if ( 'toplevel_page_hack-the-seo' === $hts_id ) {
+			return;
+		}
 	}
 
 	$hts_aller  = admin_url( 'admin.php?page=htsfree-onboarding' );
@@ -1902,6 +1954,20 @@ function htsfree_maybe_upgrade() {
 		// (observe en QA : un texte corrige survivait dans l'option). L'historique
 		// (hts_health_history), lui, appartient a l'utilisateur : on n'y touche pas.
 		delete_option( 'htsfree_health_results' );
+
+	/* Les paires de cannibalisation deja stockees ont ete calculees avec des
+	 * entites HTML prises pour des mots (« 8217 », « laquo », « eacute ») : des
+	 * paires qui n'existent pas, remontees au client. run_scan() conserve toutes
+	 * les paires existantes, donc un scan suivant ne les retire PAS. Purge unique,
+	 * gardee par un drapeau et non par un numero de version : le correctif peut
+	 * partir dans n'importe quel build, la purge doit passer exactement une fois.
+	 */
+	if ( ! get_option( 'htsfree_cannibal_entity_purge_done' ) ) {
+	    if ( class_exists( 'HTSFree_Cannibalization' ) && method_exists( 'HTSFree_Cannibalization', 'purge_entity_phantom_pairs' ) ) {
+	        try { HTSFree_Cannibalization::purge_entity_phantom_pairs(); } catch ( \Throwable $e ) { /* non bloquant */ }
+	    }
+	    update_option( 'htsfree_cannibal_entity_purge_done', 1, false );
+	}
 
 		/* Les noms de crons ont ete prefixes htsfree_ (revue wordpress.org du
 		 * 05/08). Une planification posee sous l'ancien nom resterait dans

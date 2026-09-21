@@ -629,7 +629,7 @@ htsfree_inline_css( $hts_dash_css );
 			);
 			?>
 		</div>
-		<div style="font-size:13px;color:var(--hts-text-3);line-height:1.5" id="hts-scan-desc"><?php esc_html_e( 'The analysis runs on your server, sends no data anywhere, and calculates your visibility score.', 'hack-the-seo' ); ?></div>
+		<div style="font-size:13px;color:var(--hts-text-3);line-height:1.5" id="hts-scan-desc"><?php esc_html_e( 'The analysis runs on your server and calculates your visibility score.', 'hack-the-seo' ); ?></div>
 		<div id="hts-scan-progress" style="display:none;margin-top:10px">
 			<div style="height:6px;background:var(--hts-surface);border-radius:3px;overflow:hidden">
 				<div id="hts-scan-bar" style="height:100%;width:0%;background:var(--hts-geo);border-radius:3px;transition:width .3s"></div>

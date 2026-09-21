@@ -293,7 +293,7 @@ htsfree_inline_css( $hts_actions_css );
 			} elseif ( 0 === $hts_total ) {
 				esc_html_e( 'Publish some content, then analyze your pages: every fix will be listed here, page by page.', 'hack-the-seo' );
 			} elseif ( ! $hts_ran_once ) {
-				esc_html_e( 'Analyze your pages to get a to-do list built from your own content. Everything runs locally, nothing is sent anywhere.', 'hack-the-seo' );
+				esc_html_e( 'Analyze your pages to get a to-do list built from your own content. Everything runs locally.', 'hack-the-seo' );
 			} else {
 				esc_html_e( 'No page under 50, no 404, no competing pages, no missing alt text.', 'hack-the-seo' );
 			}
@@ -347,7 +347,7 @@ htsfree_inline_css( $hts_actions_css );
 						esc_html( human_time_diff( strtotime( $hts_last_audit ), current_time( 'timestamp' ) ) )
 					);
 				} else {
-					esc_html_e( 'Scores, technical checks and competing pages feed the action cards below. Everything runs locally on your server, nothing is sent anywhere.', 'hack-the-seo' );
+					esc_html_e( 'Scores, technical checks and competing pages feed the action cards below. Everything runs locally on your server.', 'hack-the-seo' );
 				}
 				?>
 			</div>

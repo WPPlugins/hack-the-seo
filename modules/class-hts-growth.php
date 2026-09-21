@@ -280,19 +280,19 @@ class HTSFree_Growth {
 	private function milestone_sentence( $key, $count = 0 ) {
 		switch ( $key ) {
 			case 'migration':
-				return __( 'Your SEO setup moved over in one pass. Your meta titles, your descriptions, your redirects and your schema all run on Hack The SEO now.', 'hack-the-seo' );
+				return __( 'Your titles, descriptions, redirects and schema now run on Hack The SEO.', 'hack-the-seo' );
 			case 'redirects':
 				/* translators: %d: number of redirects currently enabled. */
-				return sprintf( __( 'You have %d redirects live. Each one catches a visitor who would otherwise land on an error page.', 'hack-the-seo' ), $count );
+				return sprintf( __( '%d redirects are live. Each one catches a visitor headed for an error page.', 'hack-the-seo' ), $count );
 			case 'ai':
 				/* translators: %d: number of recorded AI crawler visits. */
-				return sprintf( __( 'AI crawlers such as GPTBot and ClaudeBot have read your site %d times. You can see which pages they went to, and when.', 'hack-the-seo' ), $count );
+				return sprintf( __( 'GPTBot and ClaudeBot have read your site %d times.', 'hack-the-seo' ), $count );
 			case 'ai_first':
 				/* translators: %d: number of AI crawler visits recorded so far. */
 				return sprintf( _n( 'An AI crawler has just read your site for the first time. That is %d recorded visit, with the page and the date.', 'AI crawlers have started reading your site. That is %d recorded visits so far, each with the page and the date.', $count, 'hack-the-seo' ), $count );
 			case 'scores':
 				/* translators: 1: number of pages that reached the threshold. 2: the score threshold, e.g. 80. */
-				return sprintf( __( '%1$d of your pages now score %2$d or higher. That is technical SEO fixed, not just audited.', 'hack-the-seo' ), $count, self::T_GOOD_SCORE );
+				return sprintf( __( '%1$d of your pages now score %2$d or higher. Fixed, not just audited.', 'hack-the-seo' ), $count, self::T_GOOD_SCORE );
 		}
 		return '';
 	}
@@ -401,7 +401,7 @@ class HTSFree_Growth {
 			htsfree_inline_css( $this->review_css() );
 		}
 		$icone = ( class_exists( 'HTSFree_DS' ) && method_exists( 'HTSFree_DS', 'icon' ) )
-			? HTSFree_DS::icon( 'star', 18, 'var(--hts-caution-ink,#B45309)', '1.9' )
+			? HTSFree_DS::icon( 'star', 18, 'var(--hts-geo-text,#4F46E5)', '1.9' )
 			: '';
 		?>
 		<div class="notice is-dismissible hts-review-notice">
@@ -412,7 +412,7 @@ class HTSFree_Growth {
 				<div class="hts-review-notice__texte">
 					<p class="hts-review-notice__titre"><?php echo esc_html( $sentence ); ?></p>
 					<p class="hts-review-notice__phrase">
-						<?php esc_html_e( 'You read reviews before you installed this plugin. Write the one you were looking for: two lines on WordPress.org that say what changed on your site, and by how much. That takes about a minute.', 'hack-the-seo' ); ?>
+						<?php esc_html_e( 'You read reviews before installing this. Write the one you were looking for: two lines, one minute.', 'hack-the-seo' ); ?>
 					</p>
 					<p class="hts-review-notice__aide">
 						<?php
@@ -479,14 +479,14 @@ class HTSFree_Growth {
 			// bandeau GEO de l'encart du guide (fond perdu, filet, coins hauts).
 			. '.hts-review-notice__tete{display:flex;align-items:flex-start;gap:14px;'
 			. 'margin:-20px -24px 0;padding:18px 24px;'
-			. 'background:var(--hts-caution-bg,#FFF4CC);border-bottom:1px solid rgba(180,83,9,.18);'
+			. 'background:var(--hts-geo-soft,#F5F3FF);border-bottom:1px solid var(--hts-geo-border,#E8E4FF);'
 			. 'border-radius:var(--hts-radius-lg,16px) var(--hts-radius-lg,16px) 0 0}'
 			. '.hts-review-notice__icone{flex:none;display:inline-flex;align-items:center;justify-content:center;'
 			. 'width:36px;height:36px;border-radius:var(--hts-radius-sm,8px);'
 			. 'background:var(--hts-bg,#fff);box-shadow:0 1px 2px rgba(0,0,0,.06)}'
 			. '.hts-review-notice__texte{min-width:0;flex:1 1 auto}'
 			. '.hts-review-notice__titre{margin:0 0 4px;font-size:15px;font-weight:600;line-height:1.35;'
-			. 'color:var(--hts-text,#111827)}'
+			. 'color:var(--hts-geo-text,#4F46E5)}'
 			. '.hts-review-notice__phrase{font-size:13px;line-height:1.55;'
 			. 'color:var(--hts-text-2,#6B7280);max-width:62ch}'
 			. '.hts-review-notice__aide{margin:8px 0 0;font-size:12px;line-height:1.5;'

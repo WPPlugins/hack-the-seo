@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Hack The SEO 1.1.9\n"
+"Project-Id-Version: Hack The SEO 1.1.10\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/hack-the-seo\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-09-11T17:58:17+00:00\n"
+"POT-Creation-Date: 2026-09-21T15:38:35+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: hack-the-seo\n"
@@ -85,7 +85,7 @@ msgstr ""
 #: admin/partials/audit.php:209
 #: admin/partials/dashboard.php:708
 #: admin/partials/seo-settings.php:137
-#: admin/partials/visites-ia.php:598
+#: admin/partials/visites-ia.php:638
 #: modules/class-hts-robots.php:747
 #: modules/class-hts-tour.php:67
 msgid "AI visibility"
@@ -96,8 +96,8 @@ msgid "Metas"
 msgstr ""
 
 #: admin/partials/audit.php:215
-#: admin/partials/visites-ia.php:500
-#: admin/partials/visites-ia.php:927
+#: admin/partials/visites-ia.php:540
+#: admin/partials/visites-ia.php:967
 #: modules/class-hts-seo-panel.php:1533
 msgid "AI"
 msgstr ""
@@ -260,7 +260,7 @@ msgstr ""
 
 #: admin/partials/audit.php:482
 #: admin/partials/cannibalization.php:1136
-#: admin/partials/visites-ia.php:925
+#: admin/partials/visites-ia.php:965
 msgid "Page"
 msgstr ""
 
@@ -327,7 +327,7 @@ msgstr ""
 #: admin/partials/redirections.php:165
 #: admin/partials/seo-settings.php:1558
 #: admin/partials/upgrade.php:305
-#: admin/partials/visites-ia.php:561
+#: admin/partials/visites-ia.php:601
 #: modules/class-hts-design-system.php:482
 #: modules/class-hts-design-system.php:492
 msgid "See plans"
@@ -660,7 +660,7 @@ msgstr ""
 
 #: admin/partials/cannibalization.php:1139
 #: admin/partials/dashboard.php:676
-#: admin/partials/visites-ia.php:569
+#: admin/partials/visites-ia.php:609
 msgid "Impressions"
 msgstr ""
 
@@ -975,7 +975,7 @@ msgstr ""
 
 #: admin/partials/cocoons.php:835
 #: admin/partials/cocoons.php:876
-#: admin/partials/visites-ia.php:688
+#: admin/partials/visites-ia.php:728
 msgid "pages"
 msgstr ""
 
@@ -990,7 +990,7 @@ msgstr ""
 #: admin/partials/cocoons.php:856
 #: admin/partials/dashboard.php:668
 #: admin/partials/dashboard.php:877
-#: admin/partials/visites-ia.php:560
+#: admin/partials/visites-ia.php:600
 msgid "Example"
 msgstr ""
 
@@ -1388,8 +1388,8 @@ msgid "The analysis runs on your server and calculates your visibility score."
 msgstr ""
 
 #: admin/partials/dashboard.php:666
-#: admin/partials/visites-ia.php:497
-#: admin/partials/visites-ia.php:558
+#: admin/partials/visites-ia.php:537
+#: admin/partials/visites-ia.php:598
 msgid "Google"
 msgstr ""
 
@@ -1403,17 +1403,17 @@ msgid "Pro"
 msgstr ""
 
 #: admin/partials/dashboard.php:675
-#: admin/partials/visites-ia.php:568
+#: admin/partials/visites-ia.php:608
 msgid "Clicks"
 msgstr ""
 
 #: admin/partials/dashboard.php:677
-#: admin/partials/visites-ia.php:570
+#: admin/partials/visites-ia.php:610
 msgid "Avg. position"
 msgstr ""
 
 #: admin/partials/dashboard.php:678
-#: admin/partials/visites-ia.php:571
+#: admin/partials/visites-ia.php:611
 msgid "Avg. CTR"
 msgstr ""
 
@@ -1422,17 +1422,17 @@ msgid "Example figures. Connect Search Console with the Pro plan to see your rea
 msgstr ""
 
 #: admin/partials/dashboard.php:716
-#: admin/partials/visites-ia.php:605
+#: admin/partials/visites-ia.php:645
 msgid "Visits from AI chats"
 msgstr ""
 
 #: admin/partials/dashboard.php:720
-#: admin/partials/visites-ia.php:609
+#: admin/partials/visites-ia.php:649
 msgid "Articles cited by AI"
 msgstr ""
 
 #: admin/partials/dashboard.php:745
-#: admin/partials/visites-ia.php:634
+#: admin/partials/visites-ia.php:674
 msgid "Tracking has started. Visits coming from ChatGPT, Perplexity or Gemini will appear here."
 msgstr ""
 
@@ -1982,7 +1982,7 @@ msgid "Last health check: %s"
 msgstr ""
 
 #: admin/partials/health.php:423
-#: admin/partials/visites-ia.php:446
+#: admin/partials/visites-ia.php:486
 msgctxt "date format with time"
 msgid "M j, Y H:i"
 msgstr ""
@@ -2434,7 +2434,7 @@ msgid "Result"
 msgstr ""
 
 #: admin/partials/mcp.php:561
-#: admin/partials/visites-ia.php:928
+#: admin/partials/visites-ia.php:968
 msgid "Time"
 msgstr ""
 
@@ -3199,7 +3199,7 @@ msgid "No redirects"
 msgstr ""
 
 #: admin/partials/redirections.php:1262
-#: admin/partials/visites-ia.php:902
+#: admin/partials/visites-ia.php:942
 msgid "Update"
 msgstr ""
 
@@ -4744,264 +4744,264 @@ msgstr ""
 msgid "See full pricing details on hacktheseo.com"
 msgstr ""
 
-#: admin/partials/visites-ia.php:150
+#: admin/partials/visites-ia.php:190
 msgctxt "abbreviated period pill: 15 days"
 msgid "15d"
 msgstr ""
 
-#: admin/partials/visites-ia.php:151
+#: admin/partials/visites-ia.php:191
 msgctxt "abbreviated period pill: 30 days"
 msgid "30d"
 msgstr ""
 
-#: admin/partials/visites-ia.php:152
+#: admin/partials/visites-ia.php:192
 msgctxt "abbreviated period pill: 90 days"
 msgid "90d"
 msgstr ""
 
-#: admin/partials/visites-ia.php:153
+#: admin/partials/visites-ia.php:193
 msgctxt "abbreviated period pill: 12 months"
 msgid "12m"
 msgstr ""
 
-#: admin/partials/visites-ia.php:156
+#: admin/partials/visites-ia.php:196
 msgid "15 days"
 msgstr ""
 
-#: admin/partials/visites-ia.php:157
+#: admin/partials/visites-ia.php:197
 msgid "30 days"
 msgstr ""
 
-#: admin/partials/visites-ia.php:158
+#: admin/partials/visites-ia.php:198
 msgid "90 days"
 msgstr ""
 
-#: admin/partials/visites-ia.php:159
+#: admin/partials/visites-ia.php:199
 msgid "12 months"
 msgstr ""
 
-#: admin/partials/visites-ia.php:360
+#: admin/partials/visites-ia.php:400
 msgid "AI crawler passages"
 msgstr ""
 
-#: admin/partials/visites-ia.php:363
+#: admin/partials/visites-ia.php:403
 msgid "detected on your server"
 msgstr ""
 
-#: admin/partials/visites-ia.php:366
+#: admin/partials/visites-ia.php:406
 msgid "Visits from an AI"
 msgstr ""
 
-#: admin/partials/visites-ia.php:369
+#: admin/partials/visites-ia.php:409
 msgid "from ChatGPT, Claude, Perplexity..."
 msgstr ""
 
-#: admin/partials/visites-ia.php:372
+#: admin/partials/visites-ia.php:412
 msgid "Distinct AI crawlers"
 msgstr ""
 
-#: admin/partials/visites-ia.php:375
+#: admin/partials/visites-ia.php:415
 msgid "seen in this period"
 msgstr ""
 
-#: admin/partials/visites-ia.php:378
+#: admin/partials/visites-ia.php:418
 msgid "AI share of crawl"
 msgstr ""
 
-#: admin/partials/visites-ia.php:381
+#: admin/partials/visites-ia.php:421
 msgid "of all crawler passages"
 msgstr ""
 
-#: admin/partials/visites-ia.php:406
+#: admin/partials/visites-ia.php:446
 #: hack-the-seo.php:1035
 msgid "Analytics"
 msgstr ""
 
-#: admin/partials/visites-ia.php:409
+#: admin/partials/visites-ia.php:449
 msgid "AI visibility of your site"
 msgstr ""
 
 #. translators: %s: date and time of the most recent AI bot visit.
-#: admin/partials/visites-ia.php:442
+#: admin/partials/visites-ia.php:482
 #, php-format
 msgid "Last AI visit: %s"
 msgstr ""
 
-#: admin/partials/visites-ia.php:459
+#: admin/partials/visites-ia.php:499
 msgid "The visit log has not been created yet"
 msgstr ""
 
-#: admin/partials/visites-ia.php:460
+#: admin/partials/visites-ia.php:500
 msgid "It is created automatically the first time your site loads. Reload a public page, then come back here."
 msgstr ""
 
-#: admin/partials/visites-ia.php:468
-#: admin/partials/visites-ia.php:539
+#: admin/partials/visites-ia.php:508
+#: admin/partials/visites-ia.php:579
 msgid "How to check right now"
 msgstr ""
 
-#: admin/partials/visites-ia.php:469
-#: admin/partials/visites-ia.php:540
+#: admin/partials/visites-ia.php:509
+#: admin/partials/visites-ia.php:580
 msgid "Simulate an AI crawler visit from a terminal: the visit shows up on this screen."
 msgstr ""
 
-#: admin/partials/visites-ia.php:474
-#: admin/partials/visites-ia.php:545
+#: admin/partials/visites-ia.php:514
+#: admin/partials/visites-ia.php:585
 msgid "Detection happens on the server, from the crawler signature. No script is added to your pages."
 msgstr ""
 
 #. translators: %s: selected period label (15 days, 30 days...).
-#: admin/partials/visites-ia.php:488
+#: admin/partials/visites-ia.php:528
 #, php-format
 msgid "Crawler traffic, last %s"
 msgstr ""
 
-#: admin/partials/visites-ia.php:495
+#: admin/partials/visites-ia.php:535
 msgid "Google clicks day by day come from Search Console and are available with a Hack The SEO subscription."
 msgstr ""
 
-#: admin/partials/visites-ia.php:511
-#: admin/partials/visites-ia.php:522
-#: admin/partials/visites-ia.php:523
+#: admin/partials/visites-ia.php:551
+#: admin/partials/visites-ia.php:562
+#: admin/partials/visites-ia.php:563
 msgctxt "short date format"
 msgid "M j"
 msgstr ""
 
 #. translators: %s: number of AI bot passages.
-#: admin/partials/visites-ia.php:511
+#: admin/partials/visites-ia.php:551
 #, php-format
 msgid "%s AI passage"
 msgid_plural "%s AI passages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/partials/visites-ia.php:528
+#: admin/partials/visites-ia.php:568
 msgid "Tracking has started. Data will appear here with the first crawler passages."
 msgstr ""
 
-#: admin/partials/visites-ia.php:584
+#: admin/partials/visites-ia.php:624
 msgid "Example figures shown for illustration. Connect Search Console with the Pro plan to see your real data."
 msgstr ""
 
-#: admin/partials/visites-ia.php:649
+#: admin/partials/visites-ia.php:689
 msgid "Insights"
 msgstr ""
 
-#: admin/partials/visites-ia.php:699
+#: admin/partials/visites-ia.php:739
 msgid "Top pages seen by AI"
 msgstr ""
 
-#: admin/partials/visites-ia.php:701
+#: admin/partials/visites-ia.php:741
 msgid "Human visits arriving from an AI chat"
 msgstr ""
 
-#: admin/partials/visites-ia.php:719
+#: admin/partials/visites-ia.php:759
 msgid "No human visits from AI chats yet. In the meantime, here are the pages AI crawlers read most."
 msgstr ""
 
 #. translators: %s: number of AI crawler reads of this page.
-#: admin/partials/visites-ia.php:734
+#: admin/partials/visites-ia.php:774
 #, php-format
 msgid "%s read"
 msgid_plural "%s reads"
 msgstr[0] ""
 msgstr[1] ""
 
-#: admin/partials/visites-ia.php:743
+#: admin/partials/visites-ia.php:783
 msgid "No AI citations detected yet. Tracking has started."
 msgstr ""
 
-#: admin/partials/visites-ia.php:753
+#: admin/partials/visites-ia.php:793
 msgid "Robot activity"
 msgstr ""
 
 #. translators: %s: total number of bot page loads.
-#: admin/partials/visites-ia.php:759
+#: admin/partials/visites-ia.php:799
 #, php-format
 msgid "%s scans"
 msgstr ""
 
 #. translators: %s: number of AI bot page loads.
-#: admin/partials/visites-ia.php:772
+#: admin/partials/visites-ia.php:812
 #, php-format
 msgid "AI crawlers: %s"
 msgstr ""
 
 #. translators: %s: number of search engine bot page loads.
-#: admin/partials/visites-ia.php:781
+#: admin/partials/visites-ia.php:821
 #, php-format
 msgid "Search engines: %s"
 msgstr ""
 
 #. translators: %s: total number of distinct robots.
-#: admin/partials/visites-ia.php:819
-#: admin/partials/visites-ia.php:825
+#: admin/partials/visites-ia.php:859
+#: admin/partials/visites-ia.php:865
 #, php-format
 msgid "Show all %s robots"
 msgstr ""
 
 #. translators: %s: total number of distinct robots.
-#: admin/partials/visites-ia.php:820
+#: admin/partials/visites-ia.php:860
 msgid "Hide"
 msgstr ""
 
-#: admin/partials/visites-ia.php:845
+#: admin/partials/visites-ia.php:885
 msgid "AI crawlers"
 msgstr ""
 
-#: admin/partials/visites-ia.php:845
+#: admin/partials/visites-ia.php:885
 msgid "Search engines"
 msgstr ""
 
-#: admin/partials/visites-ia.php:864
+#: admin/partials/visites-ia.php:904
 msgid "No crawler passages in this period yet. Tracking has started."
 msgstr ""
 
-#: admin/partials/visites-ia.php:871
+#: admin/partials/visites-ia.php:911
 msgid "Content to refresh"
 msgstr ""
 
 #. translators: %s: number of stale posts.
-#: admin/partials/visites-ia.php:877
+#: admin/partials/visites-ia.php:917
 #, php-format
 msgid "%s pages"
 msgstr ""
 
 #. translators: %s: number of months since the last update.
-#: admin/partials/visites-ia.php:895
+#: admin/partials/visites-ia.php:935
 #, php-format
 msgid "%s months"
 msgstr ""
 
-#: admin/partials/visites-ia.php:911
+#: admin/partials/visites-ia.php:951
 msgid "All your articles are up to date"
 msgstr ""
 
-#: admin/partials/visites-ia.php:920
+#: admin/partials/visites-ia.php:960
 msgid "Top pages by engagement"
 msgstr ""
 
-#: admin/partials/visites-ia.php:926
+#: admin/partials/visites-ia.php:966
 msgid "Visits"
 msgstr ""
 
-#: admin/partials/visites-ia.php:929
+#: admin/partials/visites-ia.php:969
 msgid "Scroll"
 msgstr ""
 
-#: admin/partials/visites-ia.php:967
+#: admin/partials/visites-ia.php:1007
 msgid "Not enough data yet. The visit tracker has started collecting."
 msgstr ""
 
-#: admin/partials/visites-ia.php:978
+#: admin/partials/visites-ia.php:1018
 msgid "Help AI read your site"
 msgstr ""
 
-#: admin/partials/visites-ia.php:979
+#: admin/partials/visites-ia.php:1019
 msgid "The llms.txt file lists your content in a format AI crawlers read directly. It is included in this version and turns on with a single checkbox."
 msgstr ""
 
-#: admin/partials/visites-ia.php:983
+#: admin/partials/visites-ia.php:1023
 msgid "Enable the llms.txt file"
 msgstr ""
 
@@ -5763,7 +5763,7 @@ msgid "Go to plugins"
 msgstr ""
 
 #: modules/class-hts-compat.php:257
-#: modules/class-hts-optin.php:1511
+#: modules/class-hts-optin.php:1541
 msgid "Do not show this again"
 msgstr ""
 
@@ -6085,19 +6085,19 @@ msgid "Not rated"
 msgstr ""
 
 #: modules/class-hts-growth.php:283
-msgid "Your SEO setup moved over in one pass. Your meta titles, your descriptions, your redirects and your schema all run on Hack The SEO now."
+msgid "Your titles, descriptions, redirects and schema now run on Hack The SEO."
 msgstr ""
 
 #. translators: %d: number of redirects currently enabled.
 #: modules/class-hts-growth.php:286
 #, php-format
-msgid "You have %d redirects live. Each one catches a visitor who would otherwise land on an error page."
+msgid "%d redirects are live. Each one catches a visitor headed for an error page."
 msgstr ""
 
 #. translators: %d: number of recorded AI crawler visits.
 #: modules/class-hts-growth.php:289
 #, php-format
-msgid "AI crawlers such as GPTBot and ClaudeBot have read your site %d times. You can see which pages they went to, and when."
+msgid "GPTBot and ClaudeBot have read your site %d times."
 msgstr ""
 
 #. translators: %d: number of AI crawler visits recorded so far.
@@ -6111,11 +6111,11 @@ msgstr[1] ""
 #. translators: 1: number of pages that reached the threshold. 2: the score threshold, e.g. 80.
 #: modules/class-hts-growth.php:295
 #, php-format
-msgid "%1$d of your pages now score %2$d or higher. That is technical SEO fixed, not just audited."
+msgid "%1$d of your pages now score %2$d or higher. Fixed, not just audited."
 msgstr ""
 
 #: modules/class-hts-growth.php:415
-msgid "You read reviews before you installed this plugin. Write the one you were looking for: two lines on WordPress.org that say what changed on your site, and by how much. That takes about a minute."
+msgid "You read reviews before installing this. Write the one you were looking for: two lines, one minute."
 msgstr ""
 
 #: modules/class-hts-growth.php:422
@@ -6751,8 +6751,8 @@ msgid "Read-only SEO data: AI crawler activity, page scores, cannibalization, re
 msgstr ""
 
 #: modules/class-hts-mcp-server.php:265
-#: modules/class-hts-optin.php:1624
-#: modules/class-hts-optin.php:1800
+#: modules/class-hts-optin.php:1654
+#: modules/class-hts-optin.php:1830
 msgid "You are not allowed to do this."
 msgstr ""
 
@@ -7620,7 +7620,7 @@ msgid "Please enter your email address."
 msgstr ""
 
 #: modules/class-hts-optin.php:856
-#: modules/class-hts-optin.php:1569
+#: modules/class-hts-optin.php:1599
 msgid "Please tick the box before sending."
 msgstr ""
 
@@ -7628,81 +7628,81 @@ msgstr ""
 msgid "Sending..."
 msgstr ""
 
-#: modules/class-hts-optin.php:1197
-#: modules/class-hts-optin.php:1327
+#: modules/class-hts-optin.php:1227
+#: modules/class-hts-optin.php:1357
 #: modules/class-hts-setup-checklist.php:415
 msgid "Do AI assistants quote your site?"
 msgstr ""
 
-#: modules/class-hts-optin.php:1330
+#: modules/class-hts-optin.php:1360
 #: modules/class-hts-setup-checklist.php:416
 msgid "The guide that shows what GPTBot and ClaudeBot pick up on your site, what they ignore, and the settings that change their answer."
 msgstr ""
 
-#: modules/class-hts-optin.php:1347
+#: modules/class-hts-optin.php:1377
 msgid "The guide has already been requested from this site. You can request it for another address below."
 msgstr ""
 
-#: modules/class-hts-optin.php:1377
+#: modules/class-hts-optin.php:1407
 msgid "Email address"
 msgstr ""
 
-#: modules/class-hts-optin.php:1378
+#: modules/class-hts-optin.php:1408
 msgid "you@example.com"
 msgstr ""
 
-#: modules/class-hts-optin.php:1392
-#: modules/class-hts-optin.php:1396
+#: modules/class-hts-optin.php:1422
+#: modules/class-hts-optin.php:1426
 #: modules/class-hts-setup-checklist.php:424
 msgid "Get the guide"
 msgstr ""
 
-#: modules/class-hts-optin.php:1469
+#: modules/class-hts-optin.php:1499
 msgid "Your address is handled by Hack The SEO and Klaviyo, our email tool."
 msgstr ""
 
-#: modules/class-hts-optin.php:1471
+#: modules/class-hts-optin.php:1501
 msgid "Privacy policy"
 msgstr ""
 
-#: modules/class-hts-optin.php:1472
+#: modules/class-hts-optin.php:1502
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: modules/class-hts-optin.php:1510
+#: modules/class-hts-optin.php:1540
 msgid "Not now"
 msgstr ""
 
-#: modules/class-hts-optin.php:1528
+#: modules/class-hts-optin.php:1558
 msgid "We could not reach hacktheseo.com. Please try again in a moment."
 msgstr ""
 
-#: modules/class-hts-optin.php:1533
+#: modules/class-hts-optin.php:1563
 msgid "Something went wrong. Please try again in a moment."
 msgstr ""
 
-#: modules/class-hts-optin.php:1552
+#: modules/class-hts-optin.php:1582
 msgid "Almost done. Check your inbox and click the confirmation link, then the guide is on its way."
 msgstr ""
 
-#: modules/class-hts-optin.php:1567
+#: modules/class-hts-optin.php:1597
 msgid "That email address does not look valid. Please check it and try again."
 msgstr ""
 
-#: modules/class-hts-optin.php:1571
+#: modules/class-hts-optin.php:1601
 msgid "Too many requests right now. Please wait a few minutes and try again."
 msgstr ""
 
-#: modules/class-hts-optin.php:1573
+#: modules/class-hts-optin.php:1603
 msgid "Our email provider refused the request. Please try again in a few minutes."
 msgstr ""
 
-#: modules/class-hts-optin.php:1575
+#: modules/class-hts-optin.php:1605
 msgid "The guide cannot be sent right now. Please try again later."
 msgstr ""
 
-#: modules/class-hts-optin.php:1631
-#: modules/class-hts-optin.php:1803
+#: modules/class-hts-optin.php:1661
+#: modules/class-hts-optin.php:1833
 msgid "This is a demo site. The guide cannot be requested from here."
 msgstr ""
 

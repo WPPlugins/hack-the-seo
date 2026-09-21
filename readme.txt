@@ -4,7 +4,7 @@ Tags: json ld, cannibalization, geo, noindex, chatgpt
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.10
+Stable tag: 1.1.11
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -432,6 +432,9 @@ The free version is not a trial and does not expire. If you ever move to the com
 13. The twelve read-only tools, what each one returns, and the minimum WordPress role it requires. There is no write among them.
 
 == Changelog ==
+
+= 1.1.11 =
+* Changed: the milestone card now looks like the rest of the plugin. It used the amber of a warning, which made a piece of good news read like a problem. Same violet as everything else, and half the words: the sentences said in three lines what the screen underneath already shows.
 
 = 1.1.10 =
 * Fix: saying "Not now" to the guide offer now silences it on the AI crawlers screen too, for the same fifteen days it already applied everywhere else. It used to quiet only the floating card, so the offer sitting inside that screen came back on every single visit: a refusal counted for one surface out of two, and nothing told you so.

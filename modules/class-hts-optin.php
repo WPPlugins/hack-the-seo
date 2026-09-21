@@ -181,6 +181,25 @@ class HTSFree_Optin {
 	const ECRAN_PRIORITAIRE = 'htsfree-visites-ia';
 
 	/**
+	 * LE TABLEAU DE BORD, SANS DELAI (1.1.12).
+	 *
+	 * L'offre n'etait visible le jour de l'installation QUE sur l'ecran Analytics.
+	 * Or beaucoup d'installes n'y vont jamais : ils ouvrent le tableau de bord et
+	 * s'arretent la. Ils ne voyaient donc rien pendant SEPT jours, le temps que la
+	 * carte se debloque — et a une installation active par jour, c'est la majorite
+	 * du gisement qui passait a la trappe.
+	 *
+	 * Ici la carte sort des le premier jour. Elle garde TOUT le reste : « done » et
+	 * « never » restent definitifs, « Not now » la tait quinze jours, elle cede la
+	 * page a la demande d'avis, et elle ne sort jamais hors des ecrans du plugin.
+	 *
+	 * COMPARAISON STRICTE, pas strpos : l'id de CHAQUE sous-ecran du plugin contient
+	 * « hack-the-seo » (« hack-the-seo_page_htsfree-visites-ia »...). Un strpos ici
+	 * leverait le delai partout, ce qui n'est pas ce qu'on veut.
+	 */
+	const ECRAN_ACCUEIL = 'toplevel_page_hack-the-seo';
+
+	/**
 	 * Combien d'ecrans du plugin on laisse passer en attendant cet ecran-la.
 	 * Passe ce compte, l'encart sort partout : preferer un emplacement ne doit
 	 * jamais revenir a n'en avoir aucun pour qui ne visite jamais cet ecran.
@@ -506,6 +525,8 @@ class HTSFree_Optin {
 			&& isset( $_GET['htsfree_optin_apercu'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- affichage seul, aucune action, capacite deja verifiee.
 			&& '1' === (string) $_GET['htsfree_optin_apercu']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
 
+		$accueil = ( self::ECRAN_ACCUEIL === $this->ecran_courant_id() );
+
 		$etat = $this->etat();
 
 		/*
@@ -528,7 +549,7 @@ class HTSFree_Optin {
 		}
 
 		$jours = $this->anciennete_jours();
-		if ( ! $apercu && null !== $jours && $jours < self::DELAI_MIN_JOURS ) {
+		if ( ! $apercu && ! $accueil && null !== $jours && $jours < self::DELAI_MIN_JOURS ) {
 			return $this->decision;
 		}
 
@@ -585,7 +606,7 @@ class HTSFree_Optin {
 			return $this->decision;
 		}
 
-		if ( ! $apercu ) {
+		if ( ! $apercu && ! $accueil ) {
 			$vues = isset( $etat['vues'] ) ? (int) $etat['vues'] : 0;
 			if ( $vues < self::VUES_AVANT_REPLI ) {
 				// Au plus VUES_AVANT_REPLI ecritures dans toute la vie de l'option.

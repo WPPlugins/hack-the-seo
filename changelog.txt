@@ -2,6 +2,10 @@
 
 Full version history for Hack The SEO. The readme.txt carries the most recent releases; this file is the complete record, back to 1.0.0.
 
+= 1.1.13 =
+* Fix: the generated robots.txt offered "Claude-Web" and "anthropic-ai" as the Anthropic crawlers to block. Neither name appears in Anthropic's crawler documentation, which lists ClaudeBot, Claude-User and Claude-SearchBot, so uncommenting those lines blocked nothing on Anthropic's side. The list also missed Meta and Amazon. It now offers the names in use at OpenAI, Anthropic, Perplexity, Google, Apple, Meta, Amazon, ByteDance and Common Crawl.
+* Your existing robots.txt is upgraded once, on the first page load after the update. Only the commented list is replaced; every other line stays exactly as it was. If you had already uncommented some of those lines, your file is left alone: a rule you switched on is yours to review. Nothing is blocked by default, before or after.
+
 = 1.1.12 =
 * Changed: the guide offer now appears on the dashboard from day one, instead of waiting a week. It showed up straight away on the AI crawlers screen only, so anyone who never opened that screen saw nothing for seven days. Every other screen is unchanged, and so is every way of saying no: "Not now" still silences it for fifteen days, "Do not show this again" still ends it for good, and it still steps aside when the review request is due.
 

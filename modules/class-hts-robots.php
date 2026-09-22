@@ -30,6 +30,12 @@ class HTSFree_Robots {
     const OPTION_GLOBAL    = 'htsfree_robots_global';
     const OPTION_ROBOTSTXT = 'htsfree_robotstxt_custom';
 
+    // v1.1.13 : revision du bloc de robots d'IA propose au blocage dans le
+    // robots.txt genere. A incrementer a chaque changement du bloc : c'est elle
+    // qui declenche UNE fois la mise a niveau des robots.txt deja enregistres.
+    const AI_BLOCK_REV        = '2026-09-22';
+    const OPTION_AI_BLOCK_REV = 'htsfree_robots_ai_block_rev';
+
     // v1.0.0 — robots.txt VIRTUEL SEUL. Le sous-système « robots.txt physique »
     // (écriture à la racine, adoption sentinel-gated, cron de réparation) est
     // hors périmètre : le plugin n'écrit RIEN hors de wp-content. Le robots.txt
@@ -98,6 +104,10 @@ class HTSFree_Robots {
     public function init() {
         // v3.32.17 Patch NN Volet 3.2 — apply defaults if option never set (idempotent)
         self::maybe_init_archive_defaults();
+        // v1.1.13 : remplace, une fois, l'ancien bloc de robots d'IA dans le
+        // robots.txt deja enregistre. Avant la garde du module, comme la ligne
+        // du dessus : le texte stocke est faux meme quand le module est coupe.
+        self::maybe_upgrade_ai_block();
 
         // ── Cockpit guard: if module is OFF, skip frontend injection ──
         if ( get_option( 'htsfree_module_robots', '1' ) !== '1' ) return;
@@ -671,6 +681,106 @@ class HTSFree_Robots {
     }
 
     /**
+     * Robots d'IA proposes au blocage dans le robots.txt genere.
+     *
+     * v1.1.13 : la liste precedente proposait « Claude-Web » et « anthropic-ai »
+     * pour Anthropic. Aucun des deux n'apparait dans la documentation des robots
+     * d'Anthropic (support.claude.com/en/articles/8896518, relue le 21/09/2026),
+     * qui nomme ClaudeBot, Claude-User et Claude-SearchBot : decommenter
+     * l'ancienne liste ne bloquait rien chez Anthropic. Elle oubliait aussi Meta,
+     * premier robot d'IA mesure sur les sites clients, et Amazon.
+     *
+     * Seuls des jetons robots.txt documentes par leur editeur figurent ici. Le
+     * detecteur (HTSFree_Impact_Tracker::$ai_bots) garde les formes historiques,
+     * et c'est voulu : RECONNAITRE un ancien agent est sans danger, PROPOSER de le
+     * bloquer induit en erreur.
+     *
+     * @return string[]
+     */
+    public static function ai_crawler_tokens() {
+        return array(
+            'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
+            'ClaudeBot', 'Claude-SearchBot', 'Claude-User',
+            'PerplexityBot', 'Perplexity-User',
+            'Google-Extended', 'Applebot-Extended',
+            'meta-externalagent', 'Amazonbot', 'Bytespider', 'CCBot',
+        );
+    }
+
+    /**
+     * Le bloc ecrit par toutes les versions jusqu'a la 1.1.12, a l'identique.
+     * Ne jamais modifier cette liste : elle sert a RECONNAITRE ce qui est stocke.
+     *
+     * @return string[]
+     */
+    private static function legacy_ai_crawler_tokens() {
+        return array( 'GPTBot', 'ChatGPT-User', 'Claude-Web', 'Google-Extended', 'CCBot', 'anthropic-ai', 'PerplexityBot' );
+    }
+
+    /**
+     * Une paire commentee « # User-agent / # Disallow » par jeton.
+     *
+     * @param  string[] $tokens
+     * @return string[]
+     */
+    private static function ai_crawler_lines( $tokens ) {
+        $lines = array();
+        foreach ( $tokens as $token ) {
+            $lines[] = '# User-agent: ' . $token;
+            $lines[] = '# Disallow: /';
+        }
+        return $lines;
+    }
+
+    /**
+     * Remplace l'ancien bloc de robots d'IA par le bloc actuel, et rien d'autre.
+     *
+     * On cherche les 14 lignes commentees EXACTES que le plugin a ecrites, dans
+     * les deux fins de ligne (une zone de texte enregistre en CRLF). Si le
+     * proprietaire a touche une seule de ces lignes (decommente une regle,
+     * supprime une paire), le bloc ne correspond plus et le contenu revient tel
+     * quel : une regle ACTIVE ecrite par le proprietaire n'est jamais reecrite.
+     *
+     * @param  string $content
+     * @return string
+     */
+    public static function upgrade_ai_block( $content ) {
+        $content = (string) $content;
+        foreach ( array( "\r\n", "\n" ) as $eol ) {
+            $old = implode( $eol, self::ai_crawler_lines( self::legacy_ai_crawler_tokens() ) );
+            if ( false !== strpos( $content, $old ) ) {
+                $new = implode( $eol, self::ai_crawler_lines( self::ai_crawler_tokens() ) );
+                return str_replace( $old, $new, $content );
+            }
+        }
+        return $content;
+    }
+
+    /**
+     * Met a niveau, une seule fois par revision, le robots.txt deja enregistre.
+     *
+     * Corriger le generateur ne repare RIEN sur un site en service : le
+     * robots.txt servi est le texte STOCKE dans OPTION_ROBOTSTXT, genere une
+     * fois, parfois des mois plus tot. Idempotent ; ensuite, une seule lecture
+     * d'option chargee d'office par requete.
+     */
+    public static function maybe_upgrade_ai_block() {
+        if ( get_option( self::OPTION_AI_BLOCK_REV ) === self::AI_BLOCK_REV ) {
+            return;
+        }
+        $custom = (string) get_option( self::OPTION_ROBOTSTXT, '' );
+        if ( '' !== $custom ) {
+            $upgraded = self::upgrade_ai_block( $custom );
+            // Ecriture refusee par la base : on reessaiera a la prochaine requete
+            // plutot que de marquer la revision comme faite.
+            if ( $upgraded !== $custom && ! update_option( self::OPTION_ROBOTSTXT, $upgraded ) ) {
+                return;
+            }
+        }
+        update_option( self::OPTION_AI_BLOCK_REV, self::AI_BLOCK_REV, true );
+    }
+
+    /**
      * Generate smart default robots.txt content.
      */
     public static function get_default_robotstxt() {
@@ -718,20 +828,7 @@ class HTSFree_Robots {
         // AI crawlers — opt-in by default (user can restrict)
         $lines[] = '# ' . __( 'AI crawlers: allowed by default', 'hack-the-seo' );
         $lines[] = '# ' . __( 'Uncomment to block specific AI crawlers:', 'hack-the-seo' );
-        $lines[] = '# User-agent: GPTBot';
-        $lines[] = '# Disallow: /';
-        $lines[] = '# User-agent: ChatGPT-User';
-        $lines[] = '# Disallow: /';
-        $lines[] = '# User-agent: Claude-Web';
-        $lines[] = '# Disallow: /';
-        $lines[] = '# User-agent: Google-Extended';
-        $lines[] = '# Disallow: /';
-        $lines[] = '# User-agent: CCBot';
-        $lines[] = '# Disallow: /';
-        $lines[] = '# User-agent: anthropic-ai';
-        $lines[] = '# Disallow: /';
-        $lines[] = '# User-agent: PerplexityBot';
-        $lines[] = '# Disallow: /';
+        $lines   = array_merge( $lines, self::ai_crawler_lines( self::ai_crawler_tokens() ) );
         $lines[] = '';
 
         // Sitemap auto-detect

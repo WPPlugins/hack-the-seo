@@ -1069,7 +1069,11 @@ class HTSFree_Schema_Markup {
         $raw  = $txt( $adv['company_id'] ?? '' );
         if ( $raw !== '' ) {
             $digits = preg_replace( '/\D/', '', $raw );
-            if ( strlen( $digits ) === 9 || strlen( $digits ) === 14 ) {
+            // v1.1.17 : 9 ou 14 chiffres ne suffisent pas. Un CNPJ bresilien, un IDE suisse
+            // ou un EIN americain se declaraient SIREN et pointaient vers la fiche d'une
+            // entreprise francaise, parfois bien reelle. On exige l'ecriture francaise
+            // (chiffres et espaces seulement) et la cle de controle du SIREN (Luhn).
+            if ( preg_match( '/^[\d\s]+$/u', $raw ) && self::is_siren_or_siret( $digits ) ) {
                 $siren = substr( $digits, 0, 9 );
                 $ids   = array( array( '@type' => 'PropertyValue', 'propertyID' => 'SIREN', 'value' => $siren ) );
                 if ( strlen( $digits ) === 14 ) $ids[] = array( '@type' => 'PropertyValue', 'propertyID' => 'SIRET', 'value' => $digits );
@@ -1098,6 +1102,95 @@ class HTSFree_Schema_Markup {
         }
         if ( $founders ) $out['founder'] = count( $founders ) === 1 ? $founders[0] : $founders;
         return $out;
+    }
+
+    /**
+     * v1.1.17 — SIREN (9 chiffres) ou SIRET (14 chiffres) valide : cle de Luhn sur le
+     * SIREN, et sur le SIRET entier. Exception documentee par l'INSEE : les SIRET de
+     * La Poste (SIREN 356000000) suivent une autre regle, somme des chiffres multiple de 5.
+     *
+     * @param  string $digits Chiffres seuls.
+     * @return bool
+     */
+    public static function is_siren_or_siret( $digits ) {
+        $digits = (string) $digits;
+        if ( ! preg_match( '/^\d{9}(\d{5})?$/', $digits ) || ! self::luhn_ok( substr( $digits, 0, 9 ) ) ) {
+            return false;
+        }
+        if ( 14 !== strlen( $digits ) ) {
+            return true;
+        }
+        if ( '356000000' === substr( $digits, 0, 9 ) ) {
+            return 0 === array_sum( str_split( $digits ) ) % 5;
+        }
+        return self::luhn_ok( $digits );
+    }
+
+    /**
+     * Cle de Luhn : en partant de la droite, un chiffre sur deux est double.
+     *
+     * @param  string $digits
+     * @return bool
+     */
+    private static function luhn_ok( $digits ) {
+        $sum = 0;
+        $dbl = false;
+        for ( $i = strlen( $digits ) - 1; $i >= 0; $i-- ) {
+            $n = (int) $digits[ $i ];
+            if ( $dbl ) {
+                $n *= 2;
+                if ( $n > 9 ) {
+                    $n -= 9;
+                }
+            }
+            $sum += $n;
+            $dbl  = ! $dbl;
+        }
+        return 0 === $sum % 10;
+    }
+
+    /**
+     * v1.1.17 — un element des listes de la carte Identite (expertises, autres noms,
+     * fondateurs), « Nom » ou « Nom | https://adresse », nettoye pour l'enregistrement.
+     *
+     * Le nom et le lien se nettoient SEPAREMENT : sanitize_text_field() retire les
+     * octets %XX, donc detruisait les liens Wikipedia ou LinkedIn copies depuis le
+     * navigateur (…/wiki/R%C3%A9f… devenait …/wiki/Rf…, une page qui n'existe pas).
+     * Les caracteres accentues d'un lien colle tel quel sont encodes, sinon le
+     * controle d'adresse du schema les rejetait sans rien dire.
+     *
+     * @param  string $raw
+     * @return string '' si le nom est vide.
+     */
+    public static function identity_list_item( $raw ) {
+        $parts = array_map( 'trim', explode( '|', (string) $raw, 2 ) );
+        $name  = sanitize_text_field( $parts[0] );
+        if ( '' === $name ) {
+            return '';
+        }
+        if ( isset( $parts[1] ) && '' !== $parts[1] ) {
+            $url = esc_url_raw( self::encode_non_ascii( $parts[1] ), array( 'http', 'https' ) );
+            if ( '' !== $url ) {
+                return $name . ' | ' . $url;
+            }
+        }
+        return $name;
+    }
+
+    /**
+     * Encode en %XX les caracteres non ASCII d'une adresse (…/wiki/Référencement).
+     *
+     * @param  string $url
+     * @return string
+     */
+    private static function encode_non_ascii( $url ) {
+        return (string) preg_replace_callback(
+            '/[^\x00-\x7F]+/',
+            function ( $m ) {
+                return rawurlencode( $m[0] );
+            },
+            trim( (string) $url )
+        );
     }
 
     /**
@@ -1130,8 +1223,11 @@ class HTSFree_Schema_Markup {
         $name  = trim( wp_strip_all_tags( $parts[0] ) );
         if ( $name === '' ) return null;
         $node = array( '@type' => $type, 'name' => $name );
-        if ( isset( $parts[1] ) && filter_var( $parts[1], FILTER_VALIDATE_URL ) && preg_match( '#^https?://#i', $parts[1] ) ) {
-            $node['sameAs'] = esc_url_raw( $parts[1] );
+        // v1.1.17 : un lien enregistre avec ses accents (avant la 1.1.17) est encode
+        // avant le controle, qui le rejetait.
+        $url = isset( $parts[1] ) ? self::encode_non_ascii( $parts[1] ) : '';
+        if ( '' !== $url && filter_var( $url, FILTER_VALIDATE_URL ) && preg_match( '#^https?://#i', $url ) ) {
+            $node['sameAs'] = esc_url_raw( $url );
         }
         return $node;
     }

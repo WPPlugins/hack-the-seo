@@ -315,8 +315,14 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 				// num_employees posees par l'assistant d'import) survivent.
 				if ( isset( $_POST['htsfree_org_present'] ) ) {
 					$ss_org   = (array) get_option( 'htsfree_schema_organization_advanced', array() );
+					// v1.1.17 : decouper AVANT de nettoyer, et nettoyer le lien a part (voir
+					// HTSFree_Schema_Markup::identity_list_item) : sanitize_text_field() sur la
+					// chaine entiere effacait les %XX des liens Wikipedia ou LinkedIn.
 					$ss_liste = function ( $v, $max ) {
-						$v = array_map( 'trim', explode( ',', sanitize_text_field( (string) $v ) ) );
+						$v = explode( ',', (string) $v );
+						$v = class_exists( 'HTSFree_Schema_Markup' ) && method_exists( 'HTSFree_Schema_Markup', 'identity_list_item' )
+							? array_map( array( 'HTSFree_Schema_Markup', 'identity_list_item' ), $v )
+							: array_map( 'trim', array_map( 'sanitize_text_field', $v ) );
 						return array_slice( array_values( array_filter( $v, 'strlen' ) ), 0, $max );
 					};
 					foreach ( array( 'founding_date', 'slogan', 'legal_name', 'company_id', 'vat_id', 'wikidata' ) as $ss_ok ) {
@@ -2057,6 +2063,7 @@ $ss_js = <<<'HTSJS'
 		serpNoDesc: __HTS_L_SERPNODESC__,
 		rbBlockAll: __HTS_L_RBBLOCKALL__,
 		rbTypo:     __HTS_L_RBTYPO__,
+		rbBlank:    __HTS_L_RBBLANK__,
 		ogPick:     __HTS_L_OGPICK__	};
 
 	var sepTitle = __HTS_SEPTITLE__;
@@ -2166,15 +2173,25 @@ $ss_js = <<<'HTSJS'
 		if ( ! rb || ! rbWarn ) { return; }
 		var out = [];
 		var ua  = '';
+		/* v1.1.17 : ligne vide entre un User-agent et ses regles (meme regle que
+		 * HTSFree_Robots::validate_robotstxt). Certains robots arretent le groupe
+		 * a la ligne vide et ignorent la suite. Un seul avertissement. */
+		var hasUa = false, blankInGroup = false, blankWarned = false;
 		rb.value.split('\n').forEach(function( line ){
 			var t = line.trim();
+			if ( t === '' ) { if ( hasUa ) { blankInGroup = true; } return; }
+			if ( t.charAt( 0 ) === '#' ) { return; }
 			var m = t.match(/^user-agent\s*:\s*(.+)$/i);
-			if ( m ) { ua = m[1].trim(); return; }
+			if ( m ) { ua = m[1].trim(); hasUa = true; blankInGroup = false; return; }
+			if ( blankInGroup && ! blankWarned && /^(allow|disallow)\s*:/i.test( t ) ) {
+				blankWarned = true;
+				out.push( { text: L.rbBlank.replace('%s', t), caution: true } );
+			}
 			if ( /^(disalow|dissalow|dissallow)\s*:/i.test( t ) ) {
-				out.push( L.rbTypo.replace('%s', t.split(':')[0].trim()) );
+				out.push( { text: L.rbTypo.replace('%s', t.split(':')[0].trim()) } );
 			}
 			if ( /^disallow\s*:\s*\/\s*$/i.test( t ) && ua === '*' ) {
-				out.push( L.rbBlockAll );
+				out.push( { text: L.rbBlockAll } );
 			}
 		});
 		rbWarn.innerHTML = '';
@@ -2182,8 +2199,8 @@ $ss_js = <<<'HTSJS'
 			rbWarn.style.display = 'block';
 			out.forEach(function( w ){
 				var d = document.createElement('div');
-				d.style.cssText = 'padding:8px 12px;border-radius:8px;background:var(--hts-danger-bg);color:var(--hts-danger);font-size:12px;margin-bottom:6px';
-				d.textContent = w;
+				d.style.cssText = 'padding:8px 12px;border-radius:8px;font-size:12px;margin-bottom:6px;' + ( w.caution ? 'background:var(--hts-caution-bg);color:var(--hts-caution-ink)' : 'background:var(--hts-danger-bg);color:var(--hts-danger)' );
+				d.textContent = w.text;
 				rbWarn.appendChild( d );
 			});
 		} else {
@@ -2269,6 +2286,8 @@ $ss_js = strtr(
 		'__HTS_L_RBBLOCKALL__' => wp_json_encode( __( 'Warning: "Disallow: /" under "User-agent: *" blocks every search engine from your whole site.', 'hack-the-seo' ) ),
 		/* translators: %s: the misspelled robots.txt directive typed by the user. */
 		'__HTS_L_RBTYPO__'     => wp_json_encode( __( 'Possible typo: "%s" is not a valid robots.txt directive.', 'hack-the-seo' ) ),
+		/* translators: %s: the robots.txt rule that follows the blank line, wrapped in <strong>. */
+		'__HTS_L_RBBLANK__'    => wp_json_encode( __( 'Blank line before %s: some crawlers end the group at a blank line and ignore the rules after it. Replace it with a comment line (#).', 'hack-the-seo' ) ),
 		'__HTS_L_OGPICK__'     => wp_json_encode( __( 'Choose an image', 'hack-the-seo' ) ),
 		'__HTS_SEPTITLE__'     => wp_json_encode( __( 'Page title', 'hack-the-seo' ) ),
 		'__HTS_SITENAME__'     => wp_json_encode( get_bloginfo( 'name' ) ),

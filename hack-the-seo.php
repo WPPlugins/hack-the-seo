@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
- * Version:           1.1.16
+ * Version:           1.1.17
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.16' );
+define( 'HTSFREE_VERSION', '1.1.17' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );

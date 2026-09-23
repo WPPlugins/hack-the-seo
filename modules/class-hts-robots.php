@@ -808,6 +808,12 @@ class HTSFree_Robots {
      */
     public static function remove_blocked_assets( $content ) {
         $content = (string) $content;
+        // v1.1.17 : ces trois lignes figurent aussi dans des modeles de robots.txt tres
+        // repandus. Un texte colle ou ecrit a la main par le proprietaire n'est pas
+        // touche : on n'agit que sur un texte qui porte la signature du plugin.
+        if ( ! self::written_by_plugin( $content ) ) {
+            return $content;
+        }
         foreach ( array( "\r\n", "\n" ) as $eol ) {
             $old = $eol . 'Disallow: /wp-includes/' . $eol . 'Disallow: /wp-content/plugins/' . $eol . 'Disallow: /wp-content/cache/';
             if ( false !== strpos( $content, $old ) ) {
@@ -815,6 +821,30 @@ class HTSFree_Robots {
             }
         }
         return $content;
+    }
+
+    /**
+     * v1.1.17 — le texte stocke a-t-il ete ecrit par le plugin ?
+     *
+     * Deux signatures, l'une ou l'autre : le bloc commente des robots d'IA, ancien ou
+     * actuel, a l'identique (les jetons ne sont jamais traduits) ; ou une premiere
+     * ligne de commentaire qui nomme Hack The SEO (l'en-tete du generateur, traduit
+     * dans la langue du site au moment de l'ecriture, garde toujours le nom).
+     *
+     * @param  string $content
+     * @return bool
+     */
+    private static function written_by_plugin( $content ) {
+        $content = (string) $content;
+        foreach ( array( "\r\n", "\n" ) as $eol ) {
+            foreach ( array( self::ai_crawler_tokens(), self::legacy_ai_crawler_tokens() ) as $tokens ) {
+                if ( false !== strpos( $content, implode( $eol, self::ai_crawler_lines( $tokens ) ) ) ) {
+                    return true;
+                }
+            }
+        }
+        $first = strtok( ltrim( $content ), "\r\n" );
+        return false !== $first && 0 === strpos( $first, '#' ) && false !== stripos( $first, 'Hack The SEO' );
     }
 
     /**

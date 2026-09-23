@@ -4,7 +4,7 @@ Tags: json ld, cannibalization, geo, noindex, chatgpt
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.16
+Stable tag: 1.1.17
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -433,6 +433,12 @@ The free version is not a trial and does not expire. If you ever move to the com
 
 == Changelog ==
 
+= 1.1.17 =
+* Fix: the one-time robots.txt clean-up now checks that your file was written by the plugin before removing its /wp-includes/ and /wp-content/plugins/ rules. A robots.txt you wrote or pasted yourself is left exactly as it is.
+* Fix: links in the Business identity card (areas of expertise, founders) are no longer broken when you save. A Wikipedia or LinkedIn address with accents lost its encoded characters and pointed to a page that does not exist. It is now kept as you pasted it.
+* Fix: a company number is declared as a French SIREN or SIRET, with a link to its official record, only when it is written like one and its check digit is valid. A Brazilian, Swiss or US number with 9 or 14 digits was taken for a SIREN.
+* Added: the robots.txt editor now warns you as you type when a blank line separates a User-agent from its rules, as announced in 1.1.14.
+
 = 1.1.16 =
 * Security: hardened the Markdown version of your pages. Updating is recommended.
 * Changed: paginated archive pages (/page/2/, /page/3/ and so on) now declare their own canonical URL instead of pointing to the first page, and are no longer set to noindex by default, as Google recommends: they are the pages that lead to your older posts and products. If your site still had the plugin's default, it is updated once; a choice you made yourself in the Robots settings stays as it is.
@@ -541,11 +547,6 @@ The free version is not a trial and does not expire. If you ever move to the com
 * Fix: the crawler report no longer lists a page that has been unpublished or password-protected since a crawler read it. Its rows stayed in the log, so its title could still appear.
 * Fix: the "Set up the connection" button in the settings, and the Pro link on the AI connection screen, navigate again. Both were rendered as buttons carrying a link, which does nothing.
 * Unchanged: the MCP server added no outbound call, and the bundled MCP library adds none. MCP is inbound: your client calls your site, and no third party is contacted.
-
-= 1.0.25 =
-* Fix: `Google-Extended` and `Applebot-Extended` have been removed from the AI crawler list. Neither is a crawler: Google documents that Google-Extended has no separate user agent string, and Apple documents that Applebot-Extended does not crawl web pages. Both were robots.txt tokens, so neither could ever have been detected. Apple is now tracked through its real crawler, `Applebot`.
-* Added: `Claude-User` and `Claude-SearchBot`, Anthropic's current on-demand and search agents; `Perplexity-User`, Perplexity's on-demand fetcher; and `Google-CloudVertexBot`. Eighteen user agents are now matched, up from thirteen.
-* Removed: `Gemini-Bot` and `CopilotBot`, which neither company publishes. Human visits arriving from Gemini and Copilot chats are still measured, through the referrer.
 
 For the full version history, see changelog.txt.
 

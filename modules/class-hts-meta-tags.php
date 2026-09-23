@@ -1270,15 +1270,33 @@ class HTSFree_Meta_Tags {
      * Get Twitter handle from various sources
      */
     private function get_twitter_handle() {
-        $h = get_option( 'htsfree_twitter_handle', '' );
+        // v1.1.15 : twitter:site attend « @compte ». Seule la branche Yoast ajoutait le « @ ».
+        // Une URL de profil (x.com/compte, twitter.com/compte) est ramenee au compte.
+        $h = self::normalize_twitter_handle( get_option( 'htsfree_twitter_handle', '' ) );
         if ( $h ) return $h;
         // Fallback: Rank Math
         $rm = get_option( 'rank-math-options-titles', array() );
-        if ( ! empty( $rm['twitter_author_names'] ) ) return $rm['twitter_author_names'];
+        if ( ! empty( $rm['twitter_author_names'] ) ) return self::normalize_twitter_handle( $rm['twitter_author_names'] );
         // Fallback: Yoast
         $ys = get_option( 'wpseo_social', array() );
         if ( ! empty( $ys['twitter_site'] ) ) return '@' . ltrim( $ys['twitter_site'], '@' );
         return '';
+    }
+
+    /**
+     * v1.1.15 — « compte », « @compte » ou « https://x.com/compte » → « @compte ».
+     * Rend '' pour une valeur qui n'est pas un nom de compte X valide (1 a 15 caracteres).
+     *
+     * @param  string $raw Valeur saisie.
+     * @return string
+     */
+    public static function normalize_twitter_handle( $raw ) {
+        $h = trim( (string) $raw );
+        if ( preg_match( '#^(?:https?://)?(?:www\.|mobile\.)?(?:twitter|x)\.com/@?([A-Za-z0-9_]{1,15})#i', $h, $m ) ) {
+            $h = $m[1];
+        }
+        $h = ltrim( $h, '@' );
+        return preg_match( '/^[A-Za-z0-9_]{1,15}$/', $h ) ? '@' . $h : '';
     }
 
     /* ═══════════════════════════════════════════════════════════════

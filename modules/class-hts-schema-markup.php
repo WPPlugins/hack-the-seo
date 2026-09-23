@@ -47,6 +47,12 @@ class HTSFree_Schema_Markup {
     const META_DATA = '_hts_schema_pro_data'; // array of type-specific fields
     const OPT_LOCAL = 'htsfree_schema_local_business'; // global LocalBusiness settings
 
+    // v1.1.15 : Article et ses sous-types emis par le module (Schema Pro compris).
+    // v1.1.15 : reglages « Organization avancee » (date de fondation, identite legale...).
+    const OPT_ORG_ADV = 'htsfree_schema_organization_advanced';
+
+    const ARTICLE_TYPES = array( 'Article', 'BlogPosting', 'NewsArticle', 'TechArticle', 'Report', 'ScholarlyArticle' );
+
     /**
      * v2.10.65: LocalBusiness subtypes (schema.org).
      */
@@ -797,8 +803,19 @@ class HTSFree_Schema_Markup {
         if ( ! empty( $adv['num_employees'] ) ) $org['numberOfEmployees'] = array( '@type' => 'QuantitativeValue', 'value' => (int) $adv['num_employees'] );
         if ( ! empty( $adv['slogan'] ) ) $org['slogan'] = $adv['slogan'];
         if ( ! empty( $adv['knows_about'] ) && is_array( $adv['knows_about'] ) ) {
-            $known = array_values( array_filter( array_map( 'trim', $adv['knows_about'] ) ) );
+            // v1.1.15 : « Nom | https://fr.wikipedia.org/wiki/... » devient un Thing relie a sa page
+            // Wikipedia/Wikidata, ce qui leve l'ambiguite pour les moteurs. Un nom seul reste un texte.
+            $known = self::knows_about_nodes( $adv['knows_about'] );
             if ( ! empty( $known ) ) $org['knowsAbout'] = $known;
+        }
+        // v1.1.15 : preuves d'identite (raison sociale, SIREN, TVA, Wikidata, fondateurs, autres
+        // noms). Voir organization_identity().
+        $ident = self::organization_identity( $adv );
+        foreach ( array( 'legalName', 'alternateName', 'identifier', 'vatID', 'founder' ) as $ik ) {
+            if ( isset( $ident[ $ik ] ) ) $org[ $ik ] = $ident[ $ik ];
+        }
+        if ( ! empty( $ident['sameAs'] ) ) {
+            $org['sameAs'] = array_values( array_unique( array_merge( isset( $org['sameAs'] ) ? (array) $org['sameAs'] : array(), $ident['sameAs'] ) ) );
         }
         if ( ! empty( $adv['credentials'] ) && is_array( $adv['credentials'] ) ) {
             $creds = array_values( array_filter( array_map( 'trim', $adv['credentials'] ) ) );
@@ -1019,6 +1036,106 @@ class HTSFree_Schema_Markup {
         return $schema;
     }
 
+
+    /**
+     * v1.1.15 — identite legale de l'entreprise pour le balisage Organization, a partir des
+     * reglages « Organization avancee ». Seuls les champs remplis produisent une propriete.
+     *
+     *   legal_name      → legalName
+     *   alternate_names → alternateName (texte si un seul nom, liste sinon)
+     *   company_id      → identifier. 9 ou 14 chiffres : SIREN (et SIRET), plus un lien sameAs
+     *                     vers la fiche officielle annuaire-entreprises.data.gouv.fr (source
+     *                     publique de l'Etat). Autre format : identifiant d'immatriculation brut.
+     *   vat_id          → vatID
+     *   wikidata        → sameAs (adresse Wikidata, ou identifiant Q123)
+     *   founders        → founder (Person ; « Nom | https://... » ajoute un sameAs)
+     *
+     * Publique : le llms.txt (bloc « ## About ») lit la meme source.
+     *
+     * @param  array $adv Option Organization avancee.
+     * @return array
+     */
+    public static function organization_identity( $adv ) {
+        $adv = is_array( $adv ) ? $adv : array();
+        $out = array();
+        $txt = function ( $v ) { return trim( wp_strip_all_tags( (string) $v ) ); };
+
+        if ( $txt( $adv['legal_name'] ?? '' ) !== '' ) $out['legalName'] = $txt( $adv['legal_name'] );
+
+        $alts = array_values( array_filter( array_map( $txt, (array) ( $adv['alternate_names'] ?? array() ) ) ) );
+        if ( $alts ) $out['alternateName'] = count( $alts ) === 1 ? $alts[0] : $alts;
+
+        $same = array();
+        $raw  = $txt( $adv['company_id'] ?? '' );
+        if ( $raw !== '' ) {
+            $digits = preg_replace( '/\D/', '', $raw );
+            if ( strlen( $digits ) === 9 || strlen( $digits ) === 14 ) {
+                $siren = substr( $digits, 0, 9 );
+                $ids   = array( array( '@type' => 'PropertyValue', 'propertyID' => 'SIREN', 'value' => $siren ) );
+                if ( strlen( $digits ) === 14 ) $ids[] = array( '@type' => 'PropertyValue', 'propertyID' => 'SIRET', 'value' => $digits );
+                $out['identifier'] = count( $ids ) === 1 ? $ids[0] : $ids;
+                $same[] = 'https://annuaire-entreprises.data.gouv.fr/entreprise/' . $siren;
+            } else {
+                $out['identifier'] = array( '@type' => 'PropertyValue', 'propertyID' => 'Company registration number', 'value' => $raw );
+            }
+        }
+
+        $vat = strtoupper( preg_replace( '/\s+/', '', $txt( $adv['vat_id'] ?? '' ) ) );
+        if ( $vat !== '' && preg_match( '/^[A-Z]{2}[A-Z0-9]{2,13}$/', $vat ) ) $out['vatID'] = $vat;
+
+        $wd = $txt( $adv['wikidata'] ?? '' );
+        if ( preg_match( '/^Q\d+$/i', $wd ) ) {
+            $same[] = 'https://www.wikidata.org/wiki/' . strtoupper( $wd );
+        } elseif ( preg_match( '#^https?://(?:www\.)?wikidata\.org/wiki/(Q\d+)#i', $wd, $m ) ) {
+            $same[] = 'https://www.wikidata.org/wiki/' . strtoupper( $m[1] );
+        }
+        if ( $same ) $out['sameAs'] = $same;
+
+        $founders = array();
+        foreach ( (array) ( $adv['founders'] ?? array() ) as $f ) {
+            $node = self::named_node( 'Person', $f );
+            if ( $node ) $founders[] = $node;
+        }
+        if ( $founders ) $out['founder'] = count( $founders ) === 1 ? $founders[0] : $founders;
+        return $out;
+    }
+
+    /**
+     * v1.1.15 — domaines d'expertise : « Nom | https://... » → Thing relie, « Nom » → texte.
+     *
+     * @param  array $items
+     * @return array
+     */
+    private static function knows_about_nodes( $items ) {
+        $out = array();
+        foreach ( (array) $items as $it ) {
+            $it = trim( (string) $it );
+            if ( $it === '' ) continue;
+            $node = self::named_node( 'Thing', $it );
+            if ( ! $node ) continue;
+            $out[] = isset( $node['sameAs'] ) ? $node : $node['name'];
+        }
+        return $out;
+    }
+
+    /**
+     * « Nom » ou « Nom | https://adresse » → noeud schema.org du type demande, ou null.
+     *
+     * @param  string $type
+     * @param  string $raw
+     * @return array|null
+     */
+    private static function named_node( $type, $raw ) {
+        $parts = array_map( 'trim', explode( '|', (string) $raw, 2 ) );
+        $name  = trim( wp_strip_all_tags( $parts[0] ) );
+        if ( $name === '' ) return null;
+        $node = array( '@type' => $type, 'name' => $name );
+        if ( isset( $parts[1] ) && filter_var( $parts[1], FILTER_VALIDATE_URL ) && preg_match( '#^https?://#i', $parts[1] ) ) {
+            $node['sameAs'] = esc_url_raw( $parts[1] );
+        }
+        return $node;
+    }
+
     private function build_website( $lb_in_content = null ) {
         // v3.33.1 B5: publisher points at the LocalBusiness when one is in post_content,
         // otherwise at Organization (default behavior preserved).
@@ -1035,6 +1152,10 @@ class HTSFree_Schema_Markup {
         if ( $desc ) $schema['description'] = $desc;
         $lang = get_bloginfo( 'language' );
         if ( $lang ) $schema['inLanguage'] = $lang;
+        // v1.1.15 : autres noms de la marque (« Hack The SEO », « HackTheSEO »). Google les lit pour
+        // le nom de site affiche dans les resultats.
+        $alt = self::organization_identity( (array) get_option( self::OPT_ORG_ADV, array() ) );
+        if ( isset( $alt['alternateName'] ) ) $schema['alternateName'] = $alt['alternateName'];
 
         $schema['potentialAction'] = array(
             '@type'       => 'SearchAction',
@@ -1044,7 +1165,14 @@ class HTSFree_Schema_Markup {
         return $schema;
     }
 
-    private function get_social_urls() {
+    /**
+     * v1.1.14 : publique et statique, pour que le llms.txt (bloc « ## About ») lise
+     * la MEME source que le balisage Organization. Elle n'utilise pas $this : son
+     * appelant ($this->get_social_urls()) reste valide.
+     *
+     * @return string[]
+     */
+    public static function get_social_urls() {
         $urls = array();
 
         // HTS custom
@@ -1347,7 +1475,13 @@ class HTSFree_Schema_Markup {
             $speakable_merged = false;
             foreach ( $schemas as &$s ) {
                 $stype = isset( $s['@type'] ) ? $s['@type'] : '';
-                if ( $stype === 'WebPage' || $stype === 'Article' ) {
+                if ( is_array( $stype ) ) $stype = (string) reset( $stype );
+                // v1.1.15 : les SOUS-TYPES d'Article comptent aussi. Un article dont le type
+                // Schema Pro est « BlogPosting » ou « NewsArticle » ne recevait pas le Speakable :
+                // build_speakable_schema() ajoutait alors une WebPage orpheline (@id derive
+                // « URL#webpage ») que rien ne reliait a l'article, dont mainEntityOfPage vaut
+                // « URL ». Deux entites « page » distinctes pour une seule URL.
+                if ( $stype === 'WebPage' || in_array( $stype, self::ARTICLE_TYPES, true ) ) {
                     $s['speakable'] = array(
                         '@type' => 'SpeakableSpecification',
                         'cssSelector' => $speakable_selectors,
@@ -1972,8 +2106,11 @@ class HTSFree_Schema_Markup {
         $author = get_userdata( $post->post_author );
         if ( $author ) {
             $a = array( '@type' => 'Person', 'name' => $author->display_name, 'url' => get_author_posts_url( $author->ID ) );
-            $bio = get_the_author_meta( 'description', $author->ID );
-            if ( $bio ) $a['description'] = wp_strip_all_tags( $bio );
+            // v1.1.15 : @id stable (meme forme que le Knowledge Graph du payant) : l'auteur de
+            // chaque article est reconnu comme UNE personne d'une page a l'autre.
+            $a['@id'] = home_url( '/author/' . $author->user_nicename . '/#person' );
+            $bio = self::clean_schema_text( get_the_author_meta( 'description', $author->ID ) );
+            if ( $bio !== '' ) $a['description'] = $bio;
             $avatar = get_avatar_url( $author->ID, array( 'size' => 96 ) );
             if ( $avatar ) $a['image'] = $avatar;
 
@@ -2313,7 +2450,11 @@ class HTSFree_Schema_Markup {
         $steps = array();
 
         // Pattern 1: H2/H3 with "Étape N" / "Step N" / "N." prefix
-        $pattern = '/<h[23][^>]*>\s*(?:(?:[eé]tape|step|schritt|paso|passo|stap|steg)\s*(\d+)\s*[:.\-—]?\s*(.*?)|((\d+)[.)]\s*(.*?)))\s*<\/h[23]>(.*?)(?=<h[23]|$)/si';
+        // v1.1.15 : modificateur /u et « É » majuscule. Sans /u, la classe [eé] compare des
+        // OCTETS : « Étape 1 » (É = C3 89) ne correspondait jamais, et aucun tutoriel francais
+        // titre « Étape 1 : … » n'etait reconnu. Sur un contenu en UTF-8 invalide, /u fait
+        // echouer preg_match_all() : aucune etape, comme avant sur ce cas.
+        $pattern = '/<h[23][^>]*>\s*(?:(?:[eéÉ]tape|step|schritt|paso|passo|stap|steg)\s*(\d+)\s*[:.\-—]?\s*(.*?)|((\d+)[.)]\s*(.*?)))\s*<\/h[23]>(.*?)(?=<h[23]|$)/siu';
         if ( preg_match_all( $pattern, $content, $matches, PREG_SET_ORDER ) ) {
             foreach ( $matches as $m ) {
                 $title = wp_strip_all_tags( ! empty( $m[2] ) ? $m[2] : ( $m[5] ?? '' ) );
@@ -2388,17 +2529,50 @@ class HTSFree_Schema_Markup {
         return count( $steps ) >= 3 ? array_slice( $steps, 0, 15 ) : array();
     }
 
+    /**
+     * v1.1.15 — texte pret pour le JSON-LD : balises retirees, entites decodees
+     * (« &hellip; », « &#8217; »), suspension d'extrait « [...] » retiree, espaces, retours
+     * a la ligne et tabulations ramenes a un espace. Avec $max, coupe a la frontiere de mot
+     * et termine par « … » au lieu de couper un mot en deux.
+     *
+     * @param  string $text Texte brut.
+     * @param  int    $max  0 = pas de limite.
+     * @return string
+     */
+    private static function clean_schema_text( $text, $max = 0 ) {
+        $text = wp_strip_all_tags( str_replace( '<', ' <', (string) $text ) );
+        $text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+        $text = preg_replace( '/\s*\[(?:…|\.\.\.)\]\s*$/u', '…', $text );
+        $text = trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
+        if ( $max > 0 && mb_strlen( $text ) > $max ) {
+            $coupe  = mb_substr( $text, 0, $max );
+            $espace = mb_strrpos( $coupe, ' ' );
+            if ( false !== $espace && $espace > $max * 0.6 ) {
+                $coupe = mb_substr( $coupe, 0, $espace );
+            }
+            $text = rtrim( $coupe, " \t,;:.-–—" ) . '…';
+        }
+        return $text;
+    }
+
     private function build_howto_schema( $steps, $post ) {
+        // v1.1.15 : textes nettoyes (retours a la ligne et tabulations bruts, mot coupe par
+        // un mb_substr() a 250 caracteres, « [&hellip;] » d'extrait). Voir clean_schema_text().
         $items = array();
-        foreach ( $steps as $i => $s ) {
-            $items[] = array( '@type' => 'HowToStep', 'position' => $i + 1, 'name' => $s['name'], 'text' => $s['text'] ?: $s['name'] );
+        foreach ( $steps as $s ) {
+            $nom   = self::clean_schema_text( $s['name'], 110 );
+            $texte = self::clean_schema_text( $s['text'], 500 );
+            if ( $nom === '' ) {
+                continue;
+            }
+            $items[] = array( '@type' => 'HowToStep', 'position' => count( $items ) + 1, 'name' => $nom, 'text' => $texte !== '' ? $texte : $nom );
         }
         $schema = array( '@context' => 'https://schema.org', '@type' => 'HowTo', 'name' => $this->schema_title( $post ), 'step' => $items );
         // v1.0.15 — @id ancre sur la page (sinon home_url()#howto, identique sur tout le site).
         $howto_permalink = get_permalink( $post );
         if ( $howto_permalink ) $schema['@id'] = $howto_permalink . '#howto';
-        $ex = $this->get_schema_excerpt( $post );
-        if ( $ex ) $schema['description'] = wp_strip_all_tags( $ex );
+        $ex = self::clean_schema_text( $this->get_schema_excerpt( $post ) );
+        if ( $ex !== '' ) $schema['description'] = $ex;
         if ( has_post_thumbnail( $post ) ) {
             $img = wp_get_attachment_image_url( get_post_thumbnail_id( $post ), 'full' );
             if ( $img ) $schema['image'] = $img;

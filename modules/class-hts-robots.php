@@ -33,7 +33,10 @@ class HTSFree_Robots {
     // v1.1.13 : revision du bloc de robots d'IA propose au blocage dans le
     // robots.txt genere. A incrementer a chaque changement du bloc : c'est elle
     // qui declenche UNE fois la mise a niveau des robots.txt deja enregistres.
-    const AI_BLOCK_REV        = '2026-09-22';
+    // v1.1.14 : '2026-09-23' — la mise a niveau retire aussi les deux regles
+    // qui bloquaient CSS et JavaScript, et regroupe les robots d'IA dans le
+    // groupe principal, voir upgrade_stored_robotstxt().
+    const AI_BLOCK_REV        = '2026-09-23';
     const OPTION_AI_BLOCK_REV = 'htsfree_robots_ai_block_rev';
 
     // v1.0.0 — robots.txt VIRTUEL SEUL. Le sous-système « robots.txt physique »
@@ -55,30 +58,35 @@ class HTSFree_Robots {
      * n'était jamais importé. Clé absente = comportement du cœur WordPress
      * (indexable) ET, en coexistence, la balise robots du concurrent est laissée
      * en place (cf. HTS_Meta_Tags, « HTS émet-il son propre robots sur cette
-     * requête ? »). Seules search et pagination, sans enjeu de trafic organique,
-     * gardent un défaut noindex.
+     * requête ? »). Seule la recherche interne garde un défaut noindex (la
+     * pagination l'a perdu en v1.1.16, voir ci-dessous).
      */
     public static function maybe_init_archive_defaults() {
-        if ( get_option( 'htsfree_robots_defaults_init_v' ) === '3.32.17' ) {
+        /*
+         * v1.1.16 (report du payant 4.1.104) — la pagination n'est PLUS mise en
+         * noindex d'office. Google demande de laisser indexables les pages 2, 3...
+         * d'une archive : ce sont elles qui menent aux contenus anciens. Un noindex
+         * y est traite a terme comme un nofollow, et les contenus profonds finissent
+         * par sortir de l'index. Le reglage reste dans l'ecran Robots pour qui le
+         * veut. La recherche interne, elle, reste en noindex.
+         */
+        if ( get_option( 'htsfree_robots_defaults_init_v' ) === '1.1.16' ) {
             return;
         }
-        if ( false === get_option( 'htsfree_robots_global', false ) ) {
+        $global = get_option( 'htsfree_robots_global', false );
+        if ( false === $global ) {
+            // Installation neuve.
             update_option( 'htsfree_robots_global', array(
-                'search'     => array( 'noindex' ),
-                'pagination' => array( 'noindex' ),
+                'search' => array( 'noindex' ),
             ), false );
-            /* La traduction est DIFFEREE a `init`. Cette methode tourne sur
-             * plugins_loaded : y appeler __() declenche la notice
-             * « _load_textdomain_just_in_time was called incorrectly » de
-             * WordPress 6.7, visible de tout relecteur qui teste avec
-             * WP_DEBUG. Le reglage, lui, est bien pose tout de suite. */
-            add_action( 'init', function () {
-                if ( function_exists( 'htsfree_add_log' ) ) {
-                    htsfree_add_log( __( 'Robots: safe defaults applied (internal search and paginated pages set to noindex). Category, tag, author and date archives are left as they are.', 'hack-the-seo' ), 'info', 'robots' );
-                }
-            }, 99 );
+        } elseif ( is_array( $global ) && isset( $global['pagination'] ) && array( 'noindex' ) === $global['pagination'] ) {
+            // Site existant portant EXACTEMENT l'ancien defaut : on retire la
+            // directive. Toute autre valeur (nofollow ajoute, etc.) est un choix de
+            // l'utilisateur et n'est pas touchee.
+            unset( $global['pagination'] );
+            update_option( 'htsfree_robots_global', $global, false );
         }
-        update_option( 'htsfree_robots_defaults_init_v', '3.32.17', false );
+        update_option( 'htsfree_robots_defaults_init_v', '1.1.16', false );
     }
 
     /**
@@ -757,6 +765,133 @@ class HTSFree_Robots {
     }
 
     /**
+     * Les robots d'IA nommes un par un en tete du groupe principal.
+     *
+     * v1.1.14 : nommer un robot ne change rien a ce qu'il a le droit de lire,
+     * « * » l'autorisait deja. C'est un signal lisible pour les humains et pour
+     * les outils d'audit GEO. Les noms sont places DANS le groupe de « * » et non
+     * dans des groupes a part : un robot n'applique que le groupe qui porte son
+     * nom, et un groupe « User-agent: GPTBot / Allow: / » seul lui aurait ouvert
+     * /wp-admin/ et la recherche interne. Des lignes User-agent consecutives
+     * partagent les memes regles (RFC 9309, section 2.1).
+     *
+     * Bloquer reste possible en decommentant une paire du bloc plus bas : Google
+     * et la RFC fusionnent les groupes d'un meme robot (Disallow: / l'emporte),
+     * et le lecteur de Python lit le groupe qui contient « * » en DERNIER.
+     *
+     * @return string[]
+     */
+    private static function ai_allow_lines() {
+        $lines   = array();
+        $lines[] = '# ' . __( 'AI crawlers allowed, named one by one: they follow the same rules as every crawler.', 'hack-the-seo' );
+        $lines[] = '# ' . __( 'To block one, uncomment its pair further down.', 'hack-the-seo' );
+        foreach ( self::ai_crawler_tokens() as $token ) {
+            $lines[] = 'User-agent: ' . $token;
+        }
+        return $lines;
+    }
+
+    /**
+     * v1.1.14 : retire du texte stocke les regles « Disallow: /wp-includes/ » et
+     * « Disallow: /wp-content/plugins/ ». Elles empechent Google de charger le
+     * CSS et le JavaScript : il rend la page sans mise en forme. Le payant les a
+     * retirees de son generateur en 4.1.143 (SRC-05), le gratuit ne l'avait
+     * jamais fait : chaque installation les ecrivait encore.
+     *
+     * On cherche les trois lignes consecutives EXACTES que le plugin ecrivait,
+     * en debut de ligne, dans les deux fins de ligne. Une regle deplacee,
+     * commentee ou retouchee par le proprietaire ne correspond plus : rien
+     * n'est touche.
+     *
+     * @param  string $content
+     * @return string
+     */
+    public static function remove_blocked_assets( $content ) {
+        $content = (string) $content;
+        foreach ( array( "\r\n", "\n" ) as $eol ) {
+            $old = $eol . 'Disallow: /wp-includes/' . $eol . 'Disallow: /wp-content/plugins/' . $eol . 'Disallow: /wp-content/cache/';
+            if ( false !== strpos( $content, $old ) ) {
+                return str_replace( $old, $eol . 'Disallow: /wp-content/cache/', $content );
+            }
+        }
+        return $content;
+    }
+
+    /**
+     * v1.1.14 : nomme les robots d'IA dans le groupe principal, et retire les
+     * lignes vides de ce groupe.
+     *
+     * Les lignes vides : la norme de 1994, que suit encore le lecteur de la
+     * bibliotheque standard de Python (urllib.robotparser), termine un groupe a
+     * la premiere ligne vide. Mesure le 23/09/2026 sur un robots.txt genere par
+     * le plugin : ce lecteur n'appliquait a GPTBot que « Disallow: /wp-admin/ »
+     * et le laissait lire /?s=, /feed/ et /wp-json/. Les commentaires, eux, ne
+     * coupent rien.
+     *
+     * Ne s'applique qu'a un texte ecrit par le plugin et jamais restructure :
+     * il contient le bloc commente actuel a l'identique, et « User-agent: * »
+     * y est la SEULE ligne User-agent active. Un proprietaire qui a ecrit son
+     * propre groupe voit son texte rendu tel quel. Idempotent : une fois les
+     * robots nommes, la seconde condition ne tient plus.
+     *
+     * @param  string $content
+     * @return string
+     */
+    public static function group_ai_crawlers( $content ) {
+        $content = (string) $content;
+        $eol     = ( false !== strpos( $content, "\r\n" ) ) ? "\r\n" : "\n";
+        $tokens  = self::ai_crawler_tokens();
+        if ( false === strpos( $content, implode( $eol, self::ai_crawler_lines( $tokens ) ) ) ) {
+            return $content;
+        }
+
+        $lines = explode( $eol, $content );
+        $ua    = -1;
+        foreach ( $lines as $i => $line ) {
+            $line = trim( $line );
+            if ( 0 !== stripos( $line, 'user-agent:' ) ) {
+                continue;
+            }
+            if ( $ua >= 0 || '*' !== trim( substr( $line, 11 ) ) ) {
+                return $content;
+            }
+            $ua = $i;
+        }
+        if ( $ua < 0 ) {
+            return $content;
+        }
+
+        // Le groupe s'arrete au bloc commente, et aux commentaires qui l'annoncent.
+        $end = array_search( '# User-agent: ' . $tokens[0], $lines, true );
+        if ( false === $end || $end <= $ua ) {
+            return $content;
+        }
+        while ( $end - 1 > $ua && 0 === strpos( ltrim( $lines[ $end - 1 ] ), '#' ) ) {
+            $end--;
+        }
+
+        $out = array_merge( array_slice( $lines, 0, $ua ), self::ai_allow_lines(), array( $lines[ $ua ] ) );
+        for ( $i = $ua + 1; $i < $end; $i++ ) {
+            if ( '' !== trim( $lines[ $i ] ) ) {
+                $out[] = $lines[ $i ];
+            }
+        }
+        $out[] = '';
+        return implode( $eol, array_merge( $out, array_slice( $lines, $end ) ) );
+    }
+
+    /**
+     * Toutes les mises a niveau d'un robots.txt stocke, dans l'ordre : le bloc
+     * d'IA d'abord (group_ai_crawlers() reconnait le texte a ce bloc).
+     *
+     * @param  string $content
+     * @return string
+     */
+    public static function upgrade_stored_robotstxt( $content ) {
+        return self::group_ai_crawlers( self::remove_blocked_assets( self::upgrade_ai_block( $content ) ) );
+    }
+
+    /**
      * Met a niveau, une seule fois par revision, le robots.txt deja enregistre.
      *
      * Corriger le generateur ne repare RIEN sur un site en service : le
@@ -770,7 +905,7 @@ class HTSFree_Robots {
         }
         $custom = (string) get_option( self::OPTION_ROBOTSTXT, '' );
         if ( '' !== $custom ) {
-            $upgraded = self::upgrade_ai_block( $custom );
+            $upgraded = self::upgrade_stored_robotstxt( $custom );
             // Ecriture refusee par la base : on reessaiera a la prochaine requete
             // plutot que de marquer la revision comme faite.
             if ( $upgraded !== $custom && ! update_option( self::OPTION_ROBOTSTXT, $upgraded ) ) {
@@ -788,13 +923,21 @@ class HTSFree_Robots {
         $lines[] = '# ' . __( 'robots.txt generated by Hack The SEO', 'hack-the-seo' );
         $lines[] = '# ' . gmdate( 'Y-m-d H:i' ) . ' UTC';
         $lines[] = '';
+        // v1.1.14 : les robots d'IA sont nommes dans le groupe principal, et le
+        // groupe n'a plus AUCUNE ligne vide (un commentaire les remplace) : le
+        // lecteur de Python arretait le groupe a la premiere, apres admin-ajax.
+        // Voir ai_allow_lines() et group_ai_crawlers().
+        $lines   = array_merge( $lines, self::ai_allow_lines() );
         $lines[] = 'User-agent: *';
         $lines[] = 'Disallow: /wp-admin/';
         $lines[] = 'Allow: /wp-admin/admin-ajax.php';
-        $lines[] = '';
         $lines[] = '# ' . __( 'Block system folders', 'hack-the-seo' );
-        $lines[] = 'Disallow: /wp-includes/';
-        $lines[] = 'Disallow: /wp-content/plugins/';
+        // v1.1.14 : « Disallow: /wp-includes/ » et « Disallow: /wp-content/plugins/ »
+        // retirees, comme dans le payant en 4.1.143 (SRC-05). Elles bloquaient
+        // jQuery et les CSS/JS des constructeurs de pages, de WooCommerce et des
+        // extensions : Google rendait la page sans styles ni scripts (evaluation
+        // mobile ratee, LCP et CLS faux, contenu injecte en JS invisible, alerte
+        // « Ressources bloquees » dans la Search Console).
         $lines[] = 'Disallow: /wp-content/cache/';
         $lines[] = 'Disallow: /wp-json/';
         $lines[] = 'Disallow: /feed/';
@@ -808,11 +951,9 @@ class HTSFree_Robots {
         $lines[] = 'Disallow: */trackback/';
         $lines[] = 'Disallow: */ical/';
         $lines[] = 'Disallow: */?ical=';
-        $lines[] = '';
         $lines[] = '# ' . __( 'Useless query parameters', 'hack-the-seo' );
         $lines[] = 'Disallow: /*?replytocom=';
         $lines[] = 'Disallow: /*?attachment_id=';
-        $lines[] = '';
 
         // WooCommerce
         if ( class_exists( 'WooCommerce' ) ) {
@@ -822,8 +963,8 @@ class HTSFree_Robots {
             $lines[] = 'Disallow: /checkout/';
             $lines[] = 'Disallow: /mon-compte/';
             $lines[] = 'Disallow: /my-account/';
-            $lines[] = '';
         }
+        $lines[] = '';
 
         // AI crawlers — opt-in by default (user can restrict)
         $lines[] = '# ' . __( 'AI crawlers: allowed by default', 'hack-the-seo' );
@@ -896,16 +1037,32 @@ class HTSFree_Robots {
         $has_user_agent = false;
         $has_disallow_all = false;
         $current_ua = '';
+        // v1.1.14 : une ligne vide entre un User-agent et ses regles. Le lecteur de
+        // Python (norme de 1994) arrete le groupe a la ligne vide et ignore la suite.
+        $blank_in_group = false;
+        $blank_warned   = false;
 
         foreach ( $lines as $i => $line ) {
             $line = trim( $line );
-            if ( $line === '' || strpos( $line, '#' ) === 0 ) continue;
+            if ( $line === '' ) {
+                if ( $has_user_agent ) $blank_in_group = true;
+                continue;
+            }
+            if ( strpos( $line, '#' ) === 0 ) continue;
 
             // Check User-agent
             if ( stripos( $line, 'user-agent:' ) === 0 ) {
                 $ua = trim( substr( $line, 11 ) );
                 $has_user_agent = true;
                 $current_ua = $ua;
+                $blank_in_group = false;
+            } elseif ( $blank_in_group && ! $blank_warned && preg_match( '/^(allow|disallow):/i', $line ) ) {
+                $blank_warned = true;
+                $warnings[] = array(
+                    'type'    => 'warning',
+                    /* translators: %s: the robots.txt rule that follows the blank line, wrapped in <strong>. */
+                    'message' => sprintf( __( 'Blank line before %s: some crawlers end the group at a blank line and ignore the rules after it. Replace it with a comment line (#).', 'hack-the-seo' ), '<strong>' . esc_html( $line ) . '</strong>' ),
+                );
             }
 
             // Check Disallow: /

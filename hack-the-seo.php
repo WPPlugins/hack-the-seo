@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
- * Version:           1.1.13
+ * Version:           1.1.16
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.13' );
+define( 'HTSFREE_VERSION', '1.1.16' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -791,6 +791,9 @@ function htsfree_load_modules() {
 		// + Link rel=alternate). 100% local, active par defaut (hts_free_md_enabled).
 		'modules/class-hts-md-pages.php',
 		'modules/class-hts-llmstxt.php',
+		// v1.1.15 : boutons « Explorer avec l'IA » (bloc, shortcode, insertion
+		// automatique desactivee par defaut). 100% local : de simples liens.
+		'modules/class-hts-ai-explore.php',
 		'modules/class-hts-permalinks.php',
 		'modules/class-hts-author-schema.php',
 		// Edition du Meta Title / Description sur les ecrans de categorie/tag
@@ -886,6 +889,9 @@ function htsfree_init_modules() {
 	}
 	if ( class_exists( 'HTSFree_LLMs_Txt' ) ) {
 		( new HTSFree_LLMs_Txt() )->init();
+	}
+	if ( class_exists( 'HTSFree_AI_Explore' ) ) {
+		( new HTSFree_AI_Explore() )->init();
 	}
 	if ( class_exists( 'HTSFree_IndexNow' ) ) {
 		( new HTSFree_IndexNow() )->init();
@@ -1954,6 +1960,12 @@ function htsfree_maybe_upgrade() {
 		// (observe en QA : un texte corrige survivait dans l'option). L'historique
 		// (hts_health_history), lui, appartient a l'utilisateur : on n'y touche pas.
 		delete_option( 'htsfree_health_results' );
+
+		// Le llms.txt est mis en cache une semaine et n'est invalide qu'a une
+		// publication : une mise a jour qui change son format (1.1.14 : liens .md,
+		// bloc About, plus de flux RSS) ne se verrait qu'a la publication suivante.
+		delete_transient( 'htsfree_llmstxt_cache' );
+		delete_transient( 'htsfree_llmstxt_full_cache' );
 
 	/* Les paires de cannibalisation deja stockees ont ete calculees avec des
 	 * entites HTML prises pour des mots (« 8217 », « laquo », « eacute ») : des

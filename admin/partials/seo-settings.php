@@ -309,6 +309,41 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 					}
 				}
 				update_option( 'htsfree_schema_local_business', $ss_local, false );
+
+				// v1.1.15 — Identite de l'entreprise (schema Organization + bloc « About » du
+				// llms.txt). Fusion : les cles hors formulaire (credentials, member_of,
+				// num_employees posees par l'assistant d'import) survivent.
+				if ( isset( $_POST['htsfree_org_present'] ) ) {
+					$ss_org   = (array) get_option( 'htsfree_schema_organization_advanced', array() );
+					$ss_liste = function ( $v, $max ) {
+						$v = array_map( 'trim', explode( ',', sanitize_text_field( (string) $v ) ) );
+						return array_slice( array_values( array_filter( $v, 'strlen' ) ), 0, $max );
+					};
+					foreach ( array( 'founding_date', 'slogan', 'legal_name', 'company_id', 'vat_id', 'wikidata' ) as $ss_ok ) {
+						$ss_org[ $ss_ok ] = sanitize_text_field( wp_unslash( $_POST[ 'org_' . $ss_ok ] ?? '' ) );
+					}
+					$ss_org['knows_about']     = $ss_liste( wp_unslash( $_POST['org_knows_about'] ?? '' ), 20 );
+					$ss_org['alternate_names'] = $ss_liste( wp_unslash( $_POST['org_alternate_names'] ?? '' ), 5 );
+					$ss_org['founders']        = $ss_liste( wp_unslash( $_POST['org_founders'] ?? '' ), 10 );
+					update_option( 'htsfree_schema_organization_advanced', $ss_org, false );
+				}
+			}
+
+			// ── v1.1.15 : Explorer avec l'IA ──
+			if ( class_exists( 'HTSFree_AI_Explore' ) && isset( $_POST['htsfree_aiexp_present'] ) ) {
+				$ss_ax_services = isset( $_POST['aiexp_services'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['aiexp_services'] ) ) : array();
+				$ss_ax_position = sanitize_key( wp_unslash( $_POST['aiexp_position'] ?? 'after' ) );
+				update_option(
+					HTSFree_AI_Explore::OPTION,
+					array(
+						'auto'     => ! empty( $_POST['aiexp_auto'] ) ? '1' : '0',
+						'position' => in_array( $ss_ax_position, array( 'before', 'after' ), true ) ? $ss_ax_position : 'after',
+						'services' => array_values( array_intersect( $ss_ax_services, array_keys( HTSFree_AI_Explore::services() ) ) ),
+						'title'    => sanitize_text_field( wp_unslash( $_POST['aiexp_title'] ?? '' ) ),
+						'credit'   => ! empty( $_POST['aiexp_credit'] ) ? '1' : '0',
+					),
+					false
+				);
 			}
 
 			// ── Fil d'Ariane : fusion dans l'existant ──
@@ -544,6 +579,7 @@ $ss_schema_auto   = wp_parse_args( (array) get_option( 'htsfree_schema_auto_type
 $ss_local_subtype = (string) get_option( 'htsfree_schema_local_subtype', 'LocalBusiness' );
 $ss_local_subs    = class_exists( 'HTSFree_Schema_Markup' ) ? HTSFree_Schema_Markup::LOCAL_SUBTYPES : array( 'LocalBusiness' => __( 'Local business', 'hack-the-seo' ) );
 $ss_local         = (array) get_option( 'htsfree_schema_local_business', array() );
+$ss_org           = wp_parse_args( (array) get_option( 'htsfree_schema_organization_advanced', array() ), array( 'founding_date' => '', 'slogan' => '', 'knows_about' => array(), 'legal_name' => '', 'alternate_names' => array(), 'company_id' => '', 'vat_id' => '', 'wikidata' => '', 'founders' => array() ) );
 
 // État réel des modules (pastilles + alertes « module éteint » sur les cartes).
 $ss_mod_on = array();
@@ -984,6 +1020,130 @@ HTSFree_DS::out( HTSFree_DS::hero(
 		</div>
 		<?php endif; ?>
 
+		<?php // ══════════ IDENTITE DE L'ENTREPRISE (v1.1.15) ══════════ ?>
+		<?php if ( class_exists( 'HTSFree_Schema_Markup' ) ) : ?>
+		<div class="hts-ds-card" id="hts-card-organization" style="margin-bottom:16px">
+			<div class="hts-ds-card__body">
+				<?php
+				HTSFree_DS::out( HTSFree_DS::section_title(
+					__( 'Business identity', 'hack-the-seo' ),
+					__( 'Helps Google and AI assistants recognise your business without confusing it with another one. Used in your structured data and in your llms.txt.', 'hack-the-seo' )
+				) );
+				?>
+				<input type="hidden" name="htsfree_org_present" value="1">
+				<div class="hts-ss-grid">
+					<?php
+					$ss_org_fields = array(
+						'legal_name'      => array( __( 'Legal name', 'hack-the-seo' ), '', '' ),
+						'alternate_names' => array( __( 'Other brand names (comma-separated)', 'hack-the-seo' ), '', '' ),
+						'company_id'      => array( __( 'Company registration number (SIREN or SIRET in France)', 'hack-the-seo' ), '123 456 789', __( 'A French SIREN also adds a link to your official record on annuaire-entreprises.data.gouv.fr.', 'hack-the-seo' ) ),
+						'vat_id'          => array( __( 'VAT number', 'hack-the-seo' ), 'FR12123456789', '' ),
+						'founding_date'   => array( __( 'Founding year', 'hack-the-seo' ), '2015', '' ),
+						'slogan'          => array( __( 'Tagline', 'hack-the-seo' ), '', '' ),
+						'wikidata'        => array( __( 'Wikidata page (if it exists)', 'hack-the-seo' ), 'https://www.wikidata.org/wiki/Q123456', '' ),
+						'founders'        => array( __( 'Founders (comma-separated)', 'hack-the-seo' ), 'Jane Doe | https://www.linkedin.com/in/...', '' ),
+						'knows_about'     => array( __( 'Areas of expertise (comma-separated)', 'hack-the-seo' ), 'SEO | https://en.wikipedia.org/wiki/Search_engine_optimization', __( 'Add the Wikipedia page after a vertical bar to remove any ambiguity.', 'hack-the-seo' ) ),
+					);
+					foreach ( $ss_org_fields as $ss_ok => $ss_of ) :
+						$ss_ov = $ss_org[ $ss_ok ];
+						$ss_ov = is_array( $ss_ov ) ? implode( ', ', $ss_ov ) : (string) $ss_ov;
+						?>
+					<div class="hts-ss-field">
+						<label class="hts-ss-label" for="org_<?php echo esc_attr( $ss_ok ); ?>"><?php echo esc_html( $ss_of[0] ); ?></label>
+						<?php
+						HTSFree_DS::out( HTSFree_DS::input(
+							array(
+								'type'        => 'text',
+								'id'          => 'org_' . $ss_ok,
+								'name'        => 'org_' . $ss_ok,
+								// HTSFree_DS::input() echappe deja : pas d'esc_attr() ici (double echappement).
+								'value'       => $ss_ov,
+								'placeholder' => $ss_of[1],
+								'style'       => 'width:100%',
+							)
+						) );
+						if ( '' !== $ss_of[2] ) :
+							?>
+						<div class="hts-ss-hint"><?php echo esc_html( $ss_of[2] ); ?></div>
+						<?php endif; ?>
+					</div>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</div>
+		<?php endif; ?>
+
+		<?php // ══════════ EXPLORER AVEC L'IA (v1.1.15) ══════════ ?>
+		<?php if ( class_exists( 'HTSFree_AI_Explore' ) ) : ?>
+		<?php $ss_ax = HTSFree_AI_Explore::settings(); ?>
+		<div class="hts-ds-card" id="hts-card-ai-explore" style="margin-bottom:16px">
+			<div class="hts-ds-card__body">
+				<?php
+				HTSFree_DS::out( HTSFree_DS::section_title(
+					__( 'Explore with AI', 'hack-the-seo' ),
+					sprintf(
+						/* translators: %s: the [htsfree_ai_explore] shortcode. */
+						__( 'Buttons that open your article in ChatGPT, Claude, Perplexity or Google AI Mode, with a ready-made request to summarise it and cite your site. Add the "Explore with AI" block or the %s shortcode wherever you want, or insert the buttons on every post below.', 'hack-the-seo' ),
+						'[htsfree_ai_explore]'
+					)
+				) );
+				?>
+				<input type="hidden" name="htsfree_aiexp_present" value="1">
+				<label class="hts-ss-check" style="margin-bottom:10px">
+					<input type="checkbox" name="aiexp_auto" value="1" <?php checked( '1', $ss_ax['auto'] ); ?>>
+					<span><?php esc_html_e( 'Show the buttons on every post automatically', 'hack-the-seo' ); ?></span>
+				</label>
+				<div class="hts-ss-grid">
+					<div class="hts-ss-field">
+						<label class="hts-ss-label" for="aiexp_position"><?php esc_html_e( 'Position', 'hack-the-seo' ); ?></label>
+						<?php
+						HTSFree_DS::out( HTSFree_DS::select(
+							array(
+								'after'  => __( 'After the content', 'hack-the-seo' ),
+								'before' => __( 'Before the content', 'hack-the-seo' ),
+							),
+							$ss_ax['position'],
+							array(
+								'id'    => 'aiexp_position',
+								'name'  => 'aiexp_position',
+								'style' => 'width:100%',
+							)
+						) );
+						?>
+					</div>
+					<div class="hts-ss-field">
+						<label class="hts-ss-label" for="aiexp_title"><?php esc_html_e( 'Heading', 'hack-the-seo' ); ?></label>
+						<?php
+						HTSFree_DS::out( HTSFree_DS::input(
+							array(
+								'type'        => 'text',
+								'id'          => 'aiexp_title',
+								'name'        => 'aiexp_title',
+								'value'       => $ss_ax['title'],
+								'placeholder' => __( 'Explore with AI', 'hack-the-seo' ),
+								'style'       => 'width:100%',
+							)
+						) );
+						?>
+					</div>
+				</div>
+				<div class="hts-ss-label" style="margin-top:10px"><?php esc_html_e( 'Assistants offered', 'hack-the-seo' ); ?></div>
+				<div class="hts-ss-grid-3">
+					<?php foreach ( HTSFree_AI_Explore::services() as $ss_ax_k => $ss_ax_s ) : ?>
+					<label class="hts-ss-check hts-ss-tile">
+						<input type="checkbox" name="aiexp_services[]" value="<?php echo esc_attr( $ss_ax_k ); ?>" <?php checked( in_array( $ss_ax_k, $ss_ax['services'], true ) ); ?>>
+						<span><?php echo esc_html( $ss_ax_s[0] ); ?></span>
+					</label>
+					<?php endforeach; ?>
+				</div>
+				<label class="hts-ss-check" style="margin-top:12px">
+					<input type="checkbox" name="aiexp_credit" value="1" <?php checked( '1', $ss_ax['credit'] ); ?>>
+					<span><?php esc_html_e( 'Show a small "Generated by Hack The SEO" line under the buttons (off by default)', 'hack-the-seo' ); ?></span>
+				</label>
+			</div>
+		</div>
+		<?php endif; ?>
+
 		<?php // ══════════ FIL D'ARIANE ══════════ ?>
 		<?php if ( class_exists( 'HTSFree_Breadcrumbs' ) ) : ?>
 		<div class="hts-ds-card" id="hts-card-breadcrumbs" style="margin-bottom:16px">
@@ -1398,7 +1558,9 @@ HTSFree_DS::out( HTSFree_DS::hero(
 					'pagination' => array(
 						'label' => __( 'Paginated pages', 'hack-the-seo' ),
 						'desc'  => __( '/page/2, /page/3…', 'hack-the-seo' ),
-						'reco'  => true,
+						// v1.1.16 : plus recommande. Google demande de laisser les pages 2+
+						// indexables, elles menent aux contenus anciens.
+						'reco'  => false,
 					),
 				);
 

@@ -55,6 +55,9 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			// les pages HTML (decouverte).
 			add_action( 'template_redirect', array( __CLASS__, 'serve_md_by_accept' ), 2 );
 			add_action( 'send_headers', array( __CLASS__, 'advertise_md_alternate' ) );
+			// v1.1.15 : la meme annonce dans le <head> HTML. L'en-tete HTTP n'est vu ni par
+			// un outil qui lit le code de la page, ni par un agent qui recoit le HTML en cache.
+			add_action( 'wp_head', array( __CLASS__, 'print_md_alternate_link' ), 2 );
 		}
 
 		/**
@@ -99,6 +102,11 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 		 */
 		public static function is_post_md_eligible( $post ) {
 			if ( ! $post || 'publish' !== $post->post_status ) {
+				return false;
+			}
+			// v1.1.16 : un type de contenu sans page publique n'a pas non plus de
+			// version Markdown.
+			if ( ! is_post_type_viewable( $post->post_type ) ) {
 				return false;
 			}
 			// Ne JAMAIS servir en Markdown un contenu protege par mot de passe : le
@@ -186,15 +194,42 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 		 * Sur les pages HTML : annonce l'alternative Markdown (decouverte agents).
 		 */
 		public static function advertise_md_alternate() {
+			$md_url = self::alternate_md_url();
+			if ( '' !== $md_url ) {
+				header( 'Link: <' . esc_url_raw( $md_url ) . '>; rel="alternate"; type="text/markdown"', false );
+			}
+		}
+
+		/**
+		 * v1.1.15 — <link rel="alternate" type="text/markdown"> dans le <head>.
+		 */
+		public static function print_md_alternate_link() {
+			$md_url = self::alternate_md_url();
+			if ( '' !== $md_url ) {
+				echo '<link rel="alternate" type="text/markdown" title="' . esc_attr__( 'Markdown version for AI agents', 'hack-the-seo' ) . '" href="' . esc_url( $md_url ) . '" />' . "\n";
+			}
+		}
+
+		/**
+		 * v1.1.15 — l'adresse .md a annoncer pour la page courante, ou '' (commune a
+		 * l'en-tete HTTP et au <head>). Pas d'annonce sans permaliens (?p=123) ni sur
+		 * une adresse a parametre : la route /page.md n'y existe pas.
+		 *
+		 * @return string
+		 */
+		private static function alternate_md_url() {
 			if ( ! self::is_enabled() ) {
-				return;
+				return '';
 			}
 			if ( is_admin() || ! is_singular() ) {
-				return;
+				return '';
+			}
+			if ( '' === (string) get_option( 'permalink_structure' ) ) {
+				return '';
 			}
 			$post = get_queried_object();
 			if ( ! ( $post instanceof WP_Post ) || ! self::is_post_md_eligible( $post ) ) {
-				return;
+				return '';
 			}
 			$permalink = untrailingslashit( (string) get_permalink( $post ) );
 			// Page d'accueil / racine du site : le permalien n'a pas de segment de
@@ -203,11 +238,10 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			// reecriture ^(.+)\.md exige de toute facon un slug non vide : on
 			// n'annonce pas de version .md pour la racine.
 			$md_path = (string) wp_parse_url( $permalink, PHP_URL_PATH );
-			if ( '' === $md_path || '/' === $md_path ) {
-				return;
+			if ( '' === $md_path || '/' === $md_path || false !== strpos( $permalink, '?' ) ) {
+				return '';
 			}
-			$md_url = $permalink . '.md';
-			header( 'Link: <' . esc_url_raw( $md_url ) . '>; rel="alternate"; type="text/markdown"', false );
+			return $permalink . '.md';
 		}
 
 		/**
@@ -308,9 +342,26 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			header( 'Content-Type: text/plain; charset=utf-8' );
 			header( 'X-Robots-Tag: noindex' );
 			header( 'Cache-Control: public, max-age=3600' );
+			self::send_canonical_header( $post );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- corps Markdown text/plain, jamais interprete comme HTML ; entites nettoyees par clean().
 			echo self::generate_markdown( $post );
 			exit;
+		}
+
+		/**
+		 * v1.1.14 : sur les routes /page.md, un en-tete Link rel="canonical" vers la
+		 * page HTML. Le llms.txt pointe desormais vers ces .md : un moteur qui les
+		 * rencontre sait ainsi quelle adresse citer et indexer. Le noindex
+		 * (X-Robots-Tag) reste en place. Pas sur la negociation Accept:
+		 * text/markdown, dont l'adresse EST deja la page.
+		 *
+		 * @param WP_Post $post Post servi.
+		 */
+		private static function send_canonical_header( $post ) {
+			$url = (string) get_permalink( $post );
+			if ( '' !== $url ) {
+				header( 'Link: <' . esc_url_raw( $url ) . '>; rel="canonical"', false );
+			}
 		}
 
 		/**
@@ -323,6 +374,15 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			$md_request = get_query_var( 'hts_md_request' );
 			if ( empty( $md_request ) ) {
 				return;
+			}
+
+			// v1.1.16 : la valeur doit etre un chemin de page. Un slug ne contient
+			// jamais de caractere de requete : on refuse tout le reste en amont.
+			if ( preg_match( '/[?&#=]/', (string) $md_request ) ) {
+				status_header( 404 );
+				header( 'Content-Type: text/plain; charset=utf-8' );
+				echo esc_html__( '404 - page not found', 'hack-the-seo' );
+				exit;
 			}
 
 			$url     = home_url( '/' . $md_request . '/' );
@@ -340,6 +400,12 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 
 			$post = get_post( $post_id );
 			if ( ! $post || ! apply_filters( 'htsfree_md_serve_post', true, $post ) ) {
+				status_header( 404 );
+				exit;
+			}
+
+			// v1.1.16 : meme garde de type que serve_md_by_uri().
+			if ( ! is_post_type_viewable( $post->post_type ) ) {
 				status_header( 404 );
 				exit;
 			}
@@ -368,6 +434,7 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			header( 'Content-Type: text/plain; charset=utf-8' );
 			header( 'Cache-Control: public, max-age=3600' );
 			header( 'X-Robots-Tag: noindex' );
+			self::send_canonical_header( $post );
 			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- corps Markdown text/plain, jamais interprete comme HTML ; entites nettoyees par clean().
 			echo self::generate_markdown( $post );
 			exit;

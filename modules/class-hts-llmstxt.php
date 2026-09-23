@@ -58,6 +58,12 @@ class HTSFree_LLMs_Txt {
         add_action( 'save_post',     array( $this, 'invalidate_cache' ), 20 );
         add_action( 'delete_post',   array( $this, 'invalidate_cache' ), 20 );
         add_action( 'transition_post_status', array( $this, 'invalidate_cache' ), 20 );
+        // v1.1.14 : le bloc « ## About » lit ces reglages (schema Organization) : une
+        // modification doit se voir dans /llms.txt sans attendre une publication.
+        foreach ( array( 'htsfree_schema_organization_advanced', 'htsfree_schema_local_business', 'htsfree_social_profiles', 'wp_page_for_privacy_policy' ) as $opt ) {
+            add_action( 'update_option_' . $opt, array( $this, 'invalidate_cache' ) );
+            add_action( 'add_option_' . $opt, array( $this, 'invalidate_cache' ) );
+        }
 
         // AJAX endpoints
         add_action( 'wp_ajax_htsfree_llmstxt_preview',  array( $this, 'ajax_preview' ) );
@@ -106,6 +112,12 @@ class HTSFree_LLMs_Txt {
         header( 'Content-Type: text/plain; charset=utf-8' );
         header( 'X-Robots-Tag: noindex' );
         header( 'Cache-Control: public, max-age=86400' );
+        // v1.1.14 : date du dernier contenu modifie, pour que les robots sachent si le
+        // fichier a change depuis leur derniere visite.
+        $last = get_lastpostmodified( 'GMT' );
+        if ( $last && strtotime( $last . ' UTC' ) ) {
+            header( 'Last-Modified: ' . gmdate( 'D, d M Y H:i:s', strtotime( $last . ' UTC' ) ) . ' GMT' );
+        }
         // NE PAS envoyer Content-Length : sur un hote qui compresse la sortie
         // (Apache mod_deflate / zlib.output_compression, courant en prod), la
         // longueur du contenu NON compresse ne correspond plus au corps gzippe
@@ -186,6 +198,7 @@ class HTSFree_LLMs_Txt {
         $lines[] = 'Language: ' . ( $site_lang ? $site_lang : 'fr' );
         $lines[] = 'Format: llms-full.txt (extended version with content summaries)';
         $lines[] = '';
+        $lines   = array_merge( $lines, $this->identity_lines() );
 
         $mode = get_option( self::OPTION_MODE, 'auto' );
         $excluded_ids = array();
@@ -240,12 +253,9 @@ class HTSFree_LLMs_Txt {
         // ── Resources ──
         $lines[] = '## Resources';
         $lines[] = '';
-        $lines[] = '- [XML Sitemap](' . home_url( '/sitemap.xml' ) . '): Complete sitemap';
+        $lines[] = '- [XML Sitemap](' . $this->sitemap_url() . '): Complete sitemap';
         $lines[] = '- [llms.txt](' . home_url( '/llms.txt' ) . '): Compact version of this file';
-        $feed_url = get_feed_link( 'rss2' );
-        if ( $feed_url ) {
-            $lines[] = '- [RSS Feed](' . $feed_url . '): Latest content';
-        }
+        // v1.1.14 : plus de lien vers le flux RSS, voir generate().
         $lines[] = '';
 
         // ── Usage ──
@@ -514,6 +524,9 @@ class HTSFree_LLMs_Txt {
         }
         $lines[] = '';
 
+        // v1.1.14 : l'identite de l'entreprise, tiree du schema Organization.
+        $lines = array_merge( $lines, $this->identity_lines() );
+
         $mode = get_option( self::OPTION_MODE, 'auto' );
 
         if ( $mode === 'manual' ) {
@@ -541,14 +554,17 @@ class HTSFree_LLMs_Txt {
             $this->generate_ecommerce_sections( $lines );
         }
 
+        // v1.1.14 : pages legales (confidentialite, mentions, CGV), si elles sont indexables.
+        $lines = array_merge( $lines, $this->legal_lines() );
+
         // ── Machine-readable references ──
         $lines[] = '## Resources';
         $lines[] = '';
-        $lines[] = '- [XML Sitemap](' . home_url( '/sitemap.xml' ) . '): Complete sitemap for crawling';
-        $feed_url = get_feed_link( 'rss2' );
-        if ( $feed_url ) {
-            $lines[] = '- [RSS Feed](' . $feed_url . '): Latest published content';
-        }
+        // v1.1.14 : l'adresse du sitemap reellement servi (Yoast et Rank Math servent
+        // /sitemap_index.xml), et plus de lien vers le flux RSS : le robots.txt genere par
+        // le plugin interdit /feed/. Le fichier donnait aux IA une adresse que le meme
+        // site leur interdit de lire.
+        $lines[] = '- [XML Sitemap](' . $this->sitemap_url() . '): Complete sitemap for crawling';
         $lines[] = '';
 
         // ── Usage Guidelines (best practice from Rankability/Stripe examples) ──
@@ -920,19 +936,8 @@ class HTSFree_LLMs_Txt {
         if ( preg_match( '/^[\[\(]\s*(?:brouillon|draft|sample|obsolete)\s*[\]\)]/iu', $title_raw ) ) return null;
 
         $title = self::clean_text_for_llmstxt( get_the_title( $post ) );
-        $url   = get_permalink( $post );
-
-        // Description: HTS meta desc → excerpt → trimmed content
-        $desc = get_post_meta( $post_id, '_hts_meta_description', true );
-        if ( ! $desc ) {
-            // Try competitor meta descriptions
-            foreach ( array( 'rank_math_description', '_yoast_wpseo_metadesc', '_seopress_titles_desc' ) as $key ) {
-                $desc = get_post_meta( $post_id, $key, true );
-                if ( $desc ) break;
-            }
-        }
-        if ( ! $desc ) $desc = $post->post_excerpt;
-        if ( ! $desc ) $desc = wp_trim_words( wp_strip_all_tags( $post->post_content ), 25, '…' );
+        $url   = $this->llms_url( $post );
+        $desc  = $this->post_description( $post );
 
         // v3.22.1: Clean markdown special chars + unicode in title/desc
         $title = str_replace( array( '[', ']', '(', ')' ), '', $title );
@@ -944,6 +949,263 @@ class HTSFree_LLMs_Txt {
             return '- [' . $title . '](' . $url . '): ' . $desc;
         }
         return '- [' . $title . '](' . $url . ')';
+    }
+
+    /**
+     * v1.1.14 — l'adresse a donner aux IA : la version Markdown (/page.md) que le
+     * plugin sert deja (HTSFree_MD_Pages), comme le recommande la specification
+     * llms.txt. Aucun lien du fichier n'y menait.
+     *
+     * Repli sur la page HTML quand le .md n'existe pas : module Markdown coupe,
+     * permaliens simples (?p=123), adresse avec parametre (?lang=), contenu que le
+     * module refuse de servir (noindex, mot de passe, type non public), et l'accueil,
+     * dont le chemin est vide : « exemple.com » + « .md » serait un AUTRE domaine.
+     * Chaque .md renvoie vers sa page par un en-tete Link rel="canonical".
+     *
+     * @param  WP_Post $post Post.
+     * @return string
+     */
+    private function llms_url( $post ) {
+        $url = (string) get_permalink( $post );
+        if ( '' === $url || '' === (string) get_option( 'permalink_structure' ) || false !== strpos( $url, '?' ) ) {
+            return $url;
+        }
+        if ( ! class_exists( 'HTSFree_MD_Pages' ) || ! HTSFree_MD_Pages::is_enabled() || ! HTSFree_MD_Pages::is_post_md_eligible( $post ) ) {
+            return $url;
+        }
+        if ( ! is_post_type_viewable( $post->post_type ) ) {
+            return $url;
+        }
+        if ( '' === trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) ) {
+            return $url;
+        }
+        return untrailingslashit( $url ) . '.md';
+    }
+
+    /**
+     * v1.1.14 — description d'une ligne : meta description (HTS, Rank Math, Yoast,
+     * SEOPress), puis extrait saisi, puis debut du contenu.
+     *
+     * Le debut du contenu etait extrait par wp_strip_all_tags(), qui colle les textes
+     * de deux blocs voisins : sur un constructeur de pages, un site servait
+     * « MontresAustin Butler… » et « Nous contacterAdresse… ». On insere un espace
+     * avant chaque balise. Et l'accueil (ou la page des articles) n'a plus ce repli :
+     * son contenu est une liste d'extraits d'articles, pas une description. Il prend
+     * le slogan du site, ou rien.
+     *
+     * @param  WP_Post $post Post.
+     * @return string
+     */
+    private function post_description( $post ) {
+        $desc = get_post_meta( $post->ID, '_hts_meta_description', true );
+        if ( ! $desc ) {
+            foreach ( array( 'rank_math_description', '_yoast_wpseo_metadesc', '_seopress_titles_desc' ) as $key ) {
+                $desc = get_post_meta( $post->ID, $key, true );
+                if ( $desc ) {
+                    break;
+                }
+            }
+        }
+        if ( ! $desc ) {
+            $desc = $post->post_excerpt;
+        }
+        if ( ! $desc ) {
+            $listing = in_array( (int) $post->ID, array( (int) get_option( 'page_on_front' ), (int) get_option( 'page_for_posts' ) ), true );
+            if ( $listing ) {
+                $desc = get_bloginfo( 'description' );
+            } else {
+                $texte = wp_strip_all_tags( str_replace( '<', ' <', strip_shortcodes( (string) $post->post_content ) ) );
+                $desc  = wp_trim_words( $texte, 25, '…' );
+            }
+        }
+        return (string) $desc;
+    }
+
+    /**
+     * v1.1.14 — bloc « ## About » : l'identite de l'entreprise, tiree des MEMES
+     * reglages que le balisage Organization (schema). Les IA y trouvent de quoi
+     * distinguer l'entreprise d'une homonyme : date de creation, adresse, contact,
+     * profils sociaux. Aucune ligne n'est inventee : un champ vide n'est pas emis,
+     * et sans aucun champ rempli le bloc n'existe pas.
+     *
+     * @return string[]
+     */
+    private function identity_lines() {
+        $adv   = get_option( 'htsfree_schema_organization_advanced', array() );
+        $local = get_option( 'htsfree_schema_local_business', array() );
+        $adv   = is_array( $adv ) ? $adv : array();
+        $local = is_array( $local ) ? $local : array();
+        $clean = function ( $v ) {
+            return trim( str_replace( array( '[', ']' ), '', self::clean_text_for_llmstxt( (string) $v ) ) );
+        };
+
+        $facts = array();
+        if ( ! empty( $adv['slogan'] ) ) {
+            $facts[] = '- Tagline: ' . $clean( $adv['slogan'] );
+        }
+        if ( ! empty( $adv['founding_date'] ) ) {
+            $facts[] = '- Founded: ' . $clean( $adv['founding_date'] );
+        }
+        // v1.1.15 : identite legale, depuis la MEME source que le balisage Organization.
+        $ident = ( class_exists( 'HTSFree_Schema_Markup' ) && method_exists( 'HTSFree_Schema_Markup', 'organization_identity' ) )
+            ? HTSFree_Schema_Markup::organization_identity( $adv ) : array();
+        if ( ! empty( $ident['legalName'] ) ) {
+            $facts[] = '- Legal name: ' . $clean( $ident['legalName'] );
+        }
+        if ( ! empty( $ident['alternateName'] ) ) {
+            $facts[] = '- Also known as: ' . implode( ', ', array_map( $clean, (array) $ident['alternateName'] ) );
+        }
+        if ( ! empty( $ident['identifier'] ) ) {
+            $ids = isset( $ident['identifier']['value'] ) ? array( $ident['identifier'] ) : (array) $ident['identifier'];
+            $facts[] = '- Company ID: ' . implode( ', ', array_map( function ( $i ) use ( $clean ) { return $clean( $i['propertyID'] . ' ' . $i['value'] ); }, $ids ) );
+        }
+        if ( ! empty( $ident['vatID'] ) ) {
+            $facts[] = '- VAT number: ' . $clean( $ident['vatID'] );
+        }
+        if ( ! empty( $ident['founder'] ) ) {
+            $fnd = isset( $ident['founder']['name'] ) ? array( $ident['founder'] ) : (array) $ident['founder'];
+            $facts[] = '- Founders: ' . implode( ', ', array_map( function ( $f ) use ( $clean ) { return $clean( $f['name'] ); }, $fnd ) );
+        }
+        if ( ! empty( $adv['knows_about'] ) && is_array( $adv['knows_about'] ) ) {
+            // v1.1.15 : « Nom | https://... » (lien Wikipedia du schema) → le nom seul.
+            $noms  = array_map( function ( $k ) { $p = explode( '|', (string) $k, 2 ); return $p[0]; }, $adv['knows_about'] );
+            $known = array_values( array_filter( array_map( $clean, $noms ) ) );
+            if ( $known ) {
+                $facts[] = '- Expertise: ' . implode( ', ', $known );
+            }
+        }
+        if ( ! empty( $local['address'] ) && ! empty( $local['city'] ) ) {
+            $ville = trim( ( ! empty( $local['postal_code'] ) ? $local['postal_code'] . ' ' : '' ) . $local['city'] );
+            $parts = array( $local['address'], $ville );
+            if ( ! empty( $local['country'] ) ) {
+                $parts[] = $local['country'];
+            }
+            $facts[] = '- Address: ' . implode( ', ', array_map( $clean, $parts ) );
+        }
+        if ( ! empty( $local['phone'] ) ) {
+            $facts[] = '- Phone: ' . $clean( $local['phone'] );
+        }
+        if ( ! empty( $local['email'] ) && is_email( $local['email'] ) ) {
+            $facts[] = '- Email: ' . $local['email'];
+        }
+
+        $social = ( class_exists( 'HTSFree_Schema_Markup' ) && method_exists( 'HTSFree_Schema_Markup', 'get_social_urls' ) )
+            ? (array) HTSFree_Schema_Markup::get_social_urls() : array();
+        // v1.1.15 : fiche officielle (SIREN) et Wikidata a la suite des profils sociaux.
+        $social = array_values( array_unique( array_merge( $social, isset( $ident['sameAs'] ) ? (array) $ident['sameAs'] : array() ) ) );
+        $liens  = array();
+        foreach ( $social as $s_url ) {
+            $s_url = esc_url_raw( (string) $s_url );
+            if ( '' !== $s_url ) {
+                $liens[] = '[' . self::social_label( $s_url ) . '](' . $s_url . ')';
+            }
+        }
+        if ( $liens ) {
+            $facts[] = '- Profiles: ' . implode( ' · ', $liens );
+        }
+
+        if ( ! $facts ) {
+            return array();
+        }
+        return array_merge( array( '## About', '' ), $facts, array( '' ) );
+    }
+
+    /**
+     * Nom lisible d'un profil social a partir de son domaine (repli : le domaine).
+     *
+     * @param  string $url Adresse du profil.
+     * @return string
+     */
+    private static function social_label( $url ) {
+        $host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+        $host = preg_replace( '/^(www\.|m\.|fr\.)/', '', $host );
+        $noms = array(
+            'linkedin.com'   => 'LinkedIn',
+            'x.com'          => 'X',
+            'twitter.com'    => 'X',
+            'facebook.com'   => 'Facebook',
+            'instagram.com'  => 'Instagram',
+            'youtube.com'    => 'YouTube',
+            'pinterest.com'  => 'Pinterest',
+            'tiktok.com'     => 'TikTok',
+            'github.com'     => 'GitHub',
+            'threads.net'    => 'Threads',
+            'bsky.app'       => 'Bluesky',
+            'wikipedia.org'  => 'Wikipedia',
+            'crunchbase.com' => 'Crunchbase',
+            'g2.com'         => 'G2',
+            'trustpilot.com' => 'Trustpilot',
+            'medium.com'     => 'Medium',
+            'wikidata.org'   => 'Wikidata',
+            'annuaire-entreprises.data.gouv.fr' => 'Official company record',
+        );
+        foreach ( $noms as $domaine => $nom ) {
+            if ( $host === $domaine || substr( $host, -strlen( '.' . $domaine ) ) === '.' . $domaine ) {
+                return $nom;
+            }
+        }
+        return $host;
+    }
+
+    /**
+     * v1.1.14 — section « ## Legal » : politique de confidentialite declaree dans
+     * WordPress, puis mentions legales et conditions trouvees par leur slug. Une page
+     * en noindex n'y figure pas (meme regle que tout le fichier).
+     *
+     * @return string[]
+     */
+    private function legal_lines() {
+        $ids     = array();
+        $privacy = (int) get_option( 'wp_page_for_privacy_policy' );
+        if ( $privacy ) {
+            $ids[] = $privacy;
+        }
+        $slugs = array(
+            'mentions-legales', 'legal-notice', 'legal', 'cgv', 'cgu', 'conditions-generales-de-vente',
+            'conditions-generales-dutilisation', 'conditions-generales', 'terms-and-conditions',
+            'terms-of-service', 'terms', 'politique-de-confidentialite', 'privacy-policy',
+            'cookie-policy', 'politique-cookies', 'politique-de-cookies',
+        );
+        $found = get_posts( array(
+            'post_type'      => 'page',
+            'post_status'    => 'publish',
+            'post_name__in'  => $slugs,
+            'posts_per_page' => 6,
+            'fields'         => 'ids',
+            'orderby'        => 'menu_order',
+            'order'          => 'ASC',
+        ) );
+        $out = array();
+        foreach ( array_unique( array_merge( $ids, array_map( 'intval', (array) $found ) ) ) as $pid ) {
+            if ( $this->is_excluded( $pid ) ) {
+                continue;
+            }
+            $post  = get_post( $pid );
+            $title = str_replace( array( '[', ']', '(', ')' ), '', self::clean_text_for_llmstxt( get_the_title( $post ) ) );
+            if ( '' === $title ) {
+                continue;
+            }
+            $out[] = '- [' . $title . '](' . $this->llms_url( $post ) . ')';
+        }
+        if ( ! $out ) {
+            return array();
+        }
+        return array_merge( array( '## Legal', '' ), $out, array( '' ) );
+    }
+
+    /**
+     * v1.1.14 — le sitemap reellement servi (HTS, Rank Math, Yoast, coeur WordPress).
+     *
+     * @return string
+     */
+    private function sitemap_url() {
+        if ( class_exists( 'HTSFree_Robots' ) && method_exists( 'HTSFree_Robots', 'detect_sitemap_url' ) ) {
+            $url = (string) HTSFree_Robots::detect_sitemap_url();
+            if ( '' !== $url ) {
+                return $url;
+            }
+        }
+        return home_url( '/sitemap.xml' );
     }
 
     /**

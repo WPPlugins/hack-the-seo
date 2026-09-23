@@ -1007,6 +1007,11 @@ class HTSFree_Abilities {
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
+		// v1.1.16 : un type de contenu sans page publique n'a pas de version
+		// Markdown. Meme reponse qu'un ID inconnu.
+		if ( ! is_post_type_viewable( $post->post_type ) ) {
+			return new WP_Error( 'hts_post_not_found', __( 'No post or page with that ID.', 'hack-the-seo' ), array( 'status' => 404 ) );
+		}
 		if ( 'publish' !== $post->post_status ) {
 			return new WP_Error(
 				'hts_not_published',

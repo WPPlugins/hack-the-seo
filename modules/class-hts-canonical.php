@@ -198,7 +198,7 @@ class HTSFree_Canonical {
      * Get canonical URL for archive pages.
      *
      * Logic:
-     *  - Paginated archives (/page/2+) → canonical to page 1 (base URL)
+     *  - Paginated archives (/page/2+) → self-referencing (v1.1.16, was page 1)
      *  - Category / Tag / Author / PostType → self-referencing (page 1)
      *  - Date archives → self-referencing
      *  - Search → no canonical (noindex anyway)
@@ -236,10 +236,19 @@ class HTSFree_Canonical {
             $canonical = home_url( '/' );
         }
 
-        // All archive canonicals point to page 1 — strip /page/N/
+        // v1.1.16 (report du payant 4.1.129) — chaque page paginee declare SA PROPRE
+        // canonique. Pointer /categorie/page/2/ vers /categorie/ fait traiter la page 2
+        // comme un doublon de la page 1 : Google la desindexe, avec tout ce qui n'est
+        // liste QUE sur les pages 2 et suivantes. Google demande l'auto-canonique sur
+        // les pages paginees depuis l'abandon de rel=next/prev (2019).
         if ( ! empty( $canonical ) && is_paged() ) {
-            // Already pointing to base URL (page 1), no pagination appended
-            // get_term_link / get_author_posts_url already return base URLs
+            $page = (int) get_query_var( 'paged' );
+            if ( $page > 1 ) {
+                global $wp_rewrite;
+                $canonical = ( $wp_rewrite && $wp_rewrite->using_permalinks() )
+                    ? trailingslashit( $canonical ) . trailingslashit( $wp_rewrite->pagination_base . '/' . $page )
+                    : add_query_arg( 'paged', $page, $canonical );
+            }
         }
 
         return $canonical;

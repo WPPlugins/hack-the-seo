@@ -290,7 +290,9 @@ class HTSFree_Cannibalization {
         $kw_map = array(); // keyword => [ post_ids ]
         foreach ( $posts as $p ) {
             $kw = get_post_meta( $p->ID, '_hts_focus_keyword', true );
-            if ( ! $kw ) $kw = get_post_meta( $p->ID, 'rank_math_focus_keyword', true );
+            // v1.1.18 : Rank Math range plusieurs mots-cles separes par des virgules ; le premier est
+            // le principal. Compare en bloc, « seo, seo local » ne rejoignait jamais « seo ».
+            if ( ! $kw ) $kw = trim( (string) strtok( (string) get_post_meta( $p->ID, 'rank_math_focus_keyword', true ), ',' ) );
             if ( ! $kw ) $kw = get_post_meta( $p->ID, '_yoast_wpseo_focuskw', true );
             if ( empty( $kw ) ) continue;
 
@@ -2406,7 +2408,35 @@ class HTSFree_Cannibalization {
         }
         unset( $pair );
 
-        if ( ! $found ) wp_send_json_error( 'Pair not found.' );
+        /*
+         * v1.1.18 : un groupe est une chaine de paires (A-B, B-C) : le bouton « ce n'est pas
+         * un doublon : C » visait la paire (pilier A, C), qui n'existe pas. On ecarte alors
+         * les paires reelles qui relient C aux autres pages du groupe.
+         */
+        $page_id = isset( $_POST['page_id'] ) ? absint( $_POST['page_id'] ) : 0;
+        if ( ! $found && $page_id > 0 ) {
+            $ids    = array_map( 'intval', explode( '_', $pair_key ) );
+            $groupe = array();
+            foreach ( (array) ( $this->get_groups()['groups'] ?? array() ) as $g ) {
+                $membres = array_map( 'intval', wp_list_pluck( (array) ( $g['pages'] ?? array() ), 'post_id' ) );
+                if ( in_array( $page_id, $membres, true ) && ! array_diff( $ids, $membres ) ) {
+                    $groupe = $membres;
+                    break;
+                }
+            }
+            foreach ( $pairs as &$pair ) {
+                $a = (int) $pair['post_a'];
+                $b = (int) $pair['post_b'];
+                if ( ( 'dismissed' !== ( $pair['status'] ?? '' ) )
+                    && ( ( $a === $page_id && in_array( $b, $groupe, true ) ) || ( $b === $page_id && in_array( $a, $groupe, true ) ) ) ) {
+                    $pair['status'] = 'dismissed';
+                    $found = true;
+                }
+            }
+            unset( $pair );
+        }
+
+        if ( ! $found ) wp_send_json_error( __( 'Pair not specified.', 'hack-the-seo' ) );
 
         $data['pairs'] = $pairs;
         // `scores_stale` est une clé de SERVICE calculée par get_pairs() : elle n'a rien à

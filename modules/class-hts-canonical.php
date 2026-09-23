@@ -274,7 +274,46 @@ class HTSFree_Canonical {
         if ( class_exists( 'HTSFree_Robots' ) && HTSFree_Robots::is_noindex( $post_id ) ) return '';
 
         $s = self::get_settings();
-        return $s['self_referencing'] === '1' ? get_permalink( $post_id ) : '';
+        if ( $s['self_referencing'] !== '1' ) return '';
+        // v1.1.18 : contenu decoupe par <!--nextpage--> (ou pagination des commentaires) :
+        // la page 2+ declarait la canonique de la page 1 et se faisait traiter en doublon.
+        // wp_get_canonical_url() du coeur ajoute la pagination, mais seulement pour le
+        // contenu de la requete courante : ailleurs (ecrans d'admin) il rend le permalien.
+        // Canonique manuelle, gagnant de conflit et regle noindex (plus haut) inchanges.
+        return self::auto_canonique_singuliere( $post_id );
+    }
+
+    /**
+     * v1.1.18 : auto-canonique d'un contenu singulier, pagination comprise.
+     *
+     * @param int $post_id Contenu.
+     * @return string|false Permalien pagine, ou retour de get_permalink() en repli.
+     */
+    private static function auto_canonique_singuliere( $post_id ) {
+        $permalien = get_permalink( $post_id );
+        // Rend false hors statut « publish » (brouillon previsualise, piece jointe) :
+        // on garde alors le permalien, comme avant.
+        $url = wp_get_canonical_url( $post_id );
+        if ( ! is_string( $url ) || '' === $url ) {
+            return $permalien;
+        }
+        // Une canonique ne porte pas d'ancre : la pagination des commentaires du coeur
+        // ajoute « #comments ».
+        $morceaux = explode( '#', $url, 2 );
+        $url      = $morceaux[0];
+
+        // Accueil en page statique : le coeur ecrit /2/, adresse qui n'existe pas ; la page 2
+        // de l'accueil vit sous /page/2/ (meme forme que _wp_link_page() et la pagination d'une
+        // boucle de requete).
+        $page = (int) get_query_var( 'page' );
+        if ( $page >= 2 && ! get_query_var( 'cpage' ) && get_option( 'permalink_structure' )
+            && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === (int) $post_id
+            && get_queried_object_id() === (int) $post_id ) {
+            global $wp_rewrite;
+            $base = ( $wp_rewrite && ! empty( $wp_rewrite->pagination_base ) ) ? $wp_rewrite->pagination_base : 'page';
+            $url  = trailingslashit( $permalien ) . user_trailingslashit( $base . '/' . $page, 'single_paged' );
+        }
+        return $url;
     }
 
     public static function is_canonical( $pid ) {

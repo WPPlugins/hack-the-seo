@@ -322,7 +322,7 @@ class HTSFree_Abilities {
 				'category'            => $analysis,
 				'input_schema'        => $this->no_input_schema(),
 				'execute_callback'    => array( $this, 'exec_site_global_score' ),
-				'permission_callback' => array( $this, 'can_read_post_data' ),
+				'permission_callback' => array( $this, 'can_read_site_data' ), // v1.1.18 : aligne sur capability_for().
 				'meta'                => $this->readonly_meta(),
 			)
 		);
@@ -337,7 +337,7 @@ class HTSFree_Abilities {
 				'category'            => $analysis,
 				'input_schema'        => $this->no_input_schema(),
 				'execute_callback'    => array( $this, 'exec_cannibalization_pairs' ),
-				'permission_callback' => array( $this, 'can_read_post_data' ),
+				'permission_callback' => array( $this, 'can_read_site_data' ), // v1.1.18 : aligne sur capability_for().
 				'meta'                => $this->readonly_meta(),
 			)
 		);
@@ -792,13 +792,17 @@ class HTSFree_Abilities {
 	/**
 	 * Valide un identifiant de contenu et rend l'objet.
 	 *
-	 * @param mixed $input Entrée.
+	 * @param mixed  $input Entrée.
+	 * @param string $cap   Capacité exigée sur CE contenu (meta-capacité WordPress).
 	 * @return WP_Post|WP_Error
 	 */
-	private function post_from( $input ) {
+	private function post_from( $input, $cap = 'edit_post' ) {
 		$pid  = is_array( $input ) && isset( $input['postId'] ) ? (int) $input['postId'] : 0;
 		$post = $pid > 0 ? get_post( $pid ) : null;
-		if ( ! $post ) {
+		// v1.1.18 : edit_posts ouvre l'ability, mais chaque contenu se controle a part :
+		// un contributeur ne lit pas le brouillon d'un autre auteur. Meme reponse qu'un
+		// ID inconnu, pour ne pas reveler qu'un contenu existe.
+		if ( ! $post || ! current_user_can( $cap, $post->ID ) ) {
 			return new WP_Error( 'hts_post_not_found', __( 'No post or page with that ID.', 'hack-the-seo' ), array( 'status' => 404 ) );
 		}
 		return $post;
@@ -1003,7 +1007,7 @@ class HTSFree_Abilities {
 	 * @return array|WP_Error
 	 */
 	public function exec_page_markdown( $input = array() ) {
-		$post = $this->post_from( $input );
+		$post = $this->post_from( $input, 'read_post' );
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}

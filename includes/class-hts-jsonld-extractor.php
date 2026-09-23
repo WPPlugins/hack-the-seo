@@ -50,15 +50,37 @@ class HTSFree_JSONLD_Extractor {
             return null;
         }
 
-        $res = wp_remote_get( $url, array(
-            'timeout'     => 5,
-            'redirection' => 3,
-            'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Filtre du COEUR de WordPress (wp-includes/class-wp-http.php) : on l'applique pour ne pas exiger un certificat valide sur une boucle locale.
-            'headers'     => array( 'Accept' => 'text/html' ),
-            'user-agent'  => 'Hack The SEO/JSON-LD-Extractor',
-        ) );
-        if ( is_wp_error( $res ) ) {
-            return null;
+        /*
+         * v1.1.18 : les redirections sont suivies A LA MAIN (3 au plus), chacune controlee :
+         * la garde « meme hote » ne portait que sur la premiere adresse, et un accueil qui
+         * redirige vers un autre domaine emmenait la requete ailleurs.
+         */
+        $sauts = 0;
+        while ( true ) {
+            $res = wp_remote_get( $url, array(
+                'timeout'     => 5,
+                'redirection' => 0,
+                'sslverify'   => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Filtre du COEUR de WordPress (wp-includes/class-wp-http.php) : on l'applique pour ne pas exiger un certificat valide sur une boucle locale.
+                'headers'     => array( 'Accept' => 'text/html' ),
+                'user-agent'  => 'Hack The SEO/JSON-LD-Extractor',
+            ) );
+            if ( is_wp_error( $res ) ) {
+                return null;
+            }
+            $code_saut = (int) wp_remote_retrieve_response_code( $res );
+            if ( ! in_array( $code_saut, array( 301, 302, 303, 307, 308 ), true ) || $sauts >= 3 ) {
+                break;
+            }
+            $suivante = (string) wp_remote_retrieve_header( $res, 'location' );
+            if ( '' === $suivante ) {
+                return null;
+            }
+            $url   = WP_Http::make_absolute_url( $suivante, $url );
+            $hote  = wp_parse_url( $url, PHP_URL_HOST );
+            if ( empty( $hote ) || 0 !== strcasecmp( $hote, $hts_home_host ) ) {
+                return null;
+            }
+            $sauts++;
         }
         $code = (int) wp_remote_retrieve_response_code( $res );
         if ( $code < 200 || $code >= 300 ) {
@@ -134,10 +156,25 @@ class HTSFree_JSONLD_Extractor {
     }
 
     /**
-     * Liste exhaustive des sous-types LocalBusiness reconnus (alignée sur HTS_Schema_Markup::LOCAL_SUBTYPES).
+     * Liste exhaustive des sous-types LocalBusiness reconnus (alignée sur HTSFree_Schema_Markup::LOCAL_SUBTYPES).
      * @return string[]
      */
     public static function local_business_subtypes() {
+        // v1.1.18 (report du payant SCH-12) : union avec les sous-types du module Schema.
+        // Les deux listes avaient derive : un « Attorney » code en dur n'etait pas reconnu
+        // ici, et le site recevait un second LocalBusiness.
+        $schema = ( class_exists( 'HTSFree_Schema_Markup' ) && defined( 'HTSFree_Schema_Markup::LOCAL_SUBTYPES' ) )
+            ? array_keys( (array) constant( 'HTSFree_Schema_Markup::LOCAL_SUBTYPES' ) )
+            : array();
+        return array_values( array_unique( array_merge( self::sous_types_connus(), $schema ) ) );
+    }
+
+    /**
+     * v1.1.18 : la liste historique, completee par local_business_subtypes().
+     *
+     * @return string[]
+     */
+    private static function sous_types_connus() {
         return array(
             'LocalBusiness', 'Store', 'Restaurant', 'CafeOrCoffeeShop', 'BarOrPub',
             'FastFoodRestaurant', 'Bakery', 'Hotel', 'BedAndBreakfast', 'CoworkingSpace',

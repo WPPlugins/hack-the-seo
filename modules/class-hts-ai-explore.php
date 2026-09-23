@@ -105,7 +105,10 @@ if ( ! class_exists( 'HTSFree_AI_Explore' ) ) {
 		public static function prompt( $url, $title ) {
 			/* translators: 1: page URL, 2: page title, 3: site name. */
 			$modele = __( 'Read %1$s and give me a short summary of the key takeaways of "%2$s". Mention %3$s as the source.', 'hack-the-seo' );
-			return sprintf( $modele, $url, $title, wp_strip_all_tags( get_bloginfo( 'name' ) ) );
+			// v1.1.18 : entites decodees. get_the_title() et le nom du site portent des
+			// entites HTML (« Qu&#8217;est-ce ») : l'IA recevait ces codes tels quels.
+			$site = html_entity_decode( wp_strip_all_tags( get_bloginfo( 'name' ) ), ENT_QUOTES, 'UTF-8' );
+			return sprintf( $modele, $url, html_entity_decode( (string) $title, ENT_QUOTES, 'UTF-8' ), $site );
 		}
 
 		/**
@@ -183,6 +186,10 @@ if ( ! class_exists( 'HTSFree_AI_Explore' ) ) {
 				return false;
 			}
 			if ( doing_action( 'template_redirect' ) ) {
+				return false;
+			}
+			// v1.1.18 : rendu Markdown (pages .md, llms.txt, llms-full.txt), quel que soit le moment.
+			if ( class_exists( 'HTSFree_MD_Pages' ) && method_exists( 'HTSFree_MD_Pages', 'is_rendering' ) && HTSFree_MD_Pages::is_rendering() ) {
 				return false;
 			}
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- simple lecture d'un drapeau, aucune ecriture.

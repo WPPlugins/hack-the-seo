@@ -337,6 +337,13 @@ class HTSFree_Health_Check {
             return $this->result( 'warn', __( 'Schema module disabled by the user.', 'hack-the-seo' ) );
         }
 
+        // v1.1.18 : quand l'ecran Recouvrements laisse les donnees structurees a un autre
+        // plugin SEO (le reglage par defaut a cote de Yoast), ce plugin n'emet rien : le
+        // marqueur absent n'est pas un echec.
+        if ( class_exists( 'HTSFree_Meta_Tags' ) && method_exists( 'HTSFree_Meta_Tags', 'htsfree_owns' ) && ! HTSFree_Meta_Tags::htsfree_owns( 'schema' ) ) {
+            return $this->result( 'ok', __( 'Another SEO plugin active', 'hack-the-seo' ) );
+        }
+
         $posts = get_posts( array( 'post_type' => 'post', 'post_status' => 'publish', 'numberposts' => 2, 'orderby' => 'rand' ) );
         if ( empty( $posts ) ) {
             return $this->result( 'warn', __( 'No published post to test.', 'hack-the-seo' ) );
@@ -613,7 +620,11 @@ class HTSFree_Health_Check {
             'aioseo'    => array( 'name' => 'All in One SEO', 'patterns' => array( 'all in one seo', 'aioseo' ) ),
             'seopress'  => array( 'name' => 'SEOPress',       'patterns' => array( 'seopress' ) ),
         );
+        // v1.1.18 : un concurrent qui emet ses balises n'est une anomalie que si l'ecran
+        // Recouvrements a confie ces balises a CE plugin. Sinon c'est le fonctionnement voulu.
+        $hts_prend_metas = ! class_exists( 'HTSFree_Meta_Tags' ) || ! method_exists( 'HTSFree_Meta_Tags', 'htsfree_owns' ) || HTSFree_Meta_Tags::htsfree_owns( 'meta_tags' );
         foreach ( $markers as $slug => $marker ) {
+            if ( ! $hts_prend_metas ) break;
             if ( ! isset( $active_seo[ $slug ] ) ) continue; // Plugin not active → no false alarm.
             foreach ( $marker['patterns'] as $pattern ) {
                 if ( stripos( $head, $pattern ) !== false ) {
@@ -828,15 +839,23 @@ class HTSFree_Health_Check {
 
             $state = &$breaker[ $key ];
 
+            /*
+             * v1.1.18 : plus de mise « en pause ». is_module_ok() n'a aucun appelant : aucun
+             * module ne s'arretait jamais, mais l'ecran affichait « Paused » et un e-mail
+             * annoncait « automatically disabled ». On compte les echecs, sans rien promettre
+             * de faux ; un etat « disabled » deja enregistre est remis a « ok ».
+             */
+            if ( ( $state['status'] ?? '' ) === 'disabled' ) {
+                $state['status']      = 'ok';
+                $state['last_change'] = current_time( 'mysql' );
+            }
             if ( ( $r['status'] ?? '' ) === 'fail' ) {
                 $state['fail_count'] = ( $state['fail_count'] ?? 0 ) + 1;
-
-                if ( $state['fail_count'] >= self::BREAKER_THRESHOLD && ( $state['status'] ?? '' ) !== 'disabled' ) {
-                    $state['status']      = 'disabled';
-                    $state['last_change'] = current_time( 'mysql' );
-                    $state['reason']      = $r['message'] ?? '';
+                // Alerte (si l'utilisateur les a acceptees, voir send_alert) une seule fois,
+                // au seuil, avec un message vrai.
+                if ( self::BREAKER_THRESHOLD === (int) $state['fail_count'] ) {
                     /* translators: 1: test name, 2: number of consecutive failures, 3: last failure message. */
-                    $alerts[] = sprintf( __( '%1$s: automatically disabled after %2$d failures. %3$s', 'hack-the-seo' ), ( $tests[ $key ]['name'] ?? $key ), $state['fail_count'], ( $r['message'] ?? '' ) );
+                    $alerts[] = sprintf( __( '%1$s: failed %2$d times in a row. %3$s', 'hack-the-seo' ), ( $tests[ $key ]['name'] ?? $key ), $state['fail_count'], ( $r['message'] ?? '' ) );
                 }
             } elseif ( ( $r['status'] ?? '' ) === 'ok' ) {
                 // Auto-recovery: if was disabled and now OK → re-enable
@@ -851,7 +870,7 @@ class HTSFree_Health_Check {
 
         update_option( self::OPTION_BREAKER, $breaker, false );
 
-        // Send alert if modules were disabled
+        // Send alert if a test keeps failing
         if ( ! empty( $alerts ) ) {
             $this->send_alert( $alerts );
         }

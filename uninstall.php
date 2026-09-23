@@ -44,6 +44,7 @@ $htsfree_paid_present = file_exists( WP_PLUGIN_DIR . '/hacktheseo/hack-the-seo-l
  * le fichier principal n'est pas chargé en contexte de désinstallation.
  */
 $htsfree_crons = array(
+	'htsfree_weekly_report', // v1.1.18 : manquait a la liste.
 	'htsfree_crawls_rotate',
 	'htsfree_redirects_cleanup',
 	'htsfree_sitemap_cron',
@@ -55,12 +56,10 @@ $htsfree_crons = array(
  * Crons dont le NOM est partagé avec le payant (miroir de hts_free_deactivate()).
  * Tant que le payant est présent, ils lui appartiennent : ne pas les toucher.
  */
-$htsfree_shared_crons = array(
-	'htsfree_sitemap_cron',
-	'htsfree_redirects_cleanup',
-	'htsfree_global_score_weekly_snapshot',
-	'htsfree_sitemap_first_generation',
-);
+// v1.1.18 : depuis le passage au prefixe htsfree_, AUCUN nom de cron n'est
+// commun avec le payant (qui garde ses hts_*). La liste gardait les crons du
+// gratuit en place des que le payant etait present, et ils restaient orphelins.
+$htsfree_shared_crons = array();
 
 /*
  * Réglages de COMPORTEMENT propres au gratuit (jamais lus par le payant -
@@ -182,11 +181,12 @@ if ( ! function_exists( 'htsfree_uninstall_site' ) ) {
 		// Métadonnées d'auteur (profil SEO) : le module Author Schema écrit des
 		// clés usermeta NON préfixées underscore (hts_job_title, hts_linkedin,
 		// hts_author_*...). RGPD : la purge "complète" doit les retirer aussi.
-		$wpdb->query(
-			"DELETE FROM {$wpdb->usermeta}
-			 WHERE meta_key LIKE 'hts\_%'
-			    OR meta_key LIKE '\_hts\_%'"
-		);
+		// v1.1.18 : la table usermeta est COMMUNE a tout le reseau. En multisite, elle
+		// n'est purgee qu'une fois, et seulement si TOUS les sites ont demande la purge
+		// (voir la boucle en fin de fichier) : un sous-site ne vide pas les profils des autres.
+		if ( ! is_multisite() ) {
+			htsfree_uninstall_usermeta();
+		}
 
 		// Tables du plugin gratuit.
 		$htsfree_tables = array(
@@ -253,15 +253,37 @@ function htsfree_uninstall_files() {
  * Exécution : par sous-site en multisite (les tables/options/crons sont créés
  * par site via $wpdb->prefix), sinon sur le site courant uniquement.
  */
+/**
+ * v1.1.18 : purge des métadonnées d'auteur du plugin (table commune au réseau).
+ *
+ * @return void
+ */
+function htsfree_uninstall_usermeta() {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall cleanup of the plugin's own user meta (literal LIKE patterns, no user input).
+	$wpdb->query(
+		"DELETE FROM {$wpdb->usermeta}
+		 WHERE meta_key LIKE 'hts\\_%'
+		    OR meta_key LIKE '\\_hts\\_%'"
+	);
+}
+
 $htsfree_any_purge = false;
 if ( is_multisite() ) {
-	foreach ( get_sites( array( 'fields' => 'ids' ) ) as $htsfree_blog_id ) {
+	$htsfree_all_purge = true;
+	// v1.1.18 : 'number' => 0, sinon get_sites() s'arrete aux 100 premiers sites.
+	foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $htsfree_blog_id ) {
 		switch_to_blog( $htsfree_blog_id );
 		if ( htsfree_uninstall_site( $htsfree_paid_present, $htsfree_shared_crons, $htsfree_crons, $htsfree_options ) ) {
 			$htsfree_any_purge = true;
 			htsfree_uninstall_files();
+		} else {
+			$htsfree_all_purge = false;
 		}
 		restore_current_blog();
+	}
+	if ( $htsfree_all_purge && $htsfree_any_purge ) {
+		htsfree_uninstall_usermeta();
 	}
 } else {
 	$htsfree_any_purge = htsfree_uninstall_site( $htsfree_paid_present, $htsfree_shared_crons, $htsfree_crons, $htsfree_options );

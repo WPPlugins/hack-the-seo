@@ -361,7 +361,14 @@ class HTSFree_Weekly_Report {
 		$corps .= self::url_desabonnement();
 		$corps .= "\n\n" . __( 'Sent by the Hack The SEO plugin, from your own site. Nothing was sent anywhere else.', 'hack-the-seo' ) . "\n";
 
-		return (bool) wp_mail( $dest, $sujet, $corps );
+		// v1.1.18 : desabonnement standard (RFC 8058) : les messageries l'affichent en un
+		// bouton et l'appellent en POST, jamais en ouvrant simplement le lien.
+		$entetes = array(
+			'List-Unsubscribe: <' . self::url_desabonnement() . '>',
+			'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
+		);
+
+		return (bool) wp_mail( $dest, $sujet, $corps, $entetes );
 	}
 
 	/* ------------------------------------------------------------------ */
@@ -411,6 +418,26 @@ class HTSFree_Weekly_Report {
 				esc_html__( 'This unsubscribe link is no longer valid.', 'hack-the-seo' ),
 				esc_html__( 'Weekly report', 'hack-the-seo' ),
 				array( 'response' => 403 )
+			);
+		}
+
+		/*
+		 * v1.1.18 : ouvrir le lien ne desabonne plus, il demande confirmation. Les
+		 * antivirus de messagerie d'entreprise ouvrent chaque lien d'un e-mail pour
+		 * l'analyser : le rapport s'eteignait sans que personne n'ait clique. Seul
+		 * un POST desabonne (bouton ci-dessous, ou desabonnement en un clic de la
+		 * messagerie, voir envoyer()).
+		 */
+		$methode = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+		if ( 'POST' !== $methode ) {
+			$page = '<p>' . esc_html__( 'Do you want to stop receiving the weekly report by email?', 'hack-the-seo' ) . '</p>'
+				. '<form method="post" action="' . esc_url( self::url_desabonnement() ) . '">'
+				. '<p><button type="submit" class="button button-primary">' . esc_html__( 'Confirm', 'hack-the-seo' ) . '</button></p>'
+				. '</form>';
+			wp_die(
+				$page, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- chaque morceau est echappe ci-dessus (esc_html__, esc_url).
+				esc_html__( 'Weekly report', 'hack-the-seo' ),
+				array( 'response' => 200 )
 			);
 		}
 

@@ -815,8 +815,11 @@ CSS
 		self::toast_modal_css();
 		$js  = '';
 		$js .= 'window._htsToast=function(m,t){var e=document.getElementById("hts-g-toast");if(!e){e=document.createElement("div");e.id="hts-g-toast";document.body.appendChild(e)}e.className="hts-g-toast"+(t?" "+t:"")+" show";e.textContent=m;clearTimeout(e._t);e._t=setTimeout(function(){e.className="hts-g-toast"},3000)};';
+		// v1.1.18 : libelles traduits. « Annuler » et « Confirmer » etaient ecrits en francais
+		// dans toutes les confirmations, quelle que soit la langue de l'administration.
+		$js .= 'window._htsL={c:' . wp_json_encode( esc_html__( 'Cancel', 'hack-the-seo' ) ) . ',o:' . wp_json_encode( esc_html__( 'Confirm', 'hack-the-seo' ) ) . '};';
 		$js .= 'window._htsConfirm=function(title,msg,okL,cls){return new Promise(function(res){var o=document.createElement("div");o.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99998;display:flex;align-items:center;justify-content:center";var d=document.createElement("div");d.style.cssText="background:var(--hts-bg,#fff);border-radius:14px;padding:28px 32px;max-width:420px;width:90%;box-shadow:0 8px 30px rgba(0,0,0,.15);font-family:var(--hts-font)";';
-		$js .= 'd.innerHTML=\'<div style="font-size:16px;font-weight:700;margin-bottom:8px">\'+title+\'</div><div style="font-size:13px;color:var(--hts-text-2);margin-bottom:20px;line-height:1.5">\'+msg+\'</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="hc">Annuler</button><button class="ho">\'+((okL)||"Confirmer")+\'</button></div>\';';
+		$js .= 'd.innerHTML=\'<div style="font-size:16px;font-weight:700;margin-bottom:8px">\'+title+\'</div><div style="font-size:13px;color:var(--hts-text-2);margin-bottom:20px;line-height:1.5">\'+msg+\'</div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="hc">\'+window._htsL.c+\'</button><button class="ho">\'+((okL)||window._htsL.o)+\'</button></div>\';';
 		$js .= 'var bC=d.querySelector(".hc"),bO=d.querySelector(".ho");';
 		$js .= 'bC.style.cssText="padding:8px 16px;border-radius:8px;border:1px solid var(--hts-border);background:var(--hts-bg);font-size:13px;font-weight:600;cursor:pointer;color:var(--hts-text-2)";';
 		$js .= 'bO.style.cssText="padding:8px 16px;border-radius:8px;border:none;background:"+(cls==="danger"?"var(--hts-danger)":"var(--hts-accent)")+";color:#fff;font-size:13px;font-weight:700;cursor:pointer";';

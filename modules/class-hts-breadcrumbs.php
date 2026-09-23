@@ -44,7 +44,7 @@ class HTSFree_Breadcrumbs {
         // ── Cockpit guard: if module is OFF, no breadcrumbs ──
         if ( get_option( 'htsfree_module_breadcrumbs', '0' ) !== '1' ) return;
 
-        $settings = self::get_settings();
+        $settings = self::get_settings( false );
         if ( $settings['enabled'] !== '1' ) return;
 
         // JSON-LD in wp_head (always if mode includes json)
@@ -89,9 +89,16 @@ class HTSFree_Breadcrumbs {
      *  SETTINGS
      * ══════════════════════════════════════════════ */
 
-    public static function get_settings() {
+    public static function get_settings( $avec_libelle = true ) {
         $saved    = get_option( self::OPTION_KEY, array() );
         $settings = wp_parse_args( $saved, self::$defaults );
+
+        // v1.1.18 : init() tourne sur plugins_loaded, avant init : y appeler __() chargeait
+        // le domaine trop tot (notice « _load_textdomain_just_in_time » a chaque requete, et
+        // mauvaise langue avec Polylang ou WPML). init() n'a pas besoin du libelle.
+        if ( ! $avec_libelle ) {
+            return $settings;
+        }
 
         /*
          * Le libelle d'accueil ne peut pas porter __() dans le tableau de

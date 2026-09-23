@@ -1160,7 +1160,9 @@ $hts_wizard_js = strtr(
 				'stillActive'   => __( '%s is still active, so it is still producing the output and your import is not visible yet. Nothing is duplicated.', 'hack-the-seo' ),
 				/* translators: %s: name of the previous SEO plugin that was deactivated. */
 				'allGood'       => __( '%s is deactivated. The migration is complete.', 'hack-the-seo' ),
-				'rollbackAsk'   => __( 'Roll back the migration?\n\nThe imported redirects will be deleted. The imported metas will be kept.', 'hack-the-seo' ),
+				// v1.1.18 : les « \n » de cette chaine sont litteraux (guillemets simples) ; la
+				// confirmation affichait « \n\n » en clair. Convertis ici, sans changer la chaine.
+				'rollbackAsk'   => str_replace( '\n', "\n", __( 'Roll back the migration?\n\nThe imported redirects will be deleted. The imported metas will be kept.', 'hack-the-seo' ) ),
 				'rollbackDone'  => __( 'Migration rolled back. The page will reload.', 'hack-the-seo' ),
 				'previewKo'     => __( 'The preview failed:', 'hack-the-seo' ),
 				'oldPlugin'     => __( 'the previous plugin', 'hack-the-seo' ),

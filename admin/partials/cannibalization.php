@@ -779,7 +779,10 @@ $hts_cb_js = <<<'HTSJS'
 				   gestionnaire, donc le &#39; produit par esc() y redevient une apostrophe
 				   et referme la chaîne JS (titre d'article = exécution de code dans
 				   wp-admin). La clé passe par un data-*, le clic par délégation. */
-				html += '<button type="button" class="hts-ds-btn hts-ds-btn--sm" data-cb-dismiss="' + esc( pairKey( bestId, other.post_id ) ) + '">'
+				/* v1.1.18 : data-cb-page = la page a sortir du groupe. Un groupe est une CHAINE de
+				   paires : (pilier, page) n'existe pas toujours, le serveur retrouve alors les
+				   paires reelles qui relient cette page au groupe. */
+				html += '<button type="button" class="hts-ds-btn hts-ds-btn--sm" data-cb-dismiss="' + esc( pairKey( bestId, other.post_id ) ) + '" data-cb-page="' + ( parseInt( other.post_id, 10 ) || 0 ) + '">'
 					/* Pas de tiret cadratin dans une chaîne client (règle projet). */
 					+ esc(L.ignore) + ': ' + esc( trimStr( other.title, 28 ) ) + '</button>';
 			}
@@ -1095,16 +1098,16 @@ $hts_cb_js = <<<'HTSJS'
 		if ( ! btn ) { return; }
 		e.preventDefault();
 		e.stopPropagation();
-		window.htsCbDismiss( btn.getAttribute('data-cb-dismiss') );
+		window.htsCbDismiss( btn.getAttribute('data-cb-dismiss'), btn.getAttribute('data-cb-page') || 0 );
 	});
 
-	window.htsCbDismiss = function( key ){
+	window.htsCbDismiss = function( key, page ){
 		showModal({
 			title: L.ignoreT,
 			body: L.ignoreB,
 			confirmText: L.ignore,
 			onConfirm: function(){
-				htsPost('htsfree_cannibal_dismiss', { pair_key: key })
+				htsPost('htsfree_cannibal_dismiss', { pair_key: key, page_id: parseInt( page, 10 ) || 0 })
 					.then(function( res ){
 						if ( res && res.success ) { toast( L.ignoreOk ); reloadLists(); }
 						else { toast( L.errPrefix + ( ( res && res.data ) || '' ), true ); }

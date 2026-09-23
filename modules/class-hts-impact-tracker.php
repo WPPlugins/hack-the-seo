@@ -386,7 +386,30 @@ class HTSFree_Impact_Tracker {
      */
     public function detect_ai_bot() {
         if ( is_admin() || ! is_singular() ) return;
+        $this->record_crawl( get_queried_object() );
+    }
 
+    /**
+     * v1.1.18 : passage d'un robot sur la version Markdown (.md) d'un contenu.
+     *
+     * Les URL .md sont servies avant template_redirect (puis exit) : detect_ai_bot()
+     * ne les voyait jamais, alors que c'est le format servi aux agents IA. Meme
+     * ligne que pour la page HTML (meme contenu, meme table).
+     *
+     * @param WP_Post $post Contenu servi.
+     * @return void
+     */
+    public static function track_markdown_visit( $post ) {
+        ( new self() )->record_crawl( $post );
+    }
+
+    /**
+     * Enregistre le passage d'un robot IA ou SEO sur un contenu publie.
+     *
+     * @param mixed $post Contenu (WP_Post attendu).
+     * @return void
+     */
+    public function record_crawl( $post ) {
         $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
         if ( empty( $ua ) ) return;
 
@@ -408,8 +431,7 @@ class HTSFree_Impact_Tracker {
 
         if ( get_option( 'htsfree_module_impact_tracker', '1' ) !== '1' ) return;
 
-        $post = get_queried_object();
-        if ( ! $post || ! isset( $post->ID ) || $post->post_status !== 'publish' ) return;
+        if ( ! $post || ! isset( $post->ID, $post->post_status ) || $post->post_status !== 'publish' ) return;
 
         // Plafond : 1 crawl par robot + page par heure. Le transient n'est posé
         // qu'APRÈS un INSERT réussi (plus bas) : si la table est absente (fenêtre
@@ -417,7 +439,10 @@ class HTSFree_Impact_Tracker {
         // échoue, le prochain hit du même bot doit pouvoir réessayer au lieu d'être
         // bloqué 1 h sur un échec silencieux — sinon double perte : le hit ET
         // l'heure qui suit pour la même paire bot+page.
-        $rl_key = 'htsfree_cr_' . substr( md5( $bot_source . '|' . $post->ID ), 0, 12 );
+        // v1.1.18 : le plafond vaut par AGENT, pas par famille. GPTBot, OAI-SearchBot et
+        // ChatGPT-User partagent la famille « chatgpt » : un passage de GPTBot masquait
+        // pendant une heure celui d'OAI-SearchBot sur la meme page (metiers differents).
+        $rl_key = 'htsfree_cr_' . substr( md5( $this->matched_agent( $ua ) . '|' . $post->ID ), 0, 12 );
         if ( get_transient( $rl_key ) ) return;
 
         // Temps de réponse (depuis le démarrage de PHP).
@@ -472,6 +497,23 @@ class HTSFree_Impact_Tracker {
      * @param string $ua User-Agent string.
      * @return string|false Bot source slug or false.
      */
+    /**
+     * v1.1.18 : motif d'agent reconnu dans le User-Agent (« OAI-SearchBot »...).
+     *
+     * @param string $ua User-Agent.
+     * @return string Motif, ou le User-Agent lui-meme a defaut.
+     */
+    private function matched_agent( $ua ) {
+        foreach ( array_merge( array_values( self::$ai_bots ), array_values( self::$seo_bots ) ) as $patterns ) {
+            foreach ( $patterns as $pattern ) {
+                if ( stripos( $ua, $pattern ) !== false ) {
+                    return strtolower( $pattern );
+                }
+            }
+        }
+        return (string) $ua;
+    }
+
     public function match_seo_bot( $ua ) {
         foreach ( self::$seo_bots as $slug => $patterns ) {
             foreach ( $patterns as $pattern ) {
@@ -601,7 +643,7 @@ class HTSFree_Impact_Tracker {
         }
 
         // Rate limit : 1 visite max par IP + page par 30 minutes (transient hts_vrl_*).
-        $ip_hash       = md5( $this->get_visitor_ip() . '|' . $post_id );
+        $ip_hash       = wp_hash( $this->get_visitor_ip() . '|' . $post_id ); // v1.1.18 : empreinte salee.
         $transient_key = 'htsfree_vrl_' . substr( $ip_hash, 0, 16 );
         if ( get_transient( $transient_key ) ) {
             $this->update_engagement( $post_id, $referrer, $active_time, $scroll_depth );
@@ -1152,7 +1194,7 @@ class HTSFree_Impact_Tracker {
         ) );
         $engaged_data = array();
         foreach ( $top_engaged as $row ) {
-            if ( function_exists( 'hts_is_utility_page' ) && hts_is_utility_page( (int) $row->post_id ) ) continue;
+            if ( function_exists( 'htsfree_is_utility_page' ) && htsfree_is_utility_page( (int) $row->post_id ) ) continue;
             $engaged_data[] = array(
                 'post_id'    => (int) $row->post_id,
                 'title'      => get_the_title( $row->post_id ),
@@ -1193,7 +1235,7 @@ class HTSFree_Impact_Tracker {
         ) );
         $stale = array();
         foreach ( $stale_posts as $sp ) {
-            if ( function_exists( 'hts_is_utility_page' ) && hts_is_utility_page( (int) $sp->ID ) ) continue;
+            if ( function_exists( 'htsfree_is_utility_page' ) && htsfree_is_utility_page( (int) $sp->ID ) ) continue;
             $stale[] = array(
                 'ID'         => (int) $sp->ID,
                 'title'      => $sp->post_title,

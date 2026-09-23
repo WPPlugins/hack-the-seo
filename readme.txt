@@ -4,7 +4,7 @@ Tags: json ld, cannibalization, geo, noindex, chatgpt
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.17
+Stable tag: 1.1.18
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -166,7 +166,7 @@ No post content, no personal data, no visitor data, no site credentials and no a
 
 = The weekly report (your own site, to you) =
 
-When enabled, once a week your WordPress sends its administrator a short email through `wp_mail()`: AI crawler passages and pages, visitors arriving from AI chats, new broken links, and the movement of the site score. It uses your site's existing mail configuration and contacts no third party. Nothing is sent on a week with nothing to report. Every email carries a one-click unsubscribe link that works without logging in. It is off by default and controlled from the AI visibility settings.
+When enabled, once a week your WordPress sends its administrator a short email through `wp_mail()`: AI crawler passages and pages, visitors arriving from AI chats, new broken links, and the movement of the site score. It uses your site's existing mail configuration and contacts no third party. Nothing is sent on a week with nothing to report. Every email carries an unsubscribe link that works without logging in, and supports one-click unsubscribe from mail apps. It is off by default and controlled from the AI visibility settings.
 
 = On-site visitor measurement (no third party) =
 
@@ -233,7 +233,7 @@ A JavaScript analytics tool cannot do this. AI crawlers do not run JavaScript, s
 
 = What is in the weekly report, and who sends it? =
 
-Your own site sends it, through WordPress, to the administrator email. Once a week: how many times AI crawlers read the site and on how many pages, how many visitors arrived from an AI chat, which new broken links appeared, and how the site score moved. Nothing is sent on a week with nothing to report. It is off by default, switched on from the AI visibility settings, and every email carries a one-click unsubscribe link that works without logging in. No third party is involved and no outbound call was added: it is `wp_mail()`, the same function WordPress uses for password resets.
+Your own site sends it, through WordPress, to the administrator email. Once a week: how many times AI crawlers read the site and on how many pages, how many visitors arrived from an AI chat, which new broken links appeared, and how the site score moved. Nothing is sent on a week with nothing to report. It is off by default, switched on from the AI visibility settings, and every email carries an unsubscribe link that works without logging in. No third party is involved and no outbound call was added: it is `wp_mail()`, the same function WordPress uses for password resets.
 
 = How do I connect Claude to my WordPress site? =
 
@@ -433,6 +433,26 @@ The free version is not a trial and does not expire. If you ever move to the com
 
 == Changelog ==
 
+= 1.1.18 =
+* Security: hardened the AI connection, redirects, sitemaps and llms-full.txt. Updating is recommended.
+* Fix: a redirect to another domain that keeps the same path (a domain change) was refused as a loop. It now works, including regex rules.
+* Fix: the migration assistant now reads redirects where Yoast Premium, SEOPress and AIOSEO actually store them, imports AIOSEO titles and descriptions from its own table, keeps the anchors of regex rules imported from Rank Math or Redirection so they fire, and no longer reports as imported the settings nothing uses. Rolling it back only removes what it imported, and hands the output back to your other SEO plugin.
+* Fix: a CSV file separated by semicolons or tabs, or without a header row, is imported in full, and encoded characters in regex targets are kept. A trashed WooCommerce product now redirects to its product category instead of returning 410. Editing a rule checks it like a new one, and "Fix" on a redirect chain points the first rule at the final page instead of deleting it.
+* Fix: titles. Variables imported from Yoast, Rank Math, SEOPress or AIOSEO (%%sitetitle%%, %%currentyear%%, #site_title and others) are resolved, including in category titles and social titles. A title is never output empty, the long titles you write are no longer cut at 60 characters, and %%page%% is empty on the first page.
+* Fix: the home page description applies when your home page is a static page, and the WooCommerce Shop page uses the title and description set on it. Page 2 and beyond of a split post declare their own canonical URL, and paginated archives show "Page N" in their title with a matching og:url.
+* Fix: automatic image alt text no longer removes backslashes from your content and no longer adds a second alt attribute.
+* Fix: meta descriptions, FAQ answers and llms-full.txt no longer glue together the words of neighbouring blocks. llms-full.txt keeps your headings and lists. llms.txt no longer leaves out content older than 12 months, keeps the same order on every generation, keeps parentheses in titles and no longer cuts German words.
+* Fix: llms.txt, llms-full.txt and the Markdown version of your pages now follow maintenance and coming-soon mode (Maintenance, LightStart, Under Construction, SeedProd, Elementor): visitors get your maintenance page, and logged-in editors keep access. Forms are left out of the Markdown version, llms.txt no longer shows an empty Resources heading, it updates as soon as you change your site's search engine visibility, and browsers keep it one hour instead of one day.
+* Changed: llms.txt and llms-full.txt now list the pages of your main menu first, in menu order (up to 25 pages in llms.txt), then the pages found by their address (about, contact, pricing...). Service and offer pages were missing from llms.txt. With a block theme, the links of the header navigation are used.
+* Fix: structured data. A FAQ is generated only when the content has a FAQ section. Out-of-stock and backorder products are declared as such, with the price your customers see. No return policy is declared unless you set one. No duplicate Recipe next to a recipe plugin. Your business is one entity, typed LocalBusiness only when it has an address and opening hours. Site names with an apostrophe or an ampersand come out right, and the structured data of WooCommerce and other plugins is no longer removed.
+* Fix: sitemaps and robots. Product categories whose products sit in sub-categories are no longer set to noindex. Polylang category sitemaps list every language. Cart, checkout and account pages are left out. A site set to discourage search engines keeps its noindex everywhere and serves no sitemap and no IndexNow ping. Viewing a page no longer removes a noindex you set, saving the Indexing tab no longer freezes the generated robots.txt, and robots.txt and llms.txt announce the sitemap your site really serves.
+* Fix: AI crawler visits to the Markdown version of your pages are now counted, and an OAI-SearchBot visit is no longer hidden by a GPTBot visit in the same hour.
+* Fix: the weekly report was switched off when an email security scanner opened its unsubscribe link. The link now asks for confirmation, and the email supports one-click unsubscribe from your mail app.
+* Fix: multisite. Network activation and deactivation now cover every site, and the migration assistant respects plugins activated for the whole network.
+* Fix: the health check no longer reports failures when another SEO plugin handles the output, and no longer says a test was paused. Confirmation buttons, the block editor blocks and the plugin's hidden screens are now translated and titled. The "not a duplicate" button on a group of competing pages works again.
+* Performance: the plugin's settings are loaded in one database query instead of about thirty on each page (WordPress 6.4 and later), and viewing a page with a FAQ no longer writes to the database.
+* Changed: the bundled MCP library no longer adds its generic default server next to the plugin's own. Your AI connection is unchanged.
+
 = 1.1.17 =
 * Fix: the one-time robots.txt clean-up now checks that your file was written by the plugin before removing its /wp-includes/ and /wp-content/plugins/ rules. A robots.txt you wrote or pasted yourself is left exactly as it is.
 * Fix: links in the Business identity card (areas of expertise, founders) are no longer broken when you save. A Wikipedia or LinkedIn address with accents lost its encoded characters and pointed to a page that does not exist. It is now kept as you pasted it.
@@ -527,30 +547,12 @@ The free version is not a trial and does not expire. If you ever move to the com
 * Changed: the two notices about your other SEO plugin no longer describe a risk that this plugin prevents. They said your indexing settings, your canonicals and your redirects "would be lost" without an import, and asked you to import "before uninstalling it". Neither is true since 1.1.0: Hack The SEO steps aside wherever another SEO plugin is in charge, so nothing is lost and nothing has to be uninstalled. They now say what the import actually gives you, that your other plugin keeps running and is not modified, and that the import can be undone.
 * Changed: the reminder that appeared after a week no longer counts the days since detection. A number of days is not information, it is pressure, and the action it pushed towards is optional.
 
-= 1.1.1 =
-* Added: a dashboard widget, "AI crawlers this week". Until now the plugin only existed inside its own menu: an administrator who did not open that menu never saw the product again after installing it. The widget shows how many times AI crawlers read the site over the last seven days, how that compares with the week before, and which crawlers came. It reads the log that is already in your database, adds no query to the front end, and carries no promotion.
-* Fix: the "Go Pro" link on the Plugins screen pointed at a page that returns 404. It is the one link the plugin shows outside its own menu, so every click on it was lost. It now points at the pricing page.
-* Fix: the notice that tells you your import is done and that you may keep both plugins was never displayed. It was written and translated, but the function that renders it was not attached to anything, and the condition governing the second half read a setting that no file in this plugin ever writes. Both are corrected, and the notice is confined to the plugin's own screens and the Plugins screen.
-* Changed: the review request now reaches sites it could never reach before. It asked for a review after 50 AI crawler visits, 15 redirects or 10 pages scoring 80, thresholds a small site may take months to cross, so on a new install the invitation could simply never appear. A new step opens on the first AI crawler visit, for three weeks, and only after the numbered milestones have been checked, so it never replaces a sentence carrying a real figure. The invitation also waits seven days after installation, and it now offers the support forum to anyone for whom something is not working, without ever hiding the review link.
-* Added: the plugin records its installation date, once, at activation. Without it no rule of the form "and at least so many days after installing" could be written at all.
-* Fix: the description said that moving to the commercial version picks your data up exactly as it is. That is true of the work you do page by page, which is stored in shared keys, and it is not true of this plugin's own settings, which are stored under their own names. The sentence now says which is which.
-
-= 1.1.0 =
-* Added: a read-only MCP server, at `/wp-json/htsfree/v1/mcp`. Claude Code, Claude Desktop and other MCP clients can read what the plugin measures: AI-crawler passages by page and over time, GEO, on-page and meta scores, the site-wide score distribution, the competing-pages report, redirects, the 404 log, llms.txt, the Markdown of a page, and the health check. Twelve abilities, and all twelve read: there is no write among them, and no setting that turns one on. It needs WordPress 6.9, where the Abilities API entered core; below that it does not register and nothing else changes.
-* Added: the plugin now runs next to Yoast SEO, Rank Math, All in One SEO and SEOPress. On activation it detects the SEO plugin already in place and stops emitting whatever that plugin handles (meta tags, canonical, schema, sitemap, breadcrumbs, robots, and hreflang when a multilingual plugin owns it), so nothing is output twice. It never deactivates the other plugin and never changes its settings. A Compatibility screen lists every overlap and lets you take back any module, one by one. The AI crawler log, the GEO score and the cannibalization report have no front-end output and work regardless.
-* Added: a weekly report by email. Once a week your own site sends its administrator a short message: how many times AI crawlers read the site and on how many pages, how many visitors arrived from an AI chat, which new broken links appeared, and how the site score moved. Nothing is sent on a week with nothing to report, every email carries a one-click unsubscribe link that works without logging in, and the report can be switched on or off from the AI visibility settings. It is sent by your own site through WordPress, so no third party is involved and no outbound call was added.
-* Added: an "AI connection" screen. One button creates the WordPress application password and prints the line to paste into your client. The screen lists the twelve abilities with the capability each one needs, shows which client connected and when, and keeps the last fifty calls with their duration. It records what was called, never the arguments and never the answers.
-* Added: the interface ships translated into French, Spanish, German, Italian and Brazilian Portuguese. Until now nothing loaded them: WordPress reads a plugin's own catalogues only when the plugin points at them, and otherwise waits for a package from translate.wordpress.org, of which none exists yet for this plugin. Both halves are fixed. Your site language is followed automatically, with no account and no setting to change. An official package, the day it exists, takes precedence on its own.
-* Changed: every link leaving the plugin now goes through a single point, so it is possible to tell which screen sends people to the site and which one converts. The dashboard previously wrote tracking parameters onto an internal admin URL, where no measurement tool can ever read them; internal links now carry the originating screen instead, and the pricing page reads it back onto its outgoing links.
-* Added: a way to say what is missing or broken, from the footer of every plugin screen. You write your message, optionally attach a summary of your setup (versions and active modules, never your site address and never a key), copy it, and open the support forum. Nothing is sent from the plugin and nothing is stored: the text never reaches the server, so it is never altered and there is nothing to delete later.
-* Security: every MCP call is made by a signed-in WordPress user and checks a capability, `manage_options` for the site-wide readings and `edit_posts` for the four that concern a single page. An anonymous request cannot even list the tools. No ability returns unpublished or password-protected content, nor a visitor's IP address, referrer or user agent.
-* Fix: the crawler report no longer lists a page that has been unpublished or password-protected since a crawler read it. Its rows stayed in the log, so its title could still appear.
-* Fix: the "Set up the connection" button in the settings, and the Pro link on the AI connection screen, navigate again. Both were rendered as buttons carrying a link, which does nothing.
-* Unchanged: the MCP server added no outbound call, and the bundled MCP library adds none. MCP is inbound: your client calls your site, and no third party is contacted.
-
 For the full version history, see changelog.txt.
 
 == Upgrade Notice ==
+
+= 1.1.18 =
+Security hardening, and many fixes to titles, canonical URLs, structured data, sitemaps, llms.txt and redirect imports. Updating is recommended.
 
 = 1.1.16 =
 Security hardening, and paginated archives are indexed the way Google recommends. Updating is recommended.

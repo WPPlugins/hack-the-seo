@@ -60,7 +60,7 @@ class HTSFree_Schema_Markup {
         'LocalBusiness'              => 'Commerce / Entreprise locale',
         'Store'                      => 'Magasin',
         'Restaurant'                 => 'Restaurant',
-        'CafeOrCoffeeShop'           => 'Caf\u00e9',
+        'CafeOrCoffeeShop'           => 'Cafe', // v1.1.18 : sequence d'echappement litterale entre apostrophes, affichee telle quelle.
         'BarOrPub'                   => 'Bar',
         'Bakery'                     => 'Boulangerie',
         'FoodEstablishment'          => 'Etablissement alimentaire',
@@ -73,6 +73,9 @@ class HTSFree_Schema_Markup {
         'HairSalon'                  => 'Coiffeur',
         'Dentist'                    => 'Dentiste',
         'Physician'                  => 'Medecin',
+        // v1.1.18 : propose par le panneau Schema de chaque page mais absent d'ici, il
+        // retombait en silence sur « LocalBusiness » (sous-types desynchronises, SCH-12).
+        'MedicalBusiness'            => 'Etablissement medical',
         'DaySpa'                     => 'Spa',
         'AutomotiveBusiness'         => 'Automobile',
         'AutoRepair'                 => 'Garage auto',
@@ -282,8 +285,22 @@ class HTSFree_Schema_Markup {
                 if ( strpos( $match[0], 'HackTheSEO' ) !== false || strpos( $match[0], 'hack-the-seo' ) !== false ) {
                     return $match[0];
                 }
-                // Remove competitor JSON-LD
-                return '';
+                // v1.1.18 : on ne retire QUE les blocs signes par un plugin SEO concurrent
+                // (report du payant 4.1.139 / SCH-01). Le fil d'Ariane et les avis de
+                // WooCommerce, un Event ou un widget d'avis tiers ne sont plus effaces.
+                $htsfree_competitor_signatures = array(
+                    'yoast-schema-graph',      // Yoast    : class="yoast-schema-graph"
+                    'rank-math-',              // RankMath : class="rank-math-..."
+                    'aioseo-schema',           // AIOSEO   : class="aioseo-schema"
+                    'id="website-schema"',     // SEOPress : id="website-schema"
+                    "id='website-schema'",
+                );
+                foreach ( $htsfree_competitor_signatures as $htsfree_signature ) {
+                    if ( stripos( $match[0], $htsfree_signature ) !== false ) {
+                        return '';
+                    }
+                }
+                return $match[0];
             },
             $html
         );
@@ -659,6 +676,21 @@ class HTSFree_Schema_Markup {
     }
 
     /**
+     * v1.1.18 : sous-types LocalBusiness a reconnaitre dans un bloc deja pose par le theme
+     * (report du payant 4.1.263 / SCH-12). La liste de l'extracteur, recopiee a la main, a
+     * derive de LOCAL_SUBTYPES dans les deux sens (Attorney, Notary, ExerciseGym, Hostel,
+     * AutoRepair... absents d'un cote ; FastFoodRestaurant, NailSalon, Museum... de l'autre) :
+     * un bloc « Avocat » du theme n'etait pas vu et HTS publiait un second commerce local.
+     * Plus la liste est large, moins il y a de doublon : l'union est la seule reunion sure.
+     *
+     * @return string[]
+     */
+    private static function local_business_types() {
+        $extracteur = class_exists( 'HTSFree_JSONLD_Extractor' ) ? (array) HTSFree_JSONLD_Extractor::local_business_subtypes() : array();
+        return array_values( array_unique( array_merge( $extracteur, array_keys( self::LOCAL_SUBTYPES ) ) ) );
+    }
+
+    /**
      * v3.33.1 B5: Detect a hardcoded LocalBusiness (or subtype) JSON-LD block
      * already present in the current $post->post_content.
      *
@@ -687,7 +719,7 @@ class HTSFree_Schema_Markup {
                 $cache[ $key ] = null;
                 return null;
             }
-            $subtypes = HTSFree_JSONLD_Extractor::local_business_subtypes();
+            $subtypes = self::local_business_types(); // v1.1.18 : union avec LOCAL_SUBTYPES (SCH-12).
             $hit = HTSFree_JSONLD_Extractor::find_by_type( $blocks, $subtypes );
             $cache[ $key ] = is_array( $hit ) ? $hit : null;
             return $cache[ $key ];
@@ -707,12 +739,13 @@ class HTSFree_Schema_Markup {
      * @return array|null
      */
     private function build_localbusiness_stub( $lb_hard ) {
-        $name = get_bloginfo( 'name' );
+        // v1.1.18 : WordPress stocke le nom du site echappe (« L&#039;Atelier &amp; Fils ») : on decode.
+        $name = $this->decode_schema_text( get_bloginfo( 'name' ) );
         if ( ! $name ) return null;
         $subtype = 'LocalBusiness';
         if ( isset( $lb_hard['@type'] ) ) {
             $types = is_array( $lb_hard['@type'] ) ? $lb_hard['@type'] : array( $lb_hard['@type'] );
-            $valid = HTSFree_JSONLD_Extractor::local_business_subtypes();
+            $valid = self::local_business_types(); // v1.1.18 : union avec LOCAL_SUBTYPES (SCH-12).
             foreach ( $types as $t ) {
                 if ( in_array( $t, $valid, true ) && $t !== 'LocalBusiness' ) { $subtype = $t; break; }
                 if ( $t === 'LocalBusiness' ) $subtype = 'LocalBusiness';
@@ -729,7 +762,8 @@ class HTSFree_Schema_Markup {
     }
 
     private function build_organization( $lb_in_content = null ) {
-        $name = get_bloginfo( 'name' );
+        // v1.1.18 : WordPress stocke le nom du site echappe (« L&#039;Atelier &amp; Fils ») : on decode.
+        $name = $this->decode_schema_text( get_bloginfo( 'name' ) );
         if ( ! $name ) return null;
 
         $org = array(
@@ -766,7 +800,7 @@ class HTSFree_Schema_Markup {
             }
         }
 
-        $desc = get_bloginfo( 'description' );
+        $desc = $this->decode_schema_text( get_bloginfo( 'description' ) ); // v1.1.18 : entites decodees.
         if ( $desc ) $org['description'] = $desc;
 
         $social_urls = $this->get_social_urls();
@@ -898,19 +932,30 @@ class HTSFree_Schema_Markup {
         //     upgrade).
         $cfg_subtype = get_option( 'htsfree_schema_local_subtype', 'LocalBusiness' );
         if ( ! is_array( $lb_in_content ) ) {
-            if ( isset( self::LOCAL_SUBTYPES[ $cfg_subtype ] ) && $cfg_subtype !== 'LocalBusiness'
-                 && ! empty( $local_biz['address'] ) && ! empty( $local_biz['city'] ) ) {
-                $org['@type'] = $cfg_subtype;
-            }
-            if ( ! empty( $local_biz['lat'] ) && ! empty( $local_biz['lng'] ) ) {
-                $org['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => floatval( $local_biz['lat'] ), 'longitude' => floatval( $local_biz['lng'] ) );
+            /*
+             * v1.1.18 : geo, openingHours et priceRange sont des proprietes de
+             * LocalBusiness, pas d'Organization (avertissement des validateurs). Des
+             * horaires, une gamme de prix ou des coordonnees saisis avec une adresse
+             * font donc de l'entreprise un LocalBusiness (ou le sous-type choisi) ;
+             * sans adresse, ces champs ne sont pas emis.
+             */
+            $sous_type = isset( self::LOCAL_SUBTYPES[ $cfg_subtype ] ) ? $cfg_subtype : 'LocalBusiness';
+            $has_geo   = ! empty( $local_biz['lat'] ) && ! empty( $local_biz['lng'] );
+            $facettes  = $has_geo || ! empty( $local_biz['opening_hours'] ) || ! empty( $local_biz['price_range'] );
+            $est_local = ( 'LocalBusiness' !== $sous_type && ! empty( $local_biz['address'] ) && ! empty( $local_biz['city'] ) )
+                || ( $facettes && ! empty( $org['address'] ) );
+            if ( $est_local ) {
+                $org['@type'] = $sous_type;
+                if ( $has_geo ) {
+                    $org['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => floatval( $local_biz['lat'] ), 'longitude' => floatval( $local_biz['lng'] ) );
+                }
+                if ( ! empty( $local_biz['opening_hours'] ) ) $org['openingHours'] = $local_biz['opening_hours'];
+                if ( ! empty( $local_biz['price_range'] ) )   $org['priceRange']   = $local_biz['price_range'];
             }
             $org_area = self::parse_area_served( $local_biz['area_served'] ?? '' );
             if ( ! empty( $org_area ) ) {
                 $org['areaServed'] = count( $org_area ) === 1 ? $org_area[0] : $org_area;
             }
-            if ( ! empty( $local_biz['opening_hours'] ) ) $org['openingHours'] = $local_biz['opening_hours'];
-            if ( ! empty( $local_biz['price_range'] ) )   $org['priceRange']   = $local_biz['price_range'];
         }
 
         return $org;
@@ -1240,11 +1285,11 @@ class HTSFree_Schema_Markup {
             '@context'  => 'https://schema.org',
             '@type'     => 'WebSite',
             '@id'       => home_url( '/#website' ),
-            'name'      => get_bloginfo( 'name' ),
+            'name'      => $this->decode_schema_text( get_bloginfo( 'name' ) ), // v1.1.18 : entites decodees.
             'url'       => home_url( '/' ),
             'publisher' => array( '@id' => $publisher_id ),
         );
-        $desc = get_bloginfo( 'description' );
+        $desc = $this->decode_schema_text( get_bloginfo( 'description' ) ); // v1.1.18 : entites decodees.
         if ( $desc ) $schema['description'] = $desc;
         $lang = get_bloginfo( 'language' );
         if ( $lang ) $schema['inLanguage'] = $lang;
@@ -1406,11 +1451,14 @@ class HTSFree_Schema_Markup {
                         'description' => get_the_author_meta( 'description', $author->ID ),
                         'mainEntity'  => array(
                             '@type' => 'Person',
+                            // v1.1.18 : meme @id que l'auteur des articles : une seule personne.
+                            '@id'   => home_url( '/author/' . $author->user_nicename . '/#person' ),
                             'name'  => $author->display_name,
                             'url'   => get_author_posts_url( $author->ID ),
                         ),
                     );
-                    $avatar = get_avatar_url( $author->ID, array( 'size' => 512 ) );
+                    // v1.1.18 : d=404, pas l'avatar generique de Gravatar pour un auteur sans photo.
+                    $avatar = get_avatar_url( $author->ID, array( 'size' => 512, 'default' => '404' ) );
                     if ( $avatar ) $schema['mainEntity']['image'] = $avatar;
                     $bio = get_the_author_meta( 'description', $author->ID );
                     if ( $bio ) $schema['mainEntity']['description'] = wp_strip_all_tags( $bio );
@@ -1483,24 +1531,43 @@ class HTSFree_Schema_Markup {
             $skip_manual = ( $manual_type === 'SoftwareApplication' && self::page_has_inline_type( $post->ID, 'SoftwareApplication' ) );
             if ( isset( $builder_map[ $manual_type ] ) && ! $skip_manual ) {
                 $method = $builder_map[ $manual_type ];
-                $schemas[]  = $this->$method( $post, $pro_data );
-                $detected[] = $manual_type;
-                $this->debug_log( 'post', 'Schema manual type: ' . $manual_type );
+                // v1.1.18 : « Product » choisi a la main sur une fiche WooCommerce ne lisait que la
+                // saisie Schema (vide par defaut) : ni prix ni stock, alors que le balisage natif de
+                // WooCommerce est coupe (report du payant 4.1.143 / ECOM-02). On lit WooCommerce.
+                $manual_data = $pro_data;
+                if ( $manual_type === 'Product' && $post->post_type === 'product' && function_exists( 'wc_get_product' ) ) {
+                    $manual_data = self::merge_wc_product_data( $this->get_wc_product_data( $post->ID ), $pro_data );
+                }
+                // v1.1.18 : Product peut rendre null (ni offers, ni note, ni avis) : rien n'entre
+                // alors dans le graphe (report du payant 4.1.173 / SCH-13).
+                $construit = $this->$method( $post, $manual_data );
+                if ( is_array( $construit ) && ! empty( $construit ) ) {
+                    $schemas[]  = $construit;
+                    $detected[] = $manual_type;
+                    $this->debug_log( 'post', 'Schema manual type: ' . $manual_type );
+                }
             }
             // Still add Article as secondary schema (for rich snippet coverage) —
             // v4.1.30 : sauf si le type manuel EST déjà un Article (NewsArticle/BlogPosting),
             // pour ne pas émettre Article + NewsArticle en double sur la même URL.
-            if ( ! $has_inline_article && ! in_array( $manual_type, array( 'NewsArticle', 'BlogPosting' ), true ) ) {
+            // v1.1.18 : jamais d'Article sur une fiche produit, comme en mode auto (report du
+            // payant 4.1.143 / ECOM-02) : Product ET Article sur la meme URL se contredisaient.
+            if ( ! $has_inline_article && $post->post_type !== 'product'
+                && ! in_array( $manual_type, array( 'NewsArticle', 'BlogPosting' ), true ) ) {
                 $schemas[]  = $this->build_article_schema( $post );
                 $detected[] = 'Article';
             }
         } elseif ( $post->post_type === 'product' && function_exists( 'wc_get_product' ) ) {
             // ═══ WooCommerce auto-detect: Product schema from WC data ═══
             $wc_data = $this->get_wc_product_data( $post->ID );
-            $merged  = array_merge( $wc_data, array_filter( $pro_data ) ); // Manual overrides win
-            $schemas[]  = $this->build_product_schema( $post, $merged );
-            $detected[] = 'Product';
-            $this->debug_log( 'post', 'WooCommerce auto-detect Product schema for #' . $post->ID );
+            $merged  = self::merge_wc_product_data( $wc_data, $pro_data ); // v1.1.18 : prix, devise et stock vivants de WooCommerce.
+            // v1.1.18 : meme garde (report du payant 4.1.173 / SCH-13).
+            $construit = $this->build_product_schema( $post, $merged );
+            if ( is_array( $construit ) && ! empty( $construit ) ) {
+                $schemas[]  = $construit;
+                $detected[] = 'Product';
+                $this->debug_log( 'post', 'WooCommerce auto-detect Product schema for #' . $post->ID );
+            }
         } elseif ( ! $has_inline_article && $this->is_article_eligible_post_type( $post->post_type ) ) {
             // v3.61.0 (LOT 5) — Auto mode: Article as primary, UNIQUEMENT pour les
             // post types éditoriaux (post + CPT publics). On ne force plus Article
@@ -1527,7 +1594,7 @@ class HTSFree_Schema_Markup {
                 $schemas[]  = $this->build_faq_schema( $faq, $post );
                 $detected[] = 'FAQPage';
                 // v3.20.0: Flag for QAPage conflict prevention
-                set_transient( 'htsfree_faqpage_injected_' . $post->ID, 1, 60 );
+                if ( class_exists( 'HTSFree_QAPage_Detector' ) ) HTSFree_QAPage_Detector::mark_faqpage_injected( $post->ID ); // v1.1.18 : plus d'ecriture en base.
             }
         }
 
@@ -1605,6 +1672,7 @@ class HTSFree_Schema_Markup {
                 // v4.0.142 (SEO §2.3) : detect_recipe() renvoie array() (sentinelle « recette
                 // détectée, données gérées en interne ») pour WP Recipe Maker / Tasty — un array
                 // vide est falsy et faisait DROP le schéma. On teste `false !==` pour le conserver.
+                // v1.1.18 : plus de sentinelle array() : un plugin de recette => false (SCH-02).
                 if ( false !== $recipe_data ) {
                     $schemas[]  = $this->build_recipe_schema( $post, $recipe_data );
                     $detected[] = 'Recipe';
@@ -1639,7 +1707,10 @@ class HTSFree_Schema_Markup {
             }
 
             // ═══ 11. LocalBusiness — contact/about pages with address+phone ═══
-            if ( ! empty( $auto_types['localbusiness'] ) && ! in_array( 'LocalBusiness', $detected, true ) ) {
+            // v1.1.18 : seulement si le site n'emet pas deja son Organization. Sinon la page
+            // Contact declarait une SECONDE entreprise (autre @id, description = texte de la
+            // page) ; l'entreprise reste une seule entite, #organization, qui porte l'adresse.
+            if ( ! empty( $auto_types['localbusiness'] ) && ! in_array( 'LocalBusiness', $detected, true ) && '' === (string) get_bloginfo( 'name' ) ) {
                 if ( $post->post_type === 'page' && $this->detect_local_business_page( $post, $content ) ) {
                     $schemas[]  = $this->build_local_business_schema( $post, $pro_data );
                     $detected[] = 'LocalBusiness';
@@ -1678,8 +1749,11 @@ class HTSFree_Schema_Markup {
                 // le plugin s'efface pour éviter le doublon. SoftwareApplication n'est pas une
                 // ancre @id du graphe → skip sûr (contrairement à Organization/WebSite/WebPage).
                 $sw_data = $this->detect_software( $post, $content );
-                if ( $sw_data ) {
-                    $schemas[]  = $this->build_software_schema( $post, $sw_data );
+                // v1.1.18 : Google rejette un SoftwareApplication sans offers, note ni avis (« Il faut
+                // indiquer offers, review ou aggregateRating ») : sans eux, on n'emet rien.
+                $sw_schema = $sw_data ? $this->build_software_schema( $post, $sw_data ) : null;
+                if ( $sw_schema && self::produit_publiable( $sw_schema ) ) {
+                    $schemas[]  = $sw_schema;
                     $detected[] = 'SoftwareApplication';
                 }
             }
@@ -1760,8 +1834,12 @@ class HTSFree_Schema_Markup {
             $skip_manual = ( $manual_type === 'SoftwareApplication' && self::page_has_inline_type( $post->ID, 'SoftwareApplication' ) );
             if ( isset( $builder_map[ $manual_type ] ) && ! $skip_manual ) {
                 $method = $builder_map[ $manual_type ];
-                $schemas[]  = $this->$method( $post, $pro_data );
-                $detected[] = $manual_type;
+                // v1.1.18 : meme garde que les deux autres appelants (report du payant 4.1.173 / SCH-13).
+                $construit = $this->$method( $post, $pro_data );
+                if ( is_array( $construit ) && ! empty( $construit ) ) {
+                    $schemas[]  = $construit;
+                    $detected[] = $manual_type;
+                }
             }
         }
 
@@ -1819,7 +1897,7 @@ class HTSFree_Schema_Markup {
                 $schemas[]  = $this->build_faq_schema( $faq, $post );
                 $detected[] = 'FAQPage';
                 // v3.20.0: flag anti-conflit QAPage (cohérent avec le chemin POST)
-                set_transient( 'htsfree_faqpage_injected_' . $post->ID, 1, 60 );
+                if ( class_exists( 'HTSFree_QAPage_Detector' ) ) HTSFree_QAPage_Detector::mark_faqpage_injected( $post->ID ); // v1.1.18 : plus d'ecriture en base.
             }
         }
 
@@ -1859,6 +1937,7 @@ class HTSFree_Schema_Markup {
                 // v4.0.142 (SEO §2.3) : detect_recipe() renvoie array() (sentinelle « recette
                 // détectée, données gérées en interne ») pour WP Recipe Maker / Tasty — un array
                 // vide est falsy et faisait DROP le schéma. On teste `false !==` pour le conserver.
+                // v1.1.18 : plus de sentinelle array() : un plugin de recette => false (SCH-02).
                 if ( false !== $recipe_data ) {
                     $schemas[]  = $this->build_recipe_schema( $post, $recipe_data );
                     $detected[] = 'Recipe';
@@ -1893,7 +1972,8 @@ class HTSFree_Schema_Markup {
             }
 
             // LocalBusiness (pages only — already ensured by being in inject_static_page_schemas)
-            if ( ! empty( $auto_types['localbusiness'] ) && ! in_array( 'LocalBusiness', $detected, true ) ) {
+            // v1.1.18 : meme regle qu'au point 11 : une seule entite pour l'entreprise.
+            if ( ! empty( $auto_types['localbusiness'] ) && ! in_array( 'LocalBusiness', $detected, true ) && '' === (string) get_bloginfo( 'name' ) ) {
                 if ( $this->detect_local_business_page( $post, $content ) ) {
                     $schemas[]  = $this->build_local_business_schema( $post, $pro_data );
                     $detected[] = 'LocalBusiness';
@@ -1923,8 +2003,11 @@ class HTSFree_Schema_Markup {
                 // le plugin s'efface pour éviter le doublon. SoftwareApplication n'est pas une
                 // ancre @id du graphe → skip sûr (contrairement à Organization/WebSite/WebPage).
                 $sw_data = $this->detect_software( $post, $content );
-                if ( $sw_data ) {
-                    $schemas[]  = $this->build_software_schema( $post, $sw_data );
+                // v1.1.18 : Google rejette un SoftwareApplication sans offers, note ni avis (« Il faut
+                // indiquer offers, review ou aggregateRating ») : sans eux, on n'emet rien.
+                $sw_schema = $sw_data ? $this->build_software_schema( $post, $sw_data ) : null;
+                if ( $sw_schema && self::produit_publiable( $sw_schema ) ) {
+                    $schemas[]  = $sw_schema;
                     $detected[] = 'SoftwareApplication';
                 }
             }
@@ -2207,7 +2290,8 @@ class HTSFree_Schema_Markup {
             $a['@id'] = home_url( '/author/' . $author->user_nicename . '/#person' );
             $bio = self::clean_schema_text( get_the_author_meta( 'description', $author->ID ) );
             if ( $bio !== '' ) $a['description'] = $bio;
-            $avatar = get_avatar_url( $author->ID, array( 'size' => 96 ) );
+            // v1.1.18 : d=404, pas l'avatar generique de Gravatar pour un auteur sans photo.
+            $avatar = get_avatar_url( $author->ID, array( 'size' => 96, 'default' => '404' ) );
             if ( $avatar ) $a['image'] = $avatar;
 
             // v2.10.65: author.sameAs for E-E-A-T (LinkedIn, Twitter, Instagram, etc.)
@@ -2248,7 +2332,7 @@ class HTSFree_Schema_Markup {
 
         // ── Description ──
         $desc = $this->get_schema_excerpt( $post );
-        if ( ! $desc ) $desc = wp_trim_words( wp_strip_all_tags( HTSFree_Content_Extractor::get_content( $post->ID ) ), 30, '…' );
+        if ( ! $desc ) $desc = wp_trim_words( htsfree_html_to_text( HTSFree_Content_Extractor::get_content( $post->ID ) ), 30, '…' ); // v1.1.18 : sans mots colles.
         if ( $desc ) $schema['description'] = $desc;
 
         // ── Word count ──
@@ -2261,7 +2345,8 @@ class HTSFree_Schema_Markup {
 
         // ── Categories ──
         $cats = get_the_category( $post->ID );
-        if ( ! empty( $cats ) ) $schema['articleSection'] = wp_list_pluck( $cats, 'name' );
+        // v1.1.18 : un nom de categorie est stocke echappe (« Maison &amp; Jardin ») : on decode.
+        if ( ! empty( $cats ) ) $schema['articleSection'] = array_map( array( $this, 'decode_schema_text' ), wp_list_pluck( $cats, 'name' ) );
 
         // ── Focus keyword (HTS → RM → Yoast → API) ──
         $kw = get_post_meta( $post->ID, '_hts_focus_keyword', true );
@@ -2273,7 +2358,7 @@ class HTSFree_Schema_Markup {
         // ── Tags as fallback keywords ──
         if ( ! $kw ) {
             $tags = get_the_tags( $post->ID );
-            if ( ! empty( $tags ) ) $schema['keywords'] = implode( ', ', wp_list_pluck( $tags, 'name' ) );
+            if ( ! empty( $tags ) ) $schema['keywords'] = $this->decode_schema_text( implode( ', ', wp_list_pluck( $tags, 'name' ) ) ); // v1.1.18 : entites decodees.
         }
 
         // ── Cocon enrichments (about, mentions) ──
@@ -2347,11 +2432,14 @@ class HTSFree_Schema_Markup {
         $faqs = array();
 
         // Méthode 1 : H3+ avec "?"
+        // v1.1.18 : seulement si le contenu annonce une FAQ (intertitre FAQ, questions
+        // frequentes...) : des intertitres en question ne font pas une FAQ.
         $pattern = '/<h([2-6])[^>]*>(.*?\?)\s*<\/h\1>(.*?)(?=<h[2-6]|$)/si';
-        if ( preg_match_all( $pattern, $content, $matches, PREG_SET_ORDER ) ) {
+        $faq_annoncee = ! class_exists( 'HTSFree_QAPage_Detector' ) || HTSFree_QAPage_Detector::has_faq_marker( '', $content );
+        if ( $faq_annoncee && preg_match_all( $pattern, $content, $matches, PREG_SET_ORDER ) ) {
             foreach ( $matches as $m ) {
                 $lvl = (int) $m[1]; $q = wp_strip_all_tags( $m[2] ); $raw = $m[3];
-                $a = trim( wp_strip_all_tags( $raw ) );
+                $a = htsfree_html_to_text( $raw ); // v1.1.18 : sans mots colles.
                 if ( preg_match( '/<h[2-6][^>]*>/i', $raw ) ) continue;
                 if ( mb_strlen( $a ) < 50 || mb_strlen( $a ) > 600 ) continue;
                 if ( mb_strpos( $a, '.' ) === false ) continue;
@@ -2371,7 +2459,7 @@ class HTSFree_Schema_Markup {
         if ( preg_match_all( '/<!-- wp:yoast\/faq-block.*?-->(.*?)<!-- \/wp:yoast\/faq-block -->/si', $content, $yf ) ) {
             foreach ( $yf[1] as $block ) {
                 if ( preg_match_all( '/<div class="schema-faq-question">(.*?)<\/div>.*?<div class="schema-faq-answer">(.*?)<\/div>/si', $block, $qas, PREG_SET_ORDER ) ) {
-                    foreach ( $qas as $qa ) $faqs[] = array( 'question' => wp_strip_all_tags( $qa[1] ), 'answer' => wp_strip_all_tags( $qa[2] ) );
+                    foreach ( $qas as $qa ) $faqs[] = array( 'question' => wp_strip_all_tags( $qa[1] ), 'answer' => htsfree_html_to_text( $qa[2] ) );
                 }
             }
         }
@@ -2389,7 +2477,7 @@ class HTSFree_Schema_Markup {
             ) ) {
                 foreach ( $ym as $qa ) {
                     $q = trim( wp_strip_all_tags( $qa[1] ) );
-                    $a = trim( wp_strip_all_tags( $qa[2] ) );
+                    $a = htsfree_html_to_text( $qa[2] );
                     if ( mb_strlen( $q ) < 5 || mb_strlen( $a ) < 20 ) continue;
                     if ( mb_strlen( $a ) > 300 ) $a = self::tronquer_sur_mot( $a, 300 );
                     $faqs[] = array( 'question' => $q, 'answer' => $a );
@@ -2412,7 +2500,7 @@ class HTSFree_Schema_Markup {
                     $q_src = preg_replace( '/<span[^>]*class="[^"]*hts-faq-q-num[^"]*"[^>]*>.*?<\/span>/si', '', $q_src );
                 }
                 $q = html_entity_decode( trim( wp_strip_all_tags( $q_src ) ), ENT_QUOTES, 'UTF-8' );
-                $a = html_entity_decode( trim( wp_strip_all_tags( $d[2] ) ), ENT_QUOTES, 'UTF-8' );
+                $a = html_entity_decode( htsfree_html_to_text( $d[2] ), ENT_QUOTES, 'UTF-8' );
                 if ( mb_strlen( $q ) < 5 || mb_strlen( $a ) < 20 ) continue;
                 // Must look like a question: ends with "?" OR starts with question word
                 $is_question = ( mb_substr( trim( $q ), -1 ) === '?' )
@@ -2427,7 +2515,7 @@ class HTSFree_Schema_Markup {
         if ( preg_match_all( '/<!-- wp:rank-math\/faq-block.*?-->(.*?)<!-- \/wp:rank-math\/faq-block -->/si', $content, $rf ) ) {
             foreach ( $rf[1] as $block ) {
                 if ( preg_match_all( '/<div class="rank-math-faq-item"[^>]*>.*?<h[2-6][^>]*class="[^"]*faq-question[^"]*"[^>]*>(.*?)<\/h[2-6]>.*?<div class="[^"]*faq-answer[^"]*"[^>]*>(.*?)<\/div>/si', $block, $rqas, PREG_SET_ORDER ) ) {
-                    foreach ( $rqas as $qa ) $faqs[] = array( 'question' => wp_strip_all_tags( $qa[1] ), 'answer' => wp_strip_all_tags( $qa[2] ) );
+                    foreach ( $rqas as $qa ) $faqs[] = array( 'question' => wp_strip_all_tags( $qa[1] ), 'answer' => htsfree_html_to_text( $qa[2] ) );
                 }
             }
         }
@@ -2478,7 +2566,7 @@ class HTSFree_Schema_Markup {
             if ( preg_match_all( '/<div[^>]*class="[^"]*(?:elementor-(?:accordion|toggle)-(?:item|title)|elementor-tab-title)[^"]*"[^>]*>(.*?)<\/div>\s*<div[^>]*class="[^"]*(?:elementor-(?:accordion|toggle|tab)-content)[^"]*"[^>]*>(.*?)<\/div>/si', $content, $em, PREG_SET_ORDER ) ) {
                 foreach ( $em as $e ) {
                     $q = trim( wp_strip_all_tags( $e[1] ) );
-                    $a = trim( wp_strip_all_tags( $e[2] ) );
+                    $a = htsfree_html_to_text( $e[2] );
                     if ( mb_strlen( $q ) >= 10 && mb_strlen( $a ) >= 30 && mb_strlen( $a ) <= 2000 ) {
                         if ( mb_strlen( $a ) > 300 ) $a = self::tronquer_sur_mot( $a, 300 );
                         $faqs[] = array( 'question' => $q, 'answer' => $a );
@@ -2682,10 +2770,20 @@ class HTSFree_Schema_Markup {
 
     private function detect_videos( $content ) {
         $videos = array();
+        /*
+         * v1.1.18 : un LIEN vers une video n'est pas une video de la page (report du payant
+         * 4.1.263 / SCH-06). Un article qui citait une video YouTube en <a href> la declarait
+         * comme la sienne, avec son titre et sa date de publication en guise de mise en ligne.
+         * On retire les balises de lien AVANT de chercher : il reste les vraies integrations
+         * (iframe, embed, bloc oEmbed).
+         */
+        $contenu_integrations = preg_replace( '/<(a|area)\b[^>]*>/i', '', (string) $content );
+        if ( null === $contenu_integrations ) { $contenu_integrations = (string) $content; }
+        $content = $contenu_integrations;
         foreach ( array( '/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i', '/<!-- wp:embed.*?youtube.*?-->\s*<figure[^>]*>.*?(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/si' ) as $p ) {
             if ( preg_match_all( $p, $content, $m ) ) {
                 foreach ( $m[1] as $vid ) {
-                    $videos[] = array( 'platform' => 'youtube', 'id' => $vid, 'url' => 'https://www.youtube.com/watch?v=' . $vid, 'embed' => 'https://www.youtube.com/embed/' . $vid, 'thumb' => 'https://img.youtube.com/vi/' . $vid . '/maxresdefault.jpg' );
+                    $videos[] = array( 'platform' => 'youtube', 'id' => $vid, 'url' => 'https://www.youtube.com/watch?v=' . $vid, 'embed' => 'https://www.youtube.com/embed/' . $vid, 'thumb' => 'https://img.youtube.com/vi/' . $vid . '/hqdefault.jpg' ); // v1.1.18 (SCH-06) : maxresdefault n'existe pas pour toutes les videos (vignette morte).
                 }
             }
         }
@@ -2919,19 +3017,22 @@ class HTSFree_Schema_Markup {
         $raw = $post->post_content;
 
         // Plugin: WP Recipe Maker
+        // v1.1.18 : quand un plugin de recette balise deja, HTS ne balise pas (report du payant
+        // 4.1.263 / SCH-02). La sentinelle array() publiait une Recipe SQUELETTE a cote de la
+        // fiche complete du plugin : champs obligatoires manquants en Search Console.
         if ( strpos( $raw, '[wprm-recipe' ) !== false || $post->post_type === 'wprm_recipe' ) {
-            return array(); // build_recipe_schema uses title + HowTo detection internally
+            return false;
         }
 
         // Plugin: Tasty Recipes
         if ( strpos( $raw, '[tasty-recipe' ) !== false ) {
-            return array();
+            return false; // v1.1.18 (SCH-02)
         }
 
         // v4.0.168 Plugin: Cooked / Recipe Card Blocks / WP Ultimate Recipe
         if ( strpos( $raw, '[cooked-' ) !== false || strpos( $raw, 'wp-block-recipe-card' ) !== false
              || strpos( $raw, '[ultimate-recipe' ) !== false || $post->post_type === 'cp_recipe' ) {
-            return array();
+            return false; // v1.1.18 (SCH-02)
         }
 
         // ═══ Content-based — v4.1.30 DURCI (anti faux positifs GSC « Recipe ») ═══
@@ -3302,7 +3403,9 @@ class HTSFree_Schema_Markup {
         if ( preg_match( '/\b(plan gratuit|free plan|essai gratuit|free trial|open[\s-]?source)\b/iu', $content ) ) $signals++;
 
         // OS/platform mentions
-        if ( preg_match( '/(windows|macos|linux|ios|android)/i', $content ) ) $signals++;
+        // v1.1.18 : bornes de mot. Sans elles, « ios » se trouvait dans « scenarios » ou
+        // « curiosite », et une page quelconque au titre « outil » gagnait son 2e signal.
+        if ( preg_match( '/\b(windows|macos|linux|ios|android)\b/iu', $content ) ) $signals++;
 
         if ( $signals < 2 ) return false;
 
@@ -3969,9 +4072,27 @@ HTSJS;
         }
 
         // Price
-        $price = $product->get_price();
+        // v1.1.18 : le prix balise est celui que le client VOIT (report du payant 4.1.263 /
+        // ECOM-03). get_price() rend le prix saisi : hors taxe sur une boutique qui saisit HT et
+        // affiche TTC (100 balise, 120 affiche). wc_get_price_to_display() applique la regle
+        // d'affichage de la boutique, comme get_variation_prices( true ) plus bas.
+        $price = function_exists( 'wc_get_price_to_display' )
+            ? wc_get_price_to_display( $product )
+            : $product->get_price();
         if ( $price !== '' && $price !== null ) {
             $data['product_price'] = $price;
+        }
+        // v1.1.18 : fiche epuisee sans prix courant -> prix REGULIER, celui que la boutique
+        // affiche (report du payant 4.1.219). Sans lui, pas d'offers, donc plus de Product
+        // (SCH-13), alors que Google veut le Product avec availability = OutOfStock.
+        if ( empty( $data['product_price'] ) && method_exists( $product, 'get_regular_price' ) ) {
+            $prix_regulier = $product->get_regular_price();
+            if ( $prix_regulier !== '' && $prix_regulier !== null && floatval( $prix_regulier ) > 0 ) {
+                // Meme regle d'affichage (TTC/HT) que le prix courant ci-dessus.
+                $data['product_price'] = function_exists( 'wc_get_price_to_display' )
+                    ? wc_get_price_to_display( $product, array( 'price' => $prix_regulier ) )
+                    : $prix_regulier;
+            }
         }
         // v3.51.0 (GEO-01): devise WC native (sinon l'Offer reste hardcode EUR sur une
         // boutique USD/GBP/CHF — prix correct mais devise fausse pour Merchant listings).
@@ -3995,6 +4116,21 @@ HTSJS;
                     $data['product_offer_count']  = count( $prices );
                 }
             }
+
+            // v1.1.18 : meme repli pour un produit variable dont plus aucune variation n'est
+            // achetable : les prix REGULIERS des variations restent connus (payant 4.1.219).
+            if ( empty( $data['product_price_low'] ) && method_exists( $product, 'get_variation_regular_price' ) ) {
+                $min_regulier = floatval( $product->get_variation_regular_price( 'min', true ) ); // true : prix affiches, comme get_variation_prices( true ).
+                $max_regulier = floatval( $product->get_variation_regular_price( 'max', true ) );
+                if ( $min_regulier > 0 && $max_regulier > 0 ) {
+                    $data['product_price_low']  = $min_regulier;
+                    $data['product_price_high'] = $max_regulier;
+                    if ( empty( $data['product_offer_count'] ) ) {
+                        $enfants = method_exists( $product, 'get_children' ) ? $product->get_children() : array();
+                        $data['product_offer_count'] = max( 1, count( $enfants ) );
+                    }
+                }
+            }
         }
 
         // Availability
@@ -4002,9 +4138,21 @@ HTSJS;
         $avail_map = array(
             'instock'     => 'InStock',
             'outofstock'  => 'OutOfStock',
-            'onbackorder' => 'PreOrder',
+            // v1.1.18 : « BackOrder », pas « PreOrder » (report du payant 4.1.263 / SCH-09). Une
+            // precommande designe un article pas encore sorti ; ici l'article existe et attend
+            // son reapprovisionnement.
+            'onbackorder' => 'BackOrder',
         );
         $data['product_availability'] = isset( $avail_map[ $stock ] ) ? $avail_map[ $stock ] : 'InStock';
+
+        // v1.1.18 : produit VARIABLE dont toutes les variations sont epuisees (report du payant
+        // 4.1.219). get_stock_status() et is_in_stock() lisent le PARENT, reste « instock » ;
+        // seul child_is_in_stock() (WC_Product_Variable) regarde les enfants. On ne s'en sert
+        // que pour RETIRER un InStock injustifie, jamais pour en ajouter un.
+        if ( 'InStock' === $data['product_availability']
+            && method_exists( $product, 'child_is_in_stock' ) && ! $product->child_is_in_stock() ) {
+            $data['product_availability'] = 'OutOfStock';
+        }
 
         // SKU / GTIN
         $sku = $product->get_sku();
@@ -4042,16 +4190,75 @@ HTSJS;
         }
 
         // Currency (WooCommerce store currency)
-        $data['product_currency'] = function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : 'EUR';
+        // v1.1.18 : plus d'euro suppose sans WooCommerce (report du payant 4.1.263 / SCH-08).
+        $data['product_currency'] = function_exists( 'get_woocommerce_currency' ) ? get_woocommerce_currency() : $this->get_default_currency();
 
         return $data;
+    }
+
+    /**
+     * v1.1.18 : fusion des donnees WooCommerce et de la saisie du panneau Schema d'une fiche
+     * produit (audit 2, P1).
+     *
+     * Le panneau enregistre TOUS ses champs, y compris ceux des types masques : la
+     * disponibilite y vaut « InStock » par defaut. Fusionnee telle quelle par-dessus
+     * WooCommerce, cette valeur declarait « en stock » un produit en rupture. Prix, devise
+     * et disponibilite sont donc TOUJOURS ceux que WooCommerce affiche ; la saisie ne comble
+     * que ce que WooCommerce ne renseigne pas. Les autres champs (marque, SKU, note...)
+     * gardent la priorite de la saisie, comme avant.
+     *
+     * @param array $wc_data  Donnees vivantes (get_wc_product_data).
+     * @param mixed $pro_data Meta du panneau Schema.
+     * @return array
+     */
+    private static function merge_wc_product_data( $wc_data, $pro_data ) {
+        $wc_data = is_array( $wc_data ) ? $wc_data : array();
+        $saisie  = array_filter( is_array( $pro_data ) ? $pro_data : array() );
+        foreach ( array( 'product_price', 'product_currency', 'product_availability' ) as $cle ) {
+            if ( ! empty( $wc_data[ $cle ] ) ) {
+                unset( $saisie[ $cle ] );
+            }
+        }
+        return array_merge( $wc_data, $saisie );
+    }
+
+    /**
+     * v1.1.18 : ce noeud est-il ACCEPTABLE pour Google ? (report du payant 4.1.173 / SCH-13)
+     *
+     * Sans offers, aggregateRating ni review, la Search Console signale « Il faut indiquer
+     * offers, review ou aggregateRating » sur chaque fiche, qui n'obtient aucun resultat
+     * enrichi. On ne fabrique pas de prix : on n'emet simplement pas un noeud qui sera
+     * rejete. Sert aussi au SoftwareApplication auto, soumis a la meme exigence.
+     * Methode pure.
+     *
+     * @param mixed $schema Le schema construit.
+     * @return bool
+     */
+    public static function produit_publiable( $schema ) {
+        if ( ! is_array( $schema ) ) {
+            return false;
+        }
+        foreach ( array( 'offers', 'aggregateRating', 'review' ) as $cle ) {
+            if ( ! isset( $schema[ $cle ] ) ) {
+                continue;
+            }
+            $v = $schema[ $cle ];
+            // Une cle presente mais VIDE ne vaut rien : Google la refuserait aussi.
+            if ( is_array( $v ) && ! empty( $v ) ) {
+                return true;
+            }
+            if ( ! is_array( $v ) && '' !== $v && null !== $v ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
      * Build Product schema.
      * @param WP_Post $post
      * @param array   $data  Schema fields from meta.
-     * @return array
+     * @return array|null  v1.1.18 : null quand le noeud serait rejete (SCH-13).
      */
     private function build_product_schema( $post, $data ) {
         $name = $this->decode_schema_text( ! empty( $data['product_name'] ) ? $data['product_name'] : get_the_title( $post ) );
@@ -4106,7 +4313,7 @@ HTSJS;
         // GEO (priceValidUntil/itemCondition/seller) et les blocs livraison/retour sont communs.
         $is_aggregate = ( ! empty( $data['product_price_low'] ) && ! empty( $data['product_price_high'] ) );
         if ( $is_aggregate || ! empty( $data['product_price'] ) ) {
-            $currency = ! empty( $data['product_currency'] ) ? $data['product_currency'] : 'EUR';
+            $currency = ! empty( $data['product_currency'] ) ? $data['product_currency'] : $this->get_default_currency(); // v1.1.18 (SCH-08)
             if ( $is_aggregate ) {
                 $offer = array(
                     '@type'         => 'AggregateOffer',
@@ -4132,19 +4339,17 @@ HTSJS;
             // v3.51.0 (GEO-01): enrichissement commun pour Merchant listings / GEO 2026.
             // itemCondition + seller : additifs, valeurs sures (defaut neuf).
             $offer['itemCondition']   = 'https://schema.org/NewCondition';
-            $offer['seller']          = array( '@type' => 'Organization', 'name' => get_bloginfo( 'name' ) );
+            $offer['seller']          = array( '@type' => 'Organization', 'name' => $this->decode_schema_text( get_bloginfo( 'name' ) ) ); // v1.1.18 : entites decodees.
 
             // v3.54.0 (GEO-01): politique de retour + livraison pour Merchant listings 2026.
-            // Retour = droit de retractation UE 14 jours (valeur juridiquement exacte pour
-            // une boutique FR/UE, retire le warning GSC sans rien inventer). Livraison =
-            // emise uniquement si le marchand configure un tarif (option/filtre) — on ne
-            // fabrique jamais une fausse "livraison gratuite".
+            // v1.1.18 : retour comme livraison, on n'emet QUE ce que le marchand a renseigne
+            // (report du payant 4.1.263 / SCH-07). Voir build_merchant_return_policy().
             $return_policy = $this->build_merchant_return_policy();
             if ( ! empty( $return_policy ) ) {
                 $offer['hasMerchantReturnPolicy'] = $return_policy;
             }
             $shipping = $this->build_offer_shipping_details(
-                ! empty( $offer['priceCurrency'] ) ? $offer['priceCurrency'] : 'EUR'
+                ! empty( $offer['priceCurrency'] ) ? $offer['priceCurrency'] : $this->get_default_currency() // v1.1.18 (SCH-08)
             );
             if ( ! empty( $shipping ) ) {
                 $offer['shippingDetails'] = $shipping;
@@ -4217,11 +4422,19 @@ HTSJS;
                             '@type' => 'CollectionPage',
                             '@id'   => $cat_url . '#collection',
                             'url'   => $cat_url,
-                            'name'  => $primary_cat->name,
+                            'name'  => $this->decode_schema_text( $primary_cat->name ), // v1.1.18 : entites decodees.
                         );
                     }
                 }
             }
+        }
+
+        // v1.1.18 : pas de noeud que Google rejettera (report du payant 4.1.173 / SCH-13).
+        // Rendre null est neutre ; emettre un Product sans offers, note ni avis est nuisible.
+        if ( ! self::produit_publiable( $schema ) ) {
+            $this->debug_log( 'post', 'SCH-13 : Product NON emis pour #' . ( is_object( $post ) ? $post->ID : 0 )
+                . ' (ni offers, ni aggregateRating, ni review).' );
+            return null;
         }
 
         return $schema;
@@ -4251,22 +4464,83 @@ HTSJS;
     }
 
     /**
-     * v3.54.0 (GEO-01): MerchantReturnPolicy par defaut = droit de retractation UE 14 jours.
-     * Valeur juridiquement exacte pour une boutique FR/UE : retire le warning GSC "champ
-     * recommande manquant" sans inventer de donnee. Entierement filtrable.
+     * v1.1.18 : ON N'INVENTE PLUS LA POLITIQUE DE RETOUR DU MARCHAND (report du payant
+     * 4.1.263 / SCH-07).
+     *
+     * Chaque fiche annoncait « retours sous 14 jours, par voie postale, frais a la charge du
+     * client » : une politique FABRIQUEE, identique pour tous, absurde pour des produits
+     * numeriques, desservant le marchand qui offre 30 jours et le retour gratuit, et
+     * contredisant ses conditions generales (signale par Merchant Center). Meme regle que
+     * build_offer_shipping_details() : rien tant que le marchand n'a rien renseigne
+     * (options htsfree_schema_return_* ou filtre htsfree_schema_merchant_return_policy).
      *
      * @return array|null
      */
     private function build_merchant_return_policy() {
-        $policy = array(
-            '@type'                => 'MerchantReturnPolicy',
-            'applicableCountry'    => $this->get_store_country(),
-            'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
-            'merchantReturnDays'   => 14,
-            'returnMethod'         => 'https://schema.org/ReturnByMail',
-            'returnFees'           => 'https://schema.org/ReturnShippingFees',
-        );
+        $jours   = get_option( 'htsfree_schema_return_days', '' );
+        $methode = get_option( 'htsfree_schema_return_method', '' );
+        $frais   = get_option( 'htsfree_schema_return_fees', '' );
+        $policy  = null;
+
+        if ( '' !== $jours && false !== $jours && is_numeric( $jours ) ) {
+            $policy = array(
+                '@type'                => 'MerchantReturnPolicy',
+                'applicableCountry'    => $this->get_store_country(),
+                'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                'merchantReturnDays'   => (int) $jours,
+            );
+            // Valeurs schema.org attendues ; toute autre saisie est ignoree plutot que publiee.
+            $methodes = array( 'ReturnByMail', 'ReturnInStore', 'ReturnAtKiosk' );
+            if ( in_array( (string) $methode, $methodes, true ) ) {
+                $policy['returnMethod'] = 'https://schema.org/' . $methode;
+            }
+            $frais_ok = array( 'FreeReturn', 'ReturnShippingFees', 'RestockingFees' );
+            if ( in_array( (string) $frais, $frais_ok, true ) ) {
+                $policy['returnFees'] = 'https://schema.org/' . $frais;
+                if ( 'ReturnShippingFees' === $frais ) {
+                    // Google reclame le MONTANT quand des frais sont annonces : sans lui,
+                    // l'offre est rejetee. On ne pose la mention que si le montant existe.
+                    $montant = get_option( 'htsfree_schema_return_fees_amount', '' );
+                    if ( '' !== $montant && is_numeric( $montant ) ) {
+                        $policy['returnShippingFeesAmount'] = array(
+                            '@type'    => 'MonetaryAmount',
+                            'currency' => $this->get_default_currency(),
+                            'value'    => floatval( $montant ),
+                        );
+                    } else {
+                        unset( $policy['returnFees'] );
+                    }
+                }
+            }
+        }
         return apply_filters( 'htsfree_schema_merchant_return_policy', $policy );
+    }
+
+    /**
+     * v1.1.18 : LA DEVISE N'EST PLUS « EUR » EN DUR (report du payant 4.1.263 / SCH-08).
+     *
+     * Un site suisse, anglais ou canadien voyait son prix de formation, de billet ou de
+     * produit annonce en euros alors que sa page affiche autre chose. Meme cascade que
+     * get_store_country() : WooCommerce, puis un reglage global, puis le pays du site,
+     * et EUR seulement en dernier recours.
+     *
+     * @return string Code ISO 4217.
+     */
+    private function get_default_currency() {
+        if ( function_exists( 'get_woocommerce_currency' ) ) {
+            $wc = get_woocommerce_currency();
+            if ( is_string( $wc ) && 3 === strlen( $wc ) ) { return strtoupper( $wc ); }
+        }
+        $opt = get_option( 'htsfree_schema_default_currency', '' );
+        if ( is_string( $opt ) && 3 === strlen( $opt ) ) { return strtoupper( $opt ); }
+        $par_pays = array(
+            'CH' => 'CHF', 'GB' => 'GBP', 'US' => 'USD', 'CA' => 'CAD', 'AU' => 'AUD',
+            'JP' => 'JPY', 'MA' => 'MAD', 'TN' => 'TND', 'SE' => 'SEK', 'NO' => 'NOK',
+            'DK' => 'DKK', 'PL' => 'PLN', 'CZ' => 'CZK', 'BR' => 'BRL', 'MX' => 'MXN',
+        );
+        $pays = $this->get_store_country();
+        if ( isset( $par_pays[ $pays ] ) ) { return $par_pays[ $pays ]; }
+        return 'EUR';
     }
 
     /**
@@ -4289,7 +4563,7 @@ HTSJS;
                 'shippingRate' => array(
                     '@type'    => 'MonetaryAmount',
                     'value'    => (float) $rate,
-                    'currency' => $currency ? $currency : 'EUR',
+                    'currency' => $currency ? $currency : $this->get_default_currency(), // v1.1.18 (SCH-08)
                 ),
                 'shippingDestination' => array(
                     '@type'          => 'DefinedRegion',
@@ -4365,7 +4639,7 @@ HTSJS;
         $schema = array(
             '@context'   => 'https://schema.org',
             '@type'      => 'CollectionPage',
-            'name'       => $term->name,
+            'name'       => $this->decode_schema_text( $term->name ), // v1.1.18 : entites decodees.
             'url'        => untrailingslashit( $term_link ),
             'mainEntity' => array(
                 '@type'           => 'ItemList',
@@ -4388,7 +4662,7 @@ HTSJS;
         // v2.10.65: Use selected subtype from per-post > global option > fallback
         $subtype = ! empty( $data['local_subtype'] ) ? $data['local_subtype'] : get_option( 'htsfree_schema_local_subtype', 'LocalBusiness' );
         if ( ! isset( self::LOCAL_SUBTYPES[ $subtype ] ) ) $subtype = 'LocalBusiness';
-        $name    = ! empty( $data['local_name'] )    ? $data['local_name']    : ( $global['name'] ?: get_bloginfo( 'name' ) );
+        $name    = ! empty( $data['local_name'] )    ? $data['local_name']    : ( $global['name'] ?: $this->decode_schema_text( get_bloginfo( 'name' ) ) ); // v1.1.18 : entites decodees.
 
         $schema = array(
             '@context' => 'https://schema.org',
@@ -4548,7 +4822,7 @@ HTSJS;
 
         // Offer (ticket)
         if ( isset( $data['event_price'] ) && $data['event_price'] !== '' ) {
-            $offer = array( '@type' => 'Offer', 'price' => floatval( $data['event_price'] ), 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/InStock' );
+            $offer = array( '@type' => 'Offer', 'price' => floatval( $data['event_price'] ), 'priceCurrency' => $this->get_default_currency(), 'availability' => 'https://schema.org/InStock' ); // v1.1.18 (SCH-08)
             if ( ! empty( $data['event_url'] ) ) $offer['url'] = $data['event_url'];
             $schema['offers'] = $offer;
         }
@@ -4559,7 +4833,7 @@ HTSJS;
         }
 
         // Organizer
-        $schema['organizer'] = array( '@type' => 'Organization', 'name' => get_bloginfo( 'name' ), 'url' => home_url( '/' ) );
+        $schema['organizer'] = array( '@type' => 'Organization', 'name' => $this->decode_schema_text( get_bloginfo( 'name' ) ), 'url' => home_url( '/' ) ); // v1.1.18 : entites decodees.
 
         return $schema;
     }
@@ -4610,7 +4884,7 @@ HTSJS;
 
         // Offer
         if ( ! empty( $data['course_price'] ) ) {
-            $schema['offers'] = array( '@type' => 'Offer', 'price' => floatval( str_replace( ',', '.', $data['course_price'] ) ), 'priceCurrency' => 'EUR', 'availability' => 'https://schema.org/InStock' );
+            $schema['offers'] = array( '@type' => 'Offer', 'price' => floatval( str_replace( ',', '.', $data['course_price'] ) ), 'priceCurrency' => $this->get_default_currency(), 'availability' => 'https://schema.org/InStock' ); // v1.1.18 (SCH-08)
         }
 
         // Rating — per-post ONLY. Do NOT inherit the site-wide Organization
@@ -4709,7 +4983,7 @@ HTSJS;
         );
 
         // Hiring organization
-        $company = ! empty( $data['job_company'] ) ? $data['job_company'] : get_bloginfo( 'name' );
+        $company = ! empty( $data['job_company'] ) ? $data['job_company'] : $this->decode_schema_text( get_bloginfo( 'name' ) ); // v1.1.18 : entites decodees.
         $schema['hiringOrganization'] = array( '@type' => 'Organization', 'name' => $company, 'sameAs' => home_url( '/' ) );
         $custom_logo_id = get_theme_mod( 'custom_logo' );
         if ( $custom_logo_id ) {
@@ -4735,7 +5009,7 @@ HTSJS;
         if ( ! empty( $data['job_salary'] ) ) {
             $salary = array(
                 '@type'    => 'MonetaryAmount',
-                'currency' => 'EUR',
+                'currency' => $this->get_default_currency(), // v1.1.18 (SCH-08)
                 'value'    => array( '@type' => 'QuantitativeValue', 'unitText' => 'YEAR' ),
             );
             if ( ! empty( $data['job_salary_max'] ) ) {
@@ -4869,7 +5143,7 @@ HTSJS;
             $schema['offers'] = array(
                 '@type'         => 'Offer',
                 'price'         => (float) $data['soft_price'],
-                'priceCurrency' => ! empty( $data['soft_currency'] ) ? $data['soft_currency'] : 'EUR',
+                'priceCurrency' => ! empty( $data['soft_currency'] ) ? $data['soft_currency'] : $this->get_default_currency(), // v1.1.18 (SCH-08)
             );
         }
 
@@ -4966,7 +5240,7 @@ HTSJS;
         if ( $price ) {
             $schema['offers'] = array(
                 '@type' => 'Offer', 'price' => (string) $price,
-                'priceCurrency' => get_post_meta( $post->ID, '_hts_service_currency', true ) ?: 'EUR',
+                'priceCurrency' => get_post_meta( $post->ID, '_hts_service_currency', true ) ?: $this->get_default_currency(), // v1.1.18 (SCH-08)
                 'availability' => 'https://schema.org/InStock',
             );
         }
@@ -5169,7 +5443,7 @@ HTSJS;
             '@id'           => get_permalink( $post ) . '#claimreview',
             'url'           => get_permalink( $post ),
             'claimReviewed' => wp_strip_all_tags( $claim ),
-            'author'        => array( '@type' => 'Organization', 'name' => get_bloginfo( 'name' ), 'url' => home_url( '/' ) ),
+            'author'        => array( '@type' => 'Organization', 'name' => $this->decode_schema_text( get_bloginfo( 'name' ) ), 'url' => home_url( '/' ) ), // v1.1.18 : entites decodees.
             'reviewRating'  => $rating,
             'itemReviewed'  => $item,
         );
@@ -5271,7 +5545,7 @@ HTSJS;
     private function get_best_description( $post ) {
         $desc = get_post_meta( $post->ID, '_hts_meta_description', true );
         if ( ! $desc ) $desc = $this->get_schema_excerpt( $post );
-        if ( ! $desc ) $desc = wp_trim_words( wp_strip_all_tags( HTSFree_Content_Extractor::get_content( $post->ID ) ), 30, '…' );
+        if ( ! $desc ) $desc = wp_trim_words( htsfree_html_to_text( HTSFree_Content_Extractor::get_content( $post->ID ) ), 30, '…' ); // v1.1.18 : sans mots colles.
         return $desc ?: '';
     }
 

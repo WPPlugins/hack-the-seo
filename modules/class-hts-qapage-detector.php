@@ -33,6 +33,19 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 
 	class HTSFree_QAPage_Detector {
 
+		/** @var array<int,bool> v1.1.18 : contenus dont la FAQPage est deja emise (requete en cours). */
+		private static $faqpage_injected = array();
+
+		/**
+		 * v1.1.18 : note qu'une FAQPage vient d'etre emise pour ce contenu.
+		 *
+		 * @param int $post_id ID du contenu.
+		 * @return void
+		 */
+		public static function mark_faqpage_injected( $post_id ) {
+			self::$faqpage_injected[ (int) $post_id ] = true;
+		}
+
 		/**
 		 * Detecte les paires question/reponse d'un contenu.
 		 *
@@ -63,7 +76,7 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 				if ( preg_match( '/<p[^>]*>(.*?)<\/p>/si', $body, $pm ) ) {
 					$first_para = wp_strip_all_tags( $pm[1] );
 				} else {
-					$first_para = wp_trim_words( wp_strip_all_tags( $body ), 40 );
+					$first_para = wp_trim_words( htsfree_html_to_text( $body ), 40 ); // v1.1.18 : sans mots colles.
 				}
 
 				if ( ! empty( $first_para ) && mb_strlen( $first_para ) > 20 ) {
@@ -101,7 +114,7 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 				if ( preg_match( '/<p[^>]*>(.*?)<\/p>/si', $body_raw, $pm ) ) {
 					$first_para = wp_strip_all_tags( $pm[1] );
 				} else {
-					$first_para = wp_trim_words( wp_strip_all_tags( $body_raw ), 40 );
+					$first_para = wp_trim_words( htsfree_html_to_text( $body_raw ), 40 ); // v1.1.18 : sans mots colles.
 				}
 				if ( ! empty( $first_para ) && mb_strlen( $first_para ) > 20 ) {
 					$q_clean = self::clean_question( $heading );
@@ -133,6 +146,12 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 		 * @return array|null   Noeud QAPage, ou null.
 		 */
 		public static function build_qapage_jsonld( $post_id ) {
+			// v1.1.18 : pas de FAQ sans section FAQ. Deux intertitres qui finissent par
+			// « ? » dans un article ordinaire ne font pas une FAQ.
+			$post = get_post( $post_id );
+			if ( ! $post || ! self::has_faq_marker( $post->post_title, $post->post_content ) ) {
+				return null;
+			}
 			$qa_pairs = self::detect_qa_sections( $post_id );
 			if ( count( $qa_pairs ) < 2 ) {
 				return null;
@@ -180,7 +199,9 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 		 */
 		public static function has_faqpage_injected( $post_id ) {
 			// Drapeau interne (pose par HTS_Schema_Markup quand une FAQPage est detectee).
-			if ( get_transient( 'htsfree_faqpage_injected_' . $post_id ) ) {
+			// v1.1.18 : drapeau de la requete en cours, plus un transient ecrit en base a
+			// chaque page vue.
+			if ( isset( self::$faqpage_injected[ (int) $post_id ] ) ) {
 				return true;
 			}
 			// Plugins FAQ tiers.
@@ -213,6 +234,30 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 		 * @param  string $text Libelle brut.
 		 * @return bool
 		 */
+		/**
+		 * v1.1.18 : le contenu annonce-t-il une FAQ ? Titre du contenu, ou un
+		 * intertitre, qui nomme la FAQ (FAQ, questions frequentes, frequently asked
+		 * questions... dans les langues livrees).
+		 *
+		 * @param string $title   Titre du contenu.
+		 * @param string $content HTML du contenu.
+		 * @return bool
+		 */
+		public static function has_faq_marker( $title, $content ) {
+			$re = '/(?<![\p{L}\p{N}])(faq|frequently\s+asked|questions?\s+(?:fr[ée]quentes?|et\s+r[ée]ponses?|and\s+answers)|q\s*&(?:amp;)?\s*a|h[äa]ufig\s+gestellte|h[äa]ufige\s+fragen|preguntas\s+frecuentes|domande\s+frequenti|perguntas\s+frequentes)(?![\p{L}\p{N}])/iu';
+			if ( preg_match( $re, wp_strip_all_tags( (string) $title ) ) ) {
+				return true;
+			}
+			if ( preg_match_all( '/<h[1-6][^>]*>(.*?)<\/h[1-6]>/si', (string) $content, $h ) ) {
+				foreach ( $h[1] as $titre ) {
+					if ( preg_match( $re, wp_strip_all_tags( $titre ) ) ) {
+						return true;
+					}
+				}
+			}
+			return false;
+		}
+
 		private static function is_question( $text ) {
 			if ( '?' === substr( trim( $text ), -1 ) ) {
 				return true;

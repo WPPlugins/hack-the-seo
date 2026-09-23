@@ -256,7 +256,17 @@ class HTSFree_Robots {
             elseif ( function_exists( 'is_tax' ) && is_tax( 'product_cat' ) ) {
                 $pc_term = get_queried_object();
                 if ( $pc_term && isset( $pc_term->count ) && (int) $pc_term->count === 0 ) {
-                    $dirs = array( 'noindex' );
+                    // v1.1.18 (report du payant 4.1.138) : le compteur ne voit que les
+                    // produits rattaches DIRECTEMENT. Une categorie parente (produits dans
+                    // les sous-categories) ou depubliee quelques semaines tombait a 0 et
+                    // passait en noindex alors que le sitemap la publie. Noindex seulement
+                    // sans sous-categorie ET sans aucun objet rattache (tous statuts). Un
+                    // WP_Error n'est pas vide : aucun noindex, l'erreur penche du cote sur.
+                    $pc_enfants = get_term_children( $pc_term->term_id, 'product_cat' );
+                    $pc_objets  = get_objects_in_term( $pc_term->term_id, 'product_cat' );
+                    if ( empty( $pc_enfants ) && empty( $pc_objets ) ) {
+                        $dirs = array( 'noindex' );
+                    }
                 }
             }
 
@@ -285,6 +295,9 @@ class HTSFree_Robots {
                 }
             }
 
+            // v1.1.18 (report du payant 4.1.130) : site masque = noindex, nofollow.
+            $dirs = self::appliquer_reglage_visibilite( $dirs );
+
             if ( ! empty( $dirs ) ) {
                 // Même mécanisme que la branche singulière ci-dessous : neutraliser
                 // wp_robots du cœur, sinon l'archive porte DEUX balises meta robots
@@ -310,16 +323,16 @@ class HTSFree_Robots {
         if ( in_array( 'noindex', $directives, true ) ) {
             list( $prot, ) = self::is_protected( $post_id );
             if ( $prot ) {
+                // v1.1.18 (report du payant 4.1.129) : le filet reste AU RENDU, la
+                // suppression part. Une simple vue de page effacait la meta en base
+                // (page de menu desindexee volontairement, noindex importe) : le
+                // reglage du proprietaire est conserve, seul l'affichage l'ignore.
                 $directives = array_diff( $directives, array( 'noindex' ) );
-                // Auto-clean bad data (normalize to array format)
-                $raw = get_post_meta( $post_id, self::META_KEY, true );
-                $m = self::normalize_robots_meta( $raw );
-                if ( in_array( 'noindex', $m, true ) ) {
-                    $m = array_values( array_diff( $m, array( 'noindex' ) ) );
-                    empty( $m ) ? delete_post_meta( $post_id, self::META_KEY ) : update_post_meta( $post_id, self::META_KEY, $m );
-                }
             }
         }
+
+        // v1.1.18 (report du payant 4.1.130) : site masque = noindex, nofollow, sans max-*.
+        $directives = self::appliquer_reglage_visibilite( $directives );
 
         if ( ! empty( $directives ) ) {
             // Preserve Google Discover eligibility: add max-image-preview:large
@@ -332,6 +345,11 @@ class HTSFree_Robots {
             add_filter( 'wp_robots', '__return_empty_array', 9999 );
             echo '<meta name="robots" content="' . esc_attr( implode( ', ', $directives ) ) . '">' . "\n";
         } else {
+            // v1.1.18 (report du payant 4.1.130) : sur un site masque, on ne touche a
+            // rien (« max-image-preview » y serait une invitation a indexer).
+            if ( ! get_option( 'blog_public' ) ) {
+                return;
+            }
             // No HTS directives → still ensure max-image-preview:large for Discover
             // Let WP handle it, but remove any conflicting filters
             add_filter( 'wp_robots', function( $robots ) {
@@ -339,6 +357,34 @@ class HTSFree_Robots {
                 return $robots;
             }, 999 );
         }
+    }
+
+    /**
+     * v1.1.18 (report du payant 4.1.130) : « Demander aux moteurs de ne pas indexer
+     * ce site » a le dernier mot.
+     *
+     * Le cœur applique ce reglage par wp_robots_noindex(), accroche a « wp_robots ».
+     * inject_robots_meta() retire tous ces filtres avant d'ecrire sa propre balise :
+     * sans ce garde, un site masque recevait une balise sans noindex (voire
+     * « max-image-preview:large »). On reproduit la semantique du cœur
+     * (noindex, nofollow) et on ecarte toute directive « max-* ».
+     *
+     * @param array $directives Directives calculees par HTS.
+     * @return array
+     */
+    private static function appliquer_reglage_visibilite( $directives ) {
+        if ( get_option( 'blog_public' ) ) {
+            return array_values( (array) $directives );
+        }
+        $directives = array_values( array_diff( (array) $directives, array( 'index', 'follow' ) ) );
+        foreach ( array( 'nofollow', 'noindex' ) as $forcee ) {
+            if ( ! in_array( $forcee, $directives, true ) ) {
+                array_unshift( $directives, $forcee );
+            }
+        }
+        return array_values( array_filter( $directives, function( $d ) {
+            return 0 !== strpos( strtolower( (string) $d ), 'max-' );
+        } ) );
     }
 
     public function get_effective_robots( $post_id ) {
@@ -1021,12 +1067,48 @@ class HTSFree_Robots {
     }
 
     /**
+     * v1.1.18 : le texte soumis est-il le robots.txt GENERE, sans retouche ?
+     *
+     * Sert a l'enregistrement de l'onglet Indexation : la zone de texte est
+     * pre-remplie avec ce texte quand rien n'est enregistre, et le renvoyer tel
+     * quel ne doit pas le figer en contenu personnalise. Comparaison normalisee :
+     * fins de ligne, espaces de fin de ligne, lignes vides aux extremites, et la
+     * ligne d'horodatage (« # AAAA-MM-JJ HH:MM UTC »), regeneree a chaque appel.
+     *
+     * @param  string $content Texte soumis.
+     * @return bool
+     */
+    public static function is_generated_robotstxt( $content ) {
+        $normaliser = function ( $texte ) {
+            $texte = str_replace( array( "\r\n", "\r" ), "\n", (string) $texte );
+            $sans  = preg_replace( '/^#[ \t]*\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC[ \t]*$/m', '', $texte );
+            if ( null !== $sans ) {
+                $texte = $sans;
+            }
+            return trim( implode( "\n", array_map( 'rtrim', explode( "\n", $texte ) ) ) );
+        };
+        $soumis = $normaliser( $content );
+        return '' !== $soumis && $soumis === $normaliser( self::get_default_robotstxt() );
+    }
+
+    /**
      * Auto-detect sitemap URL (HTS → Rank Math → Yoast → WP core).
      */
     public static function detect_sitemap_url() {
+        // v1.1.18 : un site masque aux moteurs ne sert aucun sitemap (celui du plugin
+        // repond 404, ceux du coeur sont coupes) : rien a annoncer.
+        if ( ! get_option( 'blog_public', '1' ) ) {
+            return '';
+        }
         // HTS sitemap
-        if ( class_exists( 'HTSFree_Sitemap' ) ) {
-            return home_url( '/sitemap.xml' );
+        // v1.1.18 : seulement s'il est reellement servi. La classe existe meme quand le
+        // plugin s'efface devant Yoast ou Rank Math : le robots.txt et le llms.txt
+        // annoncaient alors /sitemap.xml au lieu du sitemap du concurrent.
+        if ( class_exists( 'HTSFree_Sitemap' ) && HTSFree_Sitemap::htsfree_serves_sitemap() ) {
+            $htsfree_sm = HTSFree_Sitemap::get_settings();
+            if ( ! empty( $htsfree_sm['enabled'] ) ) {
+                return home_url( '/sitemap.xml' );
+            }
         }
         // Rank Math
         if ( class_exists( 'RankMath' ) ) {

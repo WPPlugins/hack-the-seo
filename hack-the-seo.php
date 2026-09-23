@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
- * Version:           1.1.17
+ * Version:           1.1.18
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.17' );
+define( 'HTSFREE_VERSION', '1.1.18' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -472,6 +472,104 @@ if ( ! function_exists( 'htsfree_word_count' ) ) {
 	}
 }
 
+if ( ! function_exists( 'htsfree_is_utility_page' ) ) {
+	/**
+	 * v1.1.18 : page utilitaire (panier, commande, compte, mentions, confidentialite...)
+	 * a ecarter des classements. Le code appelait hts_is_utility_page(), fonction du
+	 * PAYANT, jamais definie dans le gratuit : ces pages n'etaient jamais filtrees.
+	 *
+	 * @param int $post_id ID du contenu.
+	 * @return bool
+	 */
+	function htsfree_is_utility_page( $post_id ) {
+		static $cache = array();
+		$post_id = (int) $post_id;
+		if ( isset( $cache[ $post_id ] ) ) {
+			return $cache[ $post_id ];
+		}
+		$systeme = array( (int) get_option( 'wp_page_for_privacy_policy' ) );
+		if ( function_exists( 'wc_get_page_id' ) ) {
+			foreach ( array( 'cart', 'checkout', 'myaccount', 'terms' ) as $wc_page ) {
+				$systeme[] = (int) wc_get_page_id( $wc_page );
+			}
+		}
+		if ( $post_id > 0 && in_array( $post_id, $systeme, true ) ) {
+			return $cache[ $post_id ] = true;
+		}
+		$post = get_post( $post_id );
+		$slugs = array( 'cgv', 'cgu', 'mentions-legales', 'privacy-policy', 'politique-de-confidentialite', 'cookie-policy', 'panier', 'cart', 'checkout', 'commande', 'mon-compte', 'my-account', 'login', 'register', 'rgpd', 'gdpr', 'terms' );
+		return $cache[ $post_id ] = ( $post && in_array( $post->post_name, $slugs, true ) );
+	}
+}
+
+if ( ! function_exists( 'htsfree_site_closed' ) ) {
+	/**
+	 * v1.1.18 : site ferme aux visiteurs par une extension de maintenance ou de
+	 * lancement prochain. llms.txt, llms-full.txt et les pages .md suivent alors la
+	 * meme regle que les pages du site. Qui peut modifier les contenus garde l'acces,
+	 * comme ces extensions le font pour leurs apercus.
+	 *
+	 * Extensions reconnues : Maintenance (WebFactory), LightStart (WP Maintenance
+	 * Mode), Under Construction, SeedProd, mode maintenance d'Elementor. Les autres
+	 * passent par le filtre « htsfree_site_closed ».
+	 *
+	 * @return bool
+	 */
+	function htsfree_site_closed() {
+		static $ferme = null;
+		if ( null === $ferme ) {
+			$ferme = false;
+			if ( defined( 'MTNC_FILE' ) ) {
+				$o     = get_option( 'mtnc-options' );
+				$ferme = is_array( $o ) && isset( $o['options']['status'] ) && '1' === (string) $o['options']['status'];
+			}
+			if ( ! $ferme && class_exists( 'WP_Maintenance_Mode' ) ) {
+				$o     = get_option( 'wpmm_settings' );
+				$ferme = is_array( $o ) && ! empty( $o['general']['status'] );
+			}
+			if ( ! $ferme && class_exists( 'UCP' ) ) {
+				$o     = get_option( 'ucp_options' );
+				$ferme = is_array( $o ) && ! empty( $o['status'] );
+			}
+			if ( ! $ferme && ( defined( 'SEEDPROD_VERSION' ) || defined( 'SEEDPROD_PRO_VERSION' ) ) ) {
+				$o     = json_decode( (string) get_option( 'seedprod_settings', '' ), true );
+				$ferme = is_array( $o ) && ( ! empty( $o['enable_coming_soon_mode'] ) || ! empty( $o['enable_maintenance_mode'] ) );
+			}
+			if ( ! $ferme && defined( 'ELEMENTOR_VERSION' ) ) {
+				// Elementor n'active son mode qu'avec un modele de page choisi.
+				$ferme = in_array( (string) get_option( 'elementor_maintenance_mode_mode', '' ), array( 'maintenance', 'coming_soon' ), true )
+					&& (int) get_option( 'elementor_maintenance_mode_template_id', 0 ) > 0;
+			}
+			$ferme = (bool) apply_filters( 'htsfree_site_closed', $ferme );
+		}
+		return $ferme && ! current_user_can( 'edit_posts' );
+	}
+}
+
+if ( ! function_exists( 'htsfree_html_to_text' ) ) {
+	/**
+	 * v1.1.18 : HTML vers texte sur une ligne, sans coller les mots.
+	 *
+	 * wp_strip_all_tags() retire les balises sans rien mettre a leur place :
+	 * « <h2>Pourquoi ?</h2><p>Un bois</p> » devenait « Pourquoi ?Un bois », et
+	 * « <li>Huile</li><li>Vernis</li> » devenait « HuileVernis » (editeur
+	 * classique, constructeurs de pages, tout contenu sans retour a la ligne entre
+	 * les blocs). Une espace remplace chaque balise de BLOC ; les balises en ligne
+	 * (strong, a, em) ne bougent pas, pour ne pas ecrire « l' arbre ».
+	 *
+	 * @param  string $html HTML.
+	 * @return string Texte, espaces ramenees a une seule.
+	 */
+	function htsfree_html_to_text( $html ) {
+		$html = preg_replace(
+			'#<(?:/?(?:address|article|aside|blockquote|dd|details|div|dl|dt|figcaption|figure|footer|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|summary|table|tbody|td|tfoot|th|thead|tr|ul)\b[^>]*|br\s*/?)>#i',
+			' $0',
+			(string) $html
+		);
+		return trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( (string) $html ) ) );
+	}
+}
+
 if ( ! function_exists( 'htsfree_get_stopwords' ) ) {
 	/**
 	 * Mots vides par langue. Vide = toutes langues fusionnées.
@@ -695,6 +793,33 @@ function htsfree_reecrire_codes_courts_herites( $contenu ) {
 }
 add_filter( 'the_content', 'htsfree_reecrire_codes_courts_herites', 9 );
 
+/**
+ * v1.1.18 : charge en UNE requete les reglages lus a chaque page vue.
+ *
+ * Ces options ne sont pas chargees d'office par WordPress (ou n'existent pas
+ * encore : valeur par defaut) ; chacune coutait sa propre requete SQL, une
+ * trentaine par page sans cache objet. wp_prime_option_caches() (WordPress 6.4+)
+ * les met en cache d'un coup, y compris les absentes. Avant 6.4 : rien ne change.
+ */
+function htsfree_prime_options() {
+	if ( ! function_exists( 'wp_prime_option_caches' ) ) {
+		return;
+	}
+	wp_prime_option_caches(
+		array(
+			'htsfree_prefixe_migre', 'htsfree_title_separator', 'htsfree_social_profiles', 'htsfree_rel_prev_next',
+			'htsfree_hreflang', 'htsfree_robots_global', 'htsfree_robots_defaults_init_v', 'htsfree_canonical_settings',
+			'htsfree_canonical_conflicts', 'htsfree_coexistence', 'htsfree_md_enabled', 'htsfree_ai_explore',
+			'htsfree_module_sitemap', 'htsfree_sitemap_user_excluded_cpts', 'htsfree_sitemap_flush_needed',
+			'htsfree_permalinks_flush_needed', 'htsfree_flush_needed', 'htsfree_strip_category_base',
+			'htsfree_strip_tag_base', 'htsfree_woo_strip_category_base', 'htsfree_redirects_legacy_sweep_v',
+			'htsfree_schema_auto_types', 'htsfree_schema_local_business', 'htsfree_schema_local_subtype',
+			'htsfree_schema_organization_advanced', 'htsfree_schema_aggregate_rating',
+			'htsfree_schema_special_announcement', 'hts_shared_host_mode',
+		)
+	);
+}
+add_action( 'plugins_loaded', 'htsfree_prime_options', 0 );
 add_action( 'plugins_loaded', 'htsfree_migrer_prefixe_options', 1 );
 add_action( 'plugins_loaded', 'htsfree_boot', 5 );
 
@@ -1111,8 +1236,25 @@ function htsfree_admin_menu() {
 
 	foreach ( $hidden as $slug => $callback ) {
 		if ( htsfree_partial_exists( $slug ) ) {
-			add_submenu_page( null, __( 'Hack The SEO', 'hack-the-seo' ), '', 'manage_options', $slug, $callback );
+			$hts_hook = add_submenu_page( null, __( 'Hack The SEO', 'hack-the-seo' ), '', 'manage_options', $slug, $callback );
+			// v1.1.18 : une page sans parent n'a pas de titre pour WordPress (onglet vide, et
+			// « strip_tags(): Passing null » en PHP 8.1+ dans admin-header.php). On le pose.
+			if ( $hts_hook ) {
+				add_action( 'load-' . $hts_hook, 'htsfree_titre_page_cachee' );
+			}
 		}
+	}
+}
+
+/**
+ * v1.1.18 : titre d'une page d'administration cachee (voir htsfree_admin_menu()).
+ *
+ * @return void
+ */
+function htsfree_titre_page_cachee() {
+	global $title;
+	if ( empty( $title ) ) {
+		$title = __( 'Hack The SEO', 'hack-the-seo' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- c'est precisement la variable que lit get_admin_page_title().
 	}
 }
 
@@ -1554,9 +1696,35 @@ function htsfree_action_links( $links ) {
  * Activation. Ne fait rien si le payant est actif (garde FR-2) : ni dbDelta,
  * ni crons, pour ne pas dupliquer les siens.
  */
-function htsfree_activate() {
+function htsfree_activate( $network_wide = false ) {
 	if ( htsfree_paid_is_active() ) {
 		return;
+	}
+	// v1.1.18 : activation pour tout un reseau = chaque site recoit ses reglages et ses
+	// tables (auparavant, seul le site principal).
+	if ( $network_wide && is_multisite() ) {
+		foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $hts_blog ) {
+			switch_to_blog( (int) $hts_blog );
+			htsfree_activate_site();
+			restore_current_blog();
+		}
+		return;
+	}
+	htsfree_activate_site();
+}
+
+/**
+ * v1.1.18 : activation sur le site courant.
+ *
+ * @return void
+ */
+function htsfree_activate_site() {
+	// v1.1.18 : la migration de prefixe passe AVANT la pose des defauts. Sinon une
+	// reinstallation depuis une version 1.0.22 ou anterieure posait les defauts, puis la
+	// migration sautait les cles deja presentes et supprimait les anciennes : description
+	// d'accueil perdue, modules eteints, bienvenue reproposee.
+	if ( function_exists( 'htsfree_migrer_prefixe_options' ) ) {
+		htsfree_migrer_prefixe_options();
 	}
 	// autoload activé : hts_free_version est relu à CHAQUE requête front (init 99,
 	// hts_free_maybe_upgrade). Non autoloadé, il coûterait 1 SELECT wp_options par
@@ -1646,19 +1814,31 @@ register_activation_hook( __FILE__, 'htsfree_activate' );
  * payant — sont déjà chargés dans la requête admin qui désactive celui-ci.
  * Seuls les crons purement free restent déprogrammés dans ce cas.
  */
-function htsfree_deactivate() {
-	$shared_with_paid = array(
-		'htsfree_sitemap_cron',
-		'htsfree_redirects_cleanup',
-		'htsfree_global_score_weekly_snapshot',
-		'htsfree_sitemap_first_generation',
-	);
-	$paid_active = htsfree_paid_is_active();
-
-	foreach ( htsfree_cron_hooks() as $hook ) {
-		if ( $paid_active && in_array( $hook, $shared_with_paid, true ) ) {
-			continue; // Cron partagé : il appartient au payant tant qu'il est actif.
+function htsfree_deactivate( $network_wide = false ) {
+	// v1.1.18 : desactivation pour tout un reseau = chaque site est nettoye (auparavant,
+	// seul le site principal : ailleurs, les regles de reecriture restaient et /sitemap.xml
+	// comme les URL .md servaient l'accueil en HTTP 200).
+	if ( $network_wide && is_multisite() ) {
+		foreach ( get_sites( array( 'fields' => 'ids', 'number' => 0 ) ) as $hts_blog ) {
+			switch_to_blog( (int) $hts_blog );
+			htsfree_deactivate_site();
+			restore_current_blog();
 		}
+		return;
+	}
+	htsfree_deactivate_site();
+}
+
+/**
+ * v1.1.18 : desactivation sur le site courant.
+ *
+ * Depuis le passage au prefixe htsfree_, aucun nom de cron n'est commun avec le
+ * payant (qui garde ses hts_*) : tous les crons du gratuit sont retires.
+ *
+ * @return void
+ */
+function htsfree_deactivate_site() {
+	foreach ( htsfree_cron_hooks() as $hook ) {
 		$ts = wp_next_scheduled( $hook );
 		while ( $ts ) {
 			wp_unschedule_event( $ts, $hook );
@@ -1759,8 +1939,13 @@ function htsfree_option_autoload( $nom ) {
 }
 
 function htsfree_migrer_prefixe_options() {
-	if ( get_option( 'htsfree_prefixe_migre' ) ) {
-		return;
+	$hts_verrou = (string) get_option( 'htsfree_prefixe_migre', '' );
+	if ( '' !== $hts_verrou ) {
+		// v1.1.18 : une installation verrouillee AVANT la 1.1.18 alors que le payant etait
+		// present n'a jamais rien recu : une seule passe de copie (voir plus bas).
+		if ( ! ( version_compare( $hts_verrou, '1.1.18', '<' ) && function_exists( 'htsfree_paid_is_installed' ) && htsfree_paid_is_installed() ) ) {
+			return;
+		}
 	}
 
 	/*
@@ -1777,10 +1962,13 @@ function htsfree_migrer_prefixe_options() {
 	 * On pose quand meme le verrou : la migration n'a plus rien a faire ici, et
 	 * sans cela elle serait retentee a chaque requete.
 	 */
-	if ( function_exists( 'htsfree_paid_is_installed' ) && htsfree_paid_is_installed() ) {
-		update_option( 'htsfree_prefixe_migre', HTSFREE_VERSION, false );
-		return;
-	}
+	/*
+	 * v1.1.18 : payant present, on COPIE les reglages vers les cles du gratuit sans rien
+	 * effacer (les cles hts_* restent a lui). Avant, rien n'etait copie, pour toujours :
+	 * qui desactivait le Pro pour essayer le gratuit retrouvait les reglages par defaut
+	 * (titre d'accueil, robots par archive, sitemap...), meme apres suppression du Pro.
+	 */
+	$hts_garder = function_exists( 'htsfree_paid_is_installed' ) && htsfree_paid_is_installed();
 
 	$hts_paires = array(
 		'hts_activity_logs' => 'htsfree_activity_logs',
@@ -1892,7 +2080,15 @@ function htsfree_migrer_prefixe_options() {
 			// ajoutait une requete SQL par cle et par page.
 			update_option( $hts_neuf, $hts_val, htsfree_option_autoload( $hts_ancien ) );
 		}
-		delete_option( $hts_ancien );
+		if ( ! $hts_garder ) {
+			delete_option( $hts_ancien );
+		}
+	}
+
+	if ( $hts_garder ) {
+		// Options a prefixe variable et transients : ceux du payant, on n'y touche pas.
+		update_option( 'htsfree_prefixe_migre', HTSFREE_VERSION, true );
+		return;
 	}
 
 	global $wpdb;
@@ -1934,7 +2130,8 @@ function htsfree_migrer_prefixe_options() {
 		)
 	);
 
-	update_option( 'htsfree_prefixe_migre', HTSFREE_VERSION, false );
+	// v1.1.18 : autoload, ce verrou est lu a chaque requete.
+	update_option( 'htsfree_prefixe_migre', HTSFREE_VERSION, true );
 }
 
 function htsfree_maybe_upgrade() {
@@ -1987,7 +2184,10 @@ function htsfree_maybe_upgrade() {
 		 * elle ne ferait rien, mais elle resterait la indefiniment. On la
 		 * retire. Les nouveaux noms sont replanifies par les modules eux-memes
 		 * au chargement suivant. */
-		foreach ( array( 'hts_sitemap_cron', 'hts_redirects_cleanup', 'hts_global_score_weekly_snapshot', 'hts_crawls_rotate', 'hts_sitemap_first_generation' ) as $hts_ancien_cron ) {
+		// v1.1.18 : ces noms sont AUSSI ceux des crons du payant. S'il est installe,
+		// ils sont a lui : on n'y touche pas (il les replanifiait a chaque fois).
+		$hts_anciens_crons = htsfree_paid_is_installed() ? array() : array( 'hts_sitemap_cron', 'hts_redirects_cleanup', 'hts_global_score_weekly_snapshot', 'hts_crawls_rotate', 'hts_sitemap_first_generation' );
+		foreach ( $hts_anciens_crons as $hts_ancien_cron ) {
 			if ( wp_next_scheduled( $hts_ancien_cron ) ) {
 				wp_clear_scheduled_hook( $hts_ancien_cron );
 			}

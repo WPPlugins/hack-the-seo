@@ -74,6 +74,22 @@ $hts_upgrade_url = admin_url( 'admin.php?page=htsfree-upgrade' );
 ?>
 
 <?php HTSFree_DS::out( HTSFree_DS::page_open( true ) ); ?>
+<?php
+/*
+ * v1.1.18 : module Redirections eteint = aucune action AJAX enregistree. L'ecran restait sur
+ * « Loading... » et « Create » repondait « Server error ». On le dit, avec le lien pour le
+ * rallumer.
+ */
+if ( get_option( 'htsfree_module_redirects', '1' ) !== '1' ) {
+	HTSFree_DS::out( HTSFree_DS::alert( sprintf(
+		/* translators: %s: link to the SEO Settings page. */
+		esc_html__( 'Redirects module disabled. Re-enable it in %s to manage your redirects.', 'hack-the-seo' ),
+		'<a href="' . esc_url( admin_url( 'admin.php?page=htsfree-seo-settings&stab=modules' ) ) . '">' . esc_html__( 'SEO Settings', 'hack-the-seo' ) . '</a>'
+	), 'warning' ) );
+	HTSFree_DS::out( HTSFree_DS::page_close() );
+	return;
+}
+?>
 
 <?php // ── Hero ── ?>
 <div class="hts-hero" style="position:relative;overflow:hidden;margin-bottom:20px">
@@ -533,7 +549,11 @@ function load(append) {
 		var activeCount = (typeof stats.active_redirects !== 'undefined')
 			? parseInt(stats.active_redirects,10)||0
 			: (d.rules||[]).filter(function(r){return r.enabled=='1'||r.active}).length;
-		var t404 = stats.total_pending||stats.total_404||d.total_404s||0;
+		/* v1.1.18 : 0 est une vraie valeur. Avec «||», zero 404 a traiter retombait sur le
+		   total brut (passages de robots compris) : le bandeau affichait 1200 pour une liste vide. */
+		var t404 = (typeof stats.total_pending !== 'undefined' && stats.total_pending !== null)
+			? (parseInt(stats.total_pending,10)||0)
+			: (stats.total_404||d.total_404s||0);
 		/* v4.1.43 (round 4) — compteur honnête : sur un journal noyé de bots, seul « à trafic réel »
 		   (404 que Google a réellement servies) est actionnable ; + bandeau si le journal est plafonné.
 		   Dans le free (pas de GSC), realTxt reste inerte faute de gsc_connected. */
@@ -601,12 +621,14 @@ function renderHome(d) {
 			+'<div style="padding:0">';
 		if((h.type==='chain'||h.type==='loop')&&h.items&&h.items.length){
 			(h.items||[]).forEach(function(c){
+				window._htsChains=window._htsChains||{};
+				window._htsChains[parseInt(c.chain_start_id||c.id,10)||0]=c;
 				cardHtml+='<div class="cd-row" style="gap:8px">'
 					+'<span class="dot dot-r"></span>'
 					+'<code style="flex:1;font-size:11px;color:var(--hts-text)">'+esc(c.chain_start||c.chain||c.loop||'')+'</code>'
 					+'<span class="ar">&rarr;</span><code style="font-size:11px;color:var(--hts-caution)">'+esc(c.chain_mid||'')+'</code>'
 					+'<span class="ar">&rarr;</span><code style="font-size:11px;color:var(--hts-danger)">'+esc(c.chain_end||'')+'</code>'
-					+'<button class="bn bn-s" onclick="_delRule('+(c.chain_start_id||c.id)+')">'+esc(RI18N.fix)+'</button>'
+					+'<button class="bn bn-s" onclick="'+(h.type==='loop'?'_delRule':'_fixChain')+'('+(parseInt(c.chain_start_id||c.id,10)||0)+')">'+esc(RI18N.fix)+'</button>'
 					+'</div>';
 			});
 		}
@@ -1078,6 +1100,18 @@ function rAjax(sub,id,cb){
 	.then(function(j){if(cb)cb(j)})
 	.catch(function(e){_toast(RI18N.networkError+' '+e.message,'error')});
 }
+/* v1.1.18 : « Fix » sur une chaine A -> B -> C faisait pointer A vers C. Il SUPPRIMAIT A,
+   qui tombait en 404. La destination finale est lue dans le dictionnaire des chaines (aucune
+   donnee utilisateur dans onclick), puis A est modifiee comme par le formulaire. */
+window._fixChain=function(id){
+	var c=(window._htsChains||{})[id];
+	if(!c||!c.chain_end){ _toast(RI18N.networkError,'error'); return; }
+	var fd=new FormData();fd.append('action','htsfree_redirect_action');fd.append('nonce',R.nonce);
+	fd.append('sub_action','edit');fd.append('id',id);fd.append('target',c.chain_end);fd.append('type',c.redirect_type||301);
+	fetch(R.ajax,{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(j){
+		if(j&&j.success){ load(); } else { _toast((j&&j.data)?String(j.data):RI18N.networkError,'error'); }
+	}).catch(function(e){_toast(RI18N.networkError+' '+e.message,'error')});
+};
 window._delRule=function(id){_confirm(RI18N.delRuleTitle,RI18N.delRuleBody,RI18N.del,'danger').then(function(ok){if(!ok)return;rAjax('delete',id,function(){load()})})};
 window._editRule=function(id){
 	/* src/tgt lus depuis le dictionnaire : aucune donnée utilisateur dans onclick */

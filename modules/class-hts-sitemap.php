@@ -936,6 +936,20 @@ class HTSFree_Sitemap {
         $settings = self::get_settings();
         if ( ! $settings['enabled'] ) return;
 
+        // v1.1.18 (report du payant, lot 6 MCP-23) : site masque aux moteurs, 404 ici
+        // meme, comme les sitemaps du cœur. S'effacer ne suffit pas : la redirection
+        // canonique passe avant render_sitemap(). Rien n'est genere ni ecrit.
+        if ( ! self::site_public() ) {
+            status_header( 404 );
+            nocache_headers();
+            header( 'X-HTS-Sitemap: 404-site-not-public' );
+            exit;
+        }
+
+        // v1.1.18 : un nom que l'index n'annonce pas n'est ni genere ni mis en cache.
+        // WordPress repond alors 404 (render_sitemap applique la meme garde).
+        if ( ! $this->is_servable_type( $type, $settings ) ) return;
+
         // Generate XML
         $cache_key = self::TRANSIENT_PREFIX . sanitize_key( $type );
         $xml = get_transient( $cache_key );
@@ -1051,13 +1065,35 @@ class HTSFree_Sitemap {
      *  RENDER SITEMAP (template_redirect)
      * ══════════════════════════════════════════════ */
 
+    /**
+     * v1.1.18 (report du payant, lot 6 MCP-23) : le site est-il ouvert aux moteurs
+     * (Reglages > Lecture) ? Sur un site masque, WordPress coupe ses propres
+     * sitemaps et pose un noindex sur chaque page ; le sitemap HTS soumettait
+     * pourtant toutes les pages. Meme lecture que le cœur : (bool) blog_public.
+     *
+     * @return bool
+     */
+    public static function site_public() {
+        return (bool) get_option( 'blog_public', '1' );
+    }
+
     public function render_sitemap() {
         $type = get_query_var( 'hts_sitemap' );
         if ( empty( $type ) ) return;
 
         $settings = self::get_settings();
-        if ( ! $settings['enabled'] ) {
+        // v1.1.18 (report du payant, lot 6 MCP-23) : un site masque ne sert pas de
+        // sitemap (404), avant meme le cache disque.
+        if ( ! $settings['enabled'] || ! self::site_public() ) {
             status_header( 404 );
+            exit;
+        }
+
+        // v1.1.18 : 404 sans rien ecrire (ni transient, ni fichier, ni statistique)
+        // pour un nom que l'index n'annonce pas.
+        if ( ! $this->is_servable_type( $type, $settings ) ) {
+            status_header( 404 );
+            header( 'X-HTS-Sitemap: 404-unknown-type' );
             exit;
         }
 
@@ -1475,7 +1511,10 @@ class HTSFree_Sitemap {
         $tax_obj = get_taxonomy( $taxonomy );
 
         if ( $tax_obj && $tax_obj->public ) {
-            $terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'number' => 1000 ) );
+            // v1.1.18 (report du payant 4.1.210) : « lang => '' » neutralise le filtre
+            // de langue de Polylang, comme pour les contenus. Sans lui, le sitemap
+            // servi en front ne listait que les termes de la langue courante.
+            $terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'number' => 1000, 'lang' => '' ) );
             $settings = self::get_settings();
             $global_robots = get_option( 'htsfree_robots_global', array() );
 
@@ -1586,12 +1625,18 @@ class HTSFree_Sitemap {
         if ( is_array( $hts ) && in_array( 'noindex', $hts, true ) ) return true;
         if ( is_string( $hts ) && strpos( $hts, 'noindex' ) !== false ) return true;
 
+        // v1.1.18 (report du payant 4.1.208) : les reglages d'un concurrent ne sont lus
+        // que s'il est encore actif. Un plugin desinstalle laisse ses donnees en base :
+        // les honorer excluait du sitemap des termes que plus rien ne met en noindex.
+        $yoast_actif = ( defined( 'WPSEO_VERSION' ) || class_exists( 'WPSEO_Options' ) );
+        $rm_actif    = ( defined( 'RANK_MATH_VERSION' ) || class_exists( 'RankMath' ) );
+
         // Yoast (wpseo_taxonomy_meta option)
-        $yoast = get_option( 'wpseo_taxonomy_meta', array() );
+        $yoast = $yoast_actif ? get_option( 'wpseo_taxonomy_meta', array() ) : array();
         if ( ! empty( $yoast[ $term->taxonomy ][ $tid ]['wpseo_noindex'] ) && $yoast[ $term->taxonomy ][ $tid ]['wpseo_noindex'] === 'noindex' ) return true;
 
         // Rank Math (term meta)
-        $rm = get_term_meta( $tid, 'rank_math_robots', true );
+        $rm = $rm_actif ? get_term_meta( $tid, 'rank_math_robots', true ) : '';
         if ( is_array( $rm ) && in_array( 'noindex', $rm, true ) ) return true;
 
         return false;
@@ -1601,7 +1646,8 @@ class HTSFree_Sitemap {
      * v2.10.60.2: Count eligible terms for sitemap (excludes noindex).
      */
     private static function count_eligible_terms( $taxonomy ) {
-        $terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'number' => 1000 ) );
+        // v1.1.18 (report du payant 4.1.210) : toutes langues Polylang, comme le sitemap servi.
+        $terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'number' => 1000, 'lang' => '' ) );
         if ( is_wp_error( $terms ) || empty( $terms ) ) return 0;
         $settings = self::get_settings();
         if ( empty( $settings['exclude_noindex'] ) ) return count( $terms );
@@ -2007,6 +2053,32 @@ class HTSFree_Sitemap {
      * ══════════════════════════════════════════════ */
 
     /**
+     * v1.1.18 (report du payant 4.1.219) : page systeme WooCommerce (panier,
+     * commande, compte, CGV) ? Delegue a HTSFree_Meta_Tags::is_wc_system_page(),
+     * qui leur pose « noindex, follow » : une seule source de verite. Repli sur
+     * les pages declarees a WooCommerce si la methode venait a manquer.
+     * Sert aussi a llms-full.txt.
+     *
+     * @param int $post_id ID du contenu.
+     * @return bool
+     */
+    public static function is_wc_system_page( $post_id ) {
+        $post_id = (int) $post_id;
+        if ( $post_id <= 0 || ! function_exists( 'wc_get_page_id' ) ) {
+            return false;
+        }
+        if ( class_exists( 'HTSFree_Meta_Tags' ) && method_exists( 'HTSFree_Meta_Tags', 'is_wc_system_page' ) ) {
+            return (bool) HTSFree_Meta_Tags::is_wc_system_page( $post_id );
+        }
+        foreach ( array( 'cart', 'checkout', 'myaccount', 'terms' ) as $wc_page ) {
+            if ( (int) wc_get_page_id( $wc_page ) === $post_id ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Check if a post should be excluded from sitemaps.
      *
      * EXCLUSION RULES (best practices 2025):
@@ -2017,6 +2089,13 @@ class HTSFree_Sitemap {
      */
     private function is_excluded( $post_id, $settings = null ) {
         if ( ! $settings ) $settings = self::get_settings();
+
+        // v1.1.18 (report du payant 4.1.219) : pages systeme WooCommerce (panier,
+        // commande, compte, CGV). Elles portent « noindex, follow » : le sitemap ne
+        // doit pas demander a Google de les explorer. Meme regle que Meta Tags.
+        if ( self::is_wc_system_page( (int) $post_id ) ) {
+            return true;
+        }
 
         // 1) noindex check
         if ( $settings['exclude_noindex'] ) {
@@ -2150,6 +2229,48 @@ class HTSFree_Sitemap {
      * @param array  $post_types Allowed post types
      * @return array|null        ['type' => 'post', 'page' => 2] or null
      */
+    /**
+     * v1.1.18 : le nom demande correspond-il a un sitemap que ce site sert ?
+     *
+     * Memes regles que generate_index() : type de contenu indexe (et ses pages
+     * existantes), taxonomie publique si les sitemaps de taxonomies sont actifs,
+     * images / news / video si leur reglage est actif. Tout le reste = 404, sans
+     * generation ni cache : un nom invente ne doit rien ecrire sur le site.
+     *
+     * @param string $type     Nom extrait de l'URL (sitemap-<type>.xml).
+     * @param array  $settings Reglages du module.
+     * @return bool
+     */
+    private function is_servable_type( $type, $settings ) {
+        $type = (string) $type;
+        if ( 'index' === $type ) {
+            return true;
+        }
+        $post_types = (array) $settings['post_types'];
+        if ( in_array( $type, $post_types, true ) ) {
+            return true;
+        }
+        if ( 'images' === $type ) {
+            return ! empty( $settings['image_sitemap'] );
+        }
+        if ( 'news' === $type ) {
+            return ! empty( $settings['news_sitemap'] );
+        }
+        if ( 'video' === $type ) {
+            return ! empty( $settings['video_sitemap'] );
+        }
+        if ( 0 === strpos( $type, 'tax-' ) ) {
+            $tax = get_taxonomy( substr( $type, 4 ) );
+            return ! empty( $settings['taxonomy_sitemap'] ) && $tax && $tax->public && 'post_format' !== $tax->name;
+        }
+        $pt_page = self::parse_paginated_type( $type, $post_types );
+        if ( ! $pt_page ) {
+            return false;
+        }
+        $max = max( 1, (int) $settings['max_urls_per_sitemap'] );
+        return $pt_page['page'] <= (int) ceil( $this->count_published_posts( $pt_page['type'] ) / $max );
+    }
+
     private static function parse_paginated_type( $type, $post_types ) {
         // Match pattern: {post_type}-{page_number}
         if ( preg_match( '/^(.+)-(\d+)$/', $type, $m ) ) {
@@ -2535,6 +2656,16 @@ class HTSFree_Sitemap {
             $wpdb->esc_like( '_transient_timeout_' . self::TRANSIENT_PREFIX ) . '%'
         ) );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        // v1.1.18 : le cache disque suit la meme purge. Avant, un fichier restait
+        // servi jusqu'a une heure apres une publication, et un fichier ecrit pour
+        // un nom invente ne disparaissait jamais.
+        $dir = function_exists( 'htsfree_cache_dir' ) ? htsfree_cache_dir( 'sitemaps' ) : '';
+        if ( '' !== $dir && is_dir( $dir ) ) {
+            foreach ( (array) glob( $dir . '*.xml' ) as $file ) {
+                wp_delete_file( $file );
+            }
+        }
     }
 
     public function on_status_change( $new, $old, $post ) {
@@ -3077,6 +3208,13 @@ class HTSFree_Sitemap {
             return $url; // Already clean
         }
 
+        // v1.1.18 (report du payant 4.1.260, SRC-03) : en permaliens « simples », l'URL
+        // brute EST l'URL canonique, la seule que le site sert. La reconstruction
+        // ci-dessous publiait /mon-article/, une adresse en 404.
+        if ( '' === (string) get_option( 'permalink_structure' ) ) {
+            return $url;
+        }
+
         // Rebuild from post_name
         $post = get_post( $post_id );
         if ( ! $post || empty( $post->post_name ) ) {
@@ -3099,7 +3237,10 @@ class HTSFree_Sitemap {
         }
         // Page
         elseif ( $type === 'page' ) {
-            $rebuilt = home_url( '/' . $slug . '/' );
+            // v1.1.18 (report du payant 4.1.260, SRC-03) : une page FILLE perdait son
+            // parent. get_page_uri() rend le chemin complet (« parent/enfant »).
+            $uri     = get_page_uri( $post_id );
+            $rebuilt = home_url( '/' . ( $uri ? $uri : $slug ) . '/' );
         }
         // Post
         elseif ( $type === 'post' ) {
@@ -3108,8 +3249,14 @@ class HTSFree_Sitemap {
         // Generic CPT
         else {
             $pt_obj = get_post_type_object( $type );
+            // v1.1.18 (report du payant 4.1.260, SRC-03) : un type non enregistre ou sans
+            // reecriture (rewrite => false) n'a aucune adresse jolie : le site ne sert que
+            // ?p=ID. On ne fabrique plus /{type}/{slug}/, qui n'existe pas.
+            if ( ! $pt_obj || ! is_array( $pt_obj->rewrite ) ) {
+                return $url;
+            }
             $pt_slug = $type;
-            if ( $pt_obj && ! empty( $pt_obj->rewrite['slug'] ) ) {
+            if ( ! empty( $pt_obj->rewrite['slug'] ) ) {
                 $pt_slug = $pt_obj->rewrite['slug'];
             }
             $rebuilt = home_url( '/' . $pt_slug . '/' . $slug . '/' );

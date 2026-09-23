@@ -120,6 +120,10 @@ class HTSFree_IndexNow {
         // Don't ping noindex pages
         if ( class_exists( 'HTSFree_Robots' ) && HTSFree_Robots::is_noindex( $post->ID ) ) return;
 
+        // v1.1.18 (report du payant, lot 7 MCP-38) : site masque aux moteurs, aucun
+        // envoi, en silence comme pour un noindex.
+        if ( self::site_masque() ) return;
+
         $url = get_permalink( $post->ID );
         if ( ! $url ) return;
 
@@ -163,6 +167,10 @@ class HTSFree_IndexNow {
         // Opt-in strict : rien ne part tant que l'utilisateur n'a pas activé le module.
         if ( ! self::is_enabled() ) {
             return array( 'success' => false, 'code' => 0, 'error' => __( 'IndexNow disabled', 'hack-the-seo' ) );
+        }
+        // v1.1.18 (report du payant, lot 7 MCP-38) : site masque, aucune requete ne part.
+        if ( self::site_masque() ) {
+            return array( 'success' => false, 'code' => 0, 'error' => self::message_site_masque(), 'site_masque' => true );
         }
 
         $key = self::get_api_key();
@@ -215,6 +223,10 @@ class HTSFree_IndexNow {
         if ( empty( $urls ) ) {
             return array( 'success' => false, 'code' => 0, 'submitted' => 0, 'error' => 'No URLs' );
         }
+        // v1.1.18 (report du payant, lot 7 MCP-38) : site masque, aucune requete ne part.
+        if ( self::site_masque() ) {
+            return array( 'success' => false, 'code' => 0, 'submitted' => 0, 'error' => self::message_site_masque(), 'site_masque' => true );
+        }
 
         // IndexNow batch limit: 10,000 URLs per request
         $urls = array_slice( array_unique( array_filter( $urls ) ), 0, 10000 );
@@ -252,6 +264,27 @@ class HTSFree_IndexNow {
     /* ══════════════════════════════════════════════
      *  HELPERS
      * ══════════════════════════════════════════════ */
+
+    /**
+     * v1.1.18 (report du payant, lot 7 MCP-38) : site masque aux moteurs (Reglages >
+     * Lecture, « Demander aux moteurs de ne pas indexer ce site ») : IndexNow n'envoie
+     * rien. Meme lecture que HTSFree_Sitemap::site_public().
+     *
+     * @return bool
+     */
+    public static function site_masque() {
+        return ! (bool) get_option( 'blog_public', '1' );
+    }
+
+    /**
+     * v1.1.18 : motif rendu quand un envoi est demande sur un site masque. Chaine
+     * existante (robots.txt), aucune nouvelle traduction.
+     *
+     * @return string
+     */
+    private static function message_site_masque() {
+        return __( 'WordPress is set to discourage indexing (Settings → Reading).', 'hack-the-seo' );
+    }
 
     /**
      * Get public post types eligible for IndexNow pinging.
@@ -304,6 +337,7 @@ class HTSFree_IndexNow {
     public function ajax_manual_ping() {
         check_ajax_referer( 'htsfree_admin_nonce', 'nonce' );
         if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( __( 'Permission denied', 'hack-the-seo' ) );
+        if ( self::site_masque() ) wp_send_json_error( self::message_site_masque() ); // v1.1.18 (report du payant, lot 7 MCP-38)
 
         $post_id = absint( wp_unslash( $_POST['post_id'] ?? 0 ) );
         if ( ! $post_id ) wp_send_json_error( __( 'ID required', 'hack-the-seo' ) );
@@ -329,6 +363,7 @@ class HTSFree_IndexNow {
     public function ajax_ping_recent() {
         check_ajax_referer( 'htsfree_admin_nonce', 'nonce' );
         if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( __( 'Permission denied', 'hack-the-seo' ) );
+        if ( self::site_masque() ) wp_send_json_error( self::message_site_masque() ); // v1.1.18 (report du payant, lot 7 MCP-38)
 
         $posts = get_posts( array(
             'post_type'   => self::get_pingable_types(),

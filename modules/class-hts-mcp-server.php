@@ -58,6 +58,12 @@ class HTSFree_MCP_Server {
 	const ROUTE_NS = 'htsfree/v1';
 	const ROUTE    = 'mcp';
 
+	/**
+	 * v1.1.18 : identifiant d'application des cles creees par l'ecran « Connexion IA ».
+	 * Une telle cle n'ouvre QUE la route MCP (voir key_route_guard).
+	 */
+	const KEY_APP_ID = '6a0b36d7-2123-4bd2-896e-d1e732c941e8';
+
 	/** Journal des appels d'agent : option locale, plafonnée, jamais autoloadée. */
 	const OPT_LOG = 'htsfree_mcp_log';
 	const LOG_MAX = 50;
@@ -75,9 +81,21 @@ class HTSFree_MCP_Server {
 	 * Accroche l'amorçage. Sans effet sous WordPress 6.9.
 	 */
 	public function init() {
+		// v1.1.18 : la cle d'agent est cantonnee a la route MCP, quelle que soit la
+		// version de WordPress (une cle creee sous 6.9 survit a un retour en arriere).
+		add_action( 'wp_authenticate_application_password_errors', array( $this, 'key_outside_rest' ), 10, 3 );
+		add_filter( 'rest_pre_dispatch', array( $this, 'key_route_guard' ), 5, 3 );
 		if ( ! function_exists( 'wp_register_ability' ) ) {
 			return;
 		}
+		/*
+		 * v1.1.18 : pas de serveur « par defaut » de la bibliotheque embarquee. Il ouvrait une
+		 * seconde route (/mcp/mcp-adapter-default-server) et trois abilities generiques
+		 * (mcp-adapter/*) que personne n'avait demandees, avec le MEME nom que celles de
+		 * l'extension officielle MCP Adapter : conflit de route et d'abilities quand les deux
+		 * sont installees. Seul notre serveur, et sa liste blanche, reste expose.
+		 */
+		add_filter( 'htsfree_mcp_adapter_create_default_server', '__return_false' );
 		// L'adaptateur s'initialise lui-même sur rest_api_init (priorité 15),
 		// ou sur init (priorité 20) sous WP-CLI. On passe donc AVANT.
 		add_action( 'wp_ajax_htsfree_mcp_create_key', array( $this, 'ajax_create_key' ) );
@@ -274,7 +292,10 @@ class HTSFree_MCP_Server {
 		$user = wp_get_current_user();
 		$made = WP_Application_Passwords::create_new_application_password(
 			$user->ID,
-			array( 'name' => __( 'Hack The SEO — AI agent', 'hack-the-seo' ) )
+			array(
+				'name'   => __( 'Hack The SEO — AI agent', 'hack-the-seo' ),
+				'app_id' => self::KEY_APP_ID,
+			)
 		);
 		if ( is_wp_error( $made ) ) {
 			wp_send_json_error( array( 'message' => $made->get_error_message() ) );
@@ -330,6 +351,69 @@ class HTSFree_MCP_Server {
 				),
 			)
 		);
+	}
+
+	/**
+	 * v1.1.18 : ce mot de passe d'application est-il une cle d'agent de cet ecran ?
+	 *
+	 * Les cles creees avant la 1.1.18 n'ont pas d'identifiant d'application : on
+	 * les reconnait a leur nom, qui commence par « Hack The SEO — » dans toutes
+	 * les langues livrees.
+	 *
+	 * @param mixed $item Entree de WP_Application_Passwords.
+	 * @return bool
+	 */
+	public static function is_agent_key( $item ) {
+		if ( ! is_array( $item ) ) {
+			return false;
+		}
+		if ( isset( $item['app_id'] ) && self::KEY_APP_ID === $item['app_id'] ) {
+			return true;
+		}
+		return empty( $item['app_id'] ) && isset( $item['name'] ) && 0 === strpos( (string) $item['name'], 'Hack The SEO — ' );
+	}
+
+	/**
+	 * v1.1.18 : une cle d'agent ne s'authentifie que sur l'API REST (jamais XML-RPC).
+	 *
+	 * @param WP_Error $error Erreurs d'authentification.
+	 * @param WP_User  $user  Utilisateur.
+	 * @param array    $item  Mot de passe d'application utilise.
+	 * @return void
+	 */
+	public function key_outside_rest( $error, $user, $item ) {
+		if ( $error instanceof WP_Error && self::is_agent_key( $item ) && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			$error->add( 'htsfree_mcp_key_scope', __( 'You are not allowed to do this.', 'hack-the-seo' ) );
+		}
+	}
+
+	/**
+	 * v1.1.18 : une cle d'agent n'ouvre que la route MCP.
+	 *
+	 * L'ecran promet « lecture seule » : sans cette garde, la cle etait un mot de
+	 * passe d'application complet, valable sur toute l'API REST avec les droits de
+	 * l'administrateur qui l'avait creee.
+	 *
+	 * @param mixed            $result  Court-circuit eventuel.
+	 * @param \WP_REST_Server  $server  Serveur REST.
+	 * @param \WP_REST_Request $request Requete.
+	 * @return mixed
+	 */
+	public function key_route_guard( $result, $server = null, $request = null ) {
+		if ( null !== $result || ! $request instanceof WP_REST_Request || ! function_exists( 'rest_get_authenticated_app_password' ) ) {
+			return $result;
+		}
+		$uuid = rest_get_authenticated_app_password();
+		if ( ! $uuid || ! class_exists( 'WP_Application_Passwords' ) ) {
+			return $result;
+		}
+		if ( ! self::is_agent_key( WP_Application_Passwords::get_user_application_password( get_current_user_id(), $uuid ) ) ) {
+			return $result;
+		}
+		if ( '/' . self::ROUTE_NS . '/' . self::ROUTE === untrailingslashit( (string) $request->get_route() ) ) {
+			return $result;
+		}
+		return new WP_Error( 'rest_forbidden', __( 'You are not allowed to do this.', 'hack-the-seo' ), array( 'status' => 403 ) );
 	}
 
 	/**

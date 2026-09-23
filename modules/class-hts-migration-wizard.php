@@ -214,8 +214,7 @@ class HTSFree_Migration_Wizard {
                 $counts['focus_kw']     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_yoast_wpseo_focuskw' AND meta_value != ''" );
                 $counts['pillar']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_yoast_wpseo_is_cornerstone' AND meta_value = '1'" );
                 // Yoast Premium redirections
-                $redirects_option = get_option( 'wpseo-premium-redirects-export-plain', array() );
-                $counts['redirections'] = is_array( $redirects_option ) ? count( $redirects_option ) : 0;
+                $counts['redirections'] = count( self::yoast_premium_plain_redirects() ); // v1.1.18
                 // Also check Yoast table
                 $yt = $wpdb->prefix . 'yoast_seo_redirects';
                 $yt_exists = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s", DB_NAME, $yt ) );
@@ -256,7 +255,19 @@ class HTSFree_Migration_Wizard {
                 $counts['canonical']    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_seopress_robots_canonical' AND meta_value != ''" );
                 $counts['focus_kw']     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_seopress_analysis_target_kw' AND meta_value != ''" );
                 $counts['pillar']       = 0;
-                $counts['redirections'] = 0; // CPT based — count later
+                // v1.1.18 (report du payant 4.1.267, ECR-03) : ce zero etait ecrit en dur.
+                // L'ecran annoncait « aucune redirection » a un client qui en avait deux cents,
+                // puis proposait de desactiver SEOPress. On ne compte que ce que l'import saura
+                // reprendre : ni motif regex, ni regle conditionnee a la connexion.
+                $counts['redirections'] = (int) $wpdb->get_var( $wpdb->prepare(
+                    "SELECT COUNT(*) FROM {$wpdb->posts} p
+                     INNER JOIN {$wpdb->postmeta} en ON en.post_id = p.ID AND en.meta_key = '_seopress_redirections_enabled' AND en.meta_value = 'yes'
+                     INNER JOIN {$wpdb->postmeta} v  ON v.post_id  = p.ID AND v.meta_key  = '_seopress_redirections_value'  AND v.meta_value != ''
+                     LEFT  JOIN {$wpdb->postmeta} rx ON rx.post_id = p.ID AND rx.meta_key = '_seopress_redirections_enabled_regex' AND rx.meta_value = 'yes'
+                     LEFT  JOIN {$wpdb->postmeta} ls ON ls.post_id = p.ID AND ls.meta_key = '_seopress_redirections_logged_status' AND ls.meta_value IN ('only_logged_in','only_not_logged_in')
+                     WHERE p.post_type = %s AND p.post_status = 'publish' AND rx.meta_id IS NULL AND ls.meta_id IS NULL",
+                    'seopress_404'
+                ) );
                 $counts['og_titles']    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_seopress_social_fb_title' AND meta_value != ''" );
                 break;
 
@@ -285,6 +296,8 @@ class HTSFree_Migration_Wizard {
             'timestamp'  => time(),
             'date'       => current_time( 'mysql' ),
             'compat'     => get_option( HTSFree_Compat::OPTION, array() ),
+            // v1.1.18 : la reprise en main ecrit la coexistence ; le retour arriere la restaure.
+            'coexistence' => get_option( 'htsfree_coexistence', null ),
             'hts_meta'   => array(
                 'robots'    => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_hts_robots_meta'" ),
                 'canonical' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_hts_canonical_url' AND meta_value != ''" ),
@@ -325,6 +338,19 @@ class HTSFree_Migration_Wizard {
         // Special handling: AIOSEO custom table for robots
         if ( $plugin_slug === 'aioseo' && $data_type === 'robots' ) {
             return self::import_aioseo_robots_batch( $offset );
+        }
+
+        /*
+         * v1.1.18 (report du payant 4.1.267, ECR-01) : pour AIOSEO 4, titre, description et
+         * adresse canonique vivent dans la table wp_aioseo_posts, celle que le COMPTEUR lit.
+         * L'import ne lisait que des metadonnees de contenu : l'ecran promettait « 480 titres »
+         * et n'en reprenait aucun (« _aioseo_canonical_url » n'existe dans aucune version 4).
+         * Repli sur les metadonnees quand la table est absente, comme le compteur.
+         */
+        if ( $plugin_slug === 'aioseo'
+             && in_array( $data_type, array( 'meta_title', 'meta_desc', 'canonical' ), true )
+             && self::table_existe( $wpdb->prefix . 'aioseo_posts' ) ) {
+            return self::import_aioseo_table_batch( $data_type, $offset );
         }
 
         // Special handling: SEOPress robots
@@ -669,18 +695,12 @@ class HTSFree_Migration_Wizard {
                 break;
 
             case 'yoast_premium':
-                $yoast_opt = get_option( 'wpseo-premium-redirects-export-plain', array() );
-                if ( is_array( $yoast_opt ) ) {
-                    foreach ( $yoast_opt as $r ) {
-                        if ( ! is_array( $r ) ) continue;
-                        $origin = isset( $r['origin'] ) ? (string) $r['origin'] : '';
-                        if ( $origin === '' ) continue;
-                        $rows[] = array(
-                            'source' => '/' . ltrim( $origin, '/' ),
-                            'target' => isset( $r['url'] ) ? (string) $r['url'] : '',
-                        );
-                        if ( count( $rows ) >= 1000 ) break;
-                    }
+                foreach ( self::yoast_premium_plain_redirects() as $r ) { // v1.1.18
+                    $rows[] = array(
+                        'source' => '/' . ltrim( $r['origin'], '/' ),
+                        'target' => $r['url'],
+                    );
+                    if ( count( $rows ) >= 1000 ) break;
                 }
                 if ( count( $rows ) < 1000 ) {
                     $yt = $wpdb->prefix . 'yoast_seo_redirects';
@@ -788,6 +808,69 @@ class HTSFree_Migration_Wizard {
     /**
      * Yoast robots: 2 separate meta keys → 1 HTS meta
      */
+    /**
+     * v1.1.18 (report du payant 4.1.267) : la table existe-t-elle ?
+     *
+     * @param string $table Nom complet, prefixe compris.
+     * @return bool
+     */
+    private static function table_existe( $table ) {
+        global $wpdb;
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- lecture ponctuelle du schema, pendant l'import.
+        return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+    }
+
+    /**
+     * v1.1.18 (report du payant 4.1.267, ECR-01) : titre, description et canonique depuis
+     * la table d'AIOSEO. Meme pagination et meme garde de non-ecrasement que les robots.
+     *
+     * @param string $data_type meta_title | meta_desc | canonical
+     * @param int    $offset    Decalage.
+     * @return array
+     */
+    private static function import_aioseo_table_batch( $data_type, $offset ) {
+        global $wpdb;
+        $at       = $wpdb->prefix . 'aioseo_posts';
+        $colonnes = array(
+            'meta_title' => array( 'title', '_hts_meta_title' ),
+            'meta_desc'  => array( 'description', '_hts_meta_description' ),
+            'canonical'  => array( 'canonical_url', '_hts_canonical_url' ),
+        );
+        if ( ! isset( $colonnes[ $data_type ] ) ) {
+            return array( 'imported' => 0, 'skipped' => 0, 'done' => true );
+        }
+        list( $colonne, $cible ) = $colonnes[ $data_type ];
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table d'AIOSEO (prefixe + nom fixe) et colonne tiree de la liste blanche ci-dessus ; valeurs liees par prepare().
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT post_id, `{$colonne}` AS valeur FROM {$at}
+             WHERE `{$colonne}` IS NOT NULL AND `{$colonne}` != ''
+             ORDER BY post_id ASC LIMIT %d OFFSET %d",
+            self::BATCH_SIZE, $offset
+        ) );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+        if ( empty( $rows ) ) {
+            return array( 'imported' => 0, 'skipped' => 0, 'done' => true );
+        }
+
+        $imported = 0;
+        $skipped  = 0;
+        foreach ( $rows as $row ) {
+            $pid = (int) $row->post_id;
+            if ( $pid <= 0 ) { $skipped++; continue; }
+            // Jamais ecraser une valeur deja saisie dans ce plugin.
+            if ( '' !== (string) get_post_meta( $pid, $cible, true ) ) { $skipped++; continue; }
+            $valeur = is_string( $row->valeur ) ? trim( $row->valeur ) : '';
+            // Variables AIOSEO (« #post_title #separator_sa ») : non traduisibles ici, on saute.
+            if ( '' === $valeur || preg_match( '/#[a-z]/i', $valeur ) ) { $skipped++; continue; }
+            $valeur = ( 'canonical' === $data_type ) ? esc_url_raw( $valeur ) : sanitize_text_field( $valeur );
+            if ( '' === $valeur ) { $skipped++; continue; }
+            update_post_meta( $pid, $cible, $valeur );
+            $imported++;
+        }
+        return array( 'imported' => $imported, 'skipped' => $skipped, 'done' => count( $rows ) < self::BATCH_SIZE );
+    }
+
     private static function import_yoast_robots_batch( $offset ) {
         global $wpdb;
 
@@ -929,15 +1012,99 @@ class HTSFree_Migration_Wizard {
         $plugin_slug = self::normalize_source( $plugin_slug );
 
         switch ( $plugin_slug ) {
-            case 'rank_math':          return self::import_redirections_rank_math();
-            case 'yoast':              return self::import_redirections_yoast();
-            case 'aioseo':             return self::import_redirections_aioseo();
-            case 'redirection_plugin': return self::import_redirections_redirection_plugin(); // v3.6.9
-            case 'safe_redirect_manager': return self::import_redirections_safe_redirect_manager(); // v3.6.9
+            case 'rank_math':          $r = self::import_redirections_rank_math(); break;
+            case 'yoast':              $r = self::import_redirections_yoast(); break;
+            case 'aioseo':             $r = self::import_redirections_aioseo(); break;
+            case 'seopress':           $r = self::import_redirections_seopress(); break; // v1.1.18 (payant 4.1.267, ECR-03)
+            case 'redirection_plugin': $r = self::import_redirections_redirection_plugin(); break; // v3.6.9
+            case 'safe_redirect_manager': $r = self::import_redirections_safe_redirect_manager(); break; // v3.6.9
             case 'simple_301':
-            case 'eps_301':            return self::import_redirections_simple_options(); // v3.6.9
+            case 'eps_301':            $r = self::import_redirections_simple_options(); break; // v3.6.9
             default:                   return array( 'imported' => 0, 'skipped' => 0, 'errors' => 0 );
         }
+        // v1.1.18 : les regex importees servent tout de suite, pas apres les 5 minutes du
+        // cache des regles regex.
+        wp_cache_delete( 'htsfree_redirect_regex_rules', 'htsfree_redirects' );
+        delete_transient( 'htsfree_redirect_regex_rules' );
+        return $r;
+    }
+
+    /**
+     * v1.1.18 (report du payant 4.1.267, ECR-03) : redirections de SEOPress (type de
+     * contenu seopress_404). Memes filtres que le compteur.
+     *
+     * @return array imported / skipped / errors
+     */
+    private static function import_redirections_seopress() {
+        global $wpdb;
+        $ht = $wpdb->prefix . 'hts_redirects';
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Lecture des regles de SEOPress et ecriture dans la table du plugin (prefixe + nom fixe) ; valeurs liees par prepare() ou par insert().
+        $ids = $wpdb->get_col( $wpdb->prepare(
+            "SELECT p.ID FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} en ON en.post_id = p.ID AND en.meta_key = '_seopress_redirections_enabled' AND en.meta_value = 'yes'
+             INNER JOIN {$wpdb->postmeta} v  ON v.post_id  = p.ID AND v.meta_key  = '_seopress_redirections_value'  AND v.meta_value != ''
+             LEFT  JOIN {$wpdb->postmeta} rx ON rx.post_id = p.ID AND rx.meta_key = '_seopress_redirections_enabled_regex' AND rx.meta_value = 'yes'
+             LEFT  JOIN {$wpdb->postmeta} ls ON ls.post_id = p.ID AND ls.meta_key = '_seopress_redirections_logged_status' AND ls.meta_value IN ('only_logged_in','only_not_logged_in')
+             WHERE p.post_type = %s AND p.post_status = 'publish' AND rx.meta_id IS NULL AND ls.meta_id IS NULL
+             ORDER BY p.ID ASC",
+            'seopress_404'
+        ) );
+
+        $i = 0; $s = 0; $e = 0;
+        foreach ( $ids as $id ) {
+            $id    = (int) $id;
+            $titre = get_post_field( 'post_title', $id );
+            $cible = get_post_meta( $id, '_seopress_redirections_value', true );
+            if ( empty( $titre ) || empty( $cible ) ) { $e++; continue; }
+
+            $src = self::canonical_import_source( '/' . ltrim( $titre, '/' ) );
+            if ( '' === $src ) { $s++; continue; }
+            $hash = md5( $src );
+            if ( $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$ht} WHERE source_hash=%s", $hash ) ) ) { $s++; continue; }
+
+            $code  = self::sanitize_import_redirect_code( get_post_meta( $id, '_seopress_redirections_type', true ) );
+            $check = self::validate_redirect_entry( $src, $cible );
+            if ( ! $check['valid'] ) { $e++; continue; }
+
+            $ok = $wpdb->insert( $ht, array(
+                'source_url'    => $src,
+                'source_hash'   => $hash,
+                'target_url'    => esc_url_raw( $cible ),
+                'redirect_type' => $code,
+                'is_regex'      => 0,
+                'origin'        => 'import',
+                'enabled'       => 1,
+                'notes'         => '[src=seopress] SEOPress #' . $id,
+            ) );
+            if ( $ok ) { $i++; } else { $e++; }
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+        return array( 'imported' => $i, 'skipped' => $s, 'errors' => $e );
+    }
+
+    /**
+     * v1.1.18 : un motif regex importe, rendu applicable par le moteur de ce plugin.
+     *
+     * Le moteur compare le motif au chemin COMPLET (barre oblique en tete, et en fin).
+     * Prefixer « / » devant « ^/old/(.*)$ » donnait « /^/old/(.*)$ », qui ne correspond
+     * jamais ; et « $ » refusait la barre finale que le moteur ajoute. L'ancre reste en
+     * tete, suivie d'une seule barre oblique ; « $ » tolere la barre finale.
+     *
+     * @param  string $pattern Motif d'origine (Rank Math, Redirection).
+     * @return string
+     */
+    private static function regex_import_source( $pattern ) {
+        $p = trim( (string) $pattern );
+        if ( '^' === substr( $p, 0, 1 ) ) {
+            $p = '^/' . ltrim( substr( $p, 1 ), '/' );
+        } else {
+            $p = '/' . ltrim( $p, '/' );
+        }
+        if ( '$' === substr( $p, -1 ) && '\\$' !== substr( $p, -2 ) ) {
+            $p = rtrim( substr( $p, 0, -1 ), '/' ) . '/?$';
+        }
+        return $p;
     }
 
     /**
@@ -1025,7 +1192,8 @@ class HTSFree_Migration_Wizard {
                 $is_regex = isset( $source['comparison'] ) && $source['comparison'] === 'regex' ? 1 : 0;
 
                 // Normalize
-                $source_url = '/' . ltrim( $source_url, '/' );
+                // v1.1.18 : un motif regex garde son ancre (voir regex_import_source()).
+                $source_url = $is_regex ? self::regex_import_source( $source_url ) : '/' . ltrim( $source_url, '/' );
                 if ( ! $is_regex ) {
                     // v1.0.15 — clé canonique = celle que le front recalcule, sinon règle morte.
                     $source_url = self::canonical_import_source( $source_url );
@@ -1120,6 +1288,46 @@ class HTSFree_Migration_Wizard {
         return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors );
     }
 
+    /**
+     * v1.1.18 : les redirections SIMPLES de Yoast Premium, sous une forme unique.
+     *
+     * Yoast Premium range dans « wpseo-premium-redirects-export-plain » un tableau INDEXE
+     * PAR L'ADRESSE D'ORIGINE ( origine => [ url, type ] ). Le code lisait une cle
+     * « origin » qui n'y figure pas : chaque regle devenait « / », puis etait refusee ;
+     * l'ecran annoncait N regles et en importait 0. On lit d'abord la liste de reference
+     * « wpseo-premium-redirects-base » (qui porte origin, url, type et format), sinon
+     * l'export ; les motifs regex sont laisses de cote (motifs Yoast non compatibles).
+     *
+     * @return array<int, array{origin:string, url:string, type:mixed}>
+     */
+    private static function yoast_premium_plain_redirects() {
+        $out  = array();
+        $base = get_option( 'wpseo-premium-redirects-base', array() );
+        if ( is_array( $base ) && ! empty( $base ) ) {
+            foreach ( $base as $r ) {
+                if ( ! is_array( $r ) || ( isset( $r['format'] ) && 'plain' !== $r['format'] ) ) {
+                    continue;
+                }
+                $origin = isset( $r['origin'] ) ? (string) $r['origin'] : '';
+                if ( '' !== $origin ) {
+                    $out[] = array( 'origin' => $origin, 'url' => (string) ( $r['url'] ?? '' ), 'type' => $r['type'] ?? 301 );
+                }
+            }
+            return $out;
+        }
+        $plain = get_option( 'wpseo-premium-redirects-export-plain', array() );
+        foreach ( is_array( $plain ) ? $plain : array() as $cle => $r ) {
+            if ( ! is_array( $r ) ) {
+                continue;
+            }
+            $origin = isset( $r['origin'] ) ? (string) $r['origin'] : ( is_string( $cle ) ? $cle : '' );
+            if ( '' !== $origin ) {
+                $out[] = array( 'origin' => $origin, 'url' => (string) ( $r['url'] ?? '' ), 'type' => $r['type'] ?? 301 );
+            }
+        }
+        return $out;
+    }
+
     private static function import_redirections_yoast() {
         global $wpdb;
         $hts_table = $wpdb->prefix . 'hts_redirects';
@@ -1129,11 +1337,11 @@ class HTSFree_Migration_Wizard {
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table names are internal constants ($wpdb->prefix + a hardcoded suffix), not user input; user values are bound via $wpdb->prepare(). One-shot migration import, no core API, object caching not applicable.
         // Method 1: wp_options (Yoast Premium export)
-        $redirects = get_option( 'wpseo-premium-redirects-export-plain', array() );
-        if ( is_array( $redirects ) && ! empty( $redirects ) ) {
+        $redirects = self::yoast_premium_plain_redirects(); // v1.1.18
+        if ( ! empty( $redirects ) ) {
             foreach ( $redirects as $r ) {
                 // v1.0.15 — clé canonique = celle que le front recalcule, sinon règle morte.
-                $source_url = self::canonical_import_source( '/' . ltrim( $r['origin'] ?? '', '/' ) );
+                $source_url = self::canonical_import_source( '/' . ltrim( $r['origin'], '/' ) );
                 if ( '' === $source_url ) { $skipped++; continue; }
                 $source_hash = md5( $source_url );
 
@@ -1330,11 +1538,31 @@ class HTSFree_Migration_Wizard {
         if ( isset( $backup['compat'] ) ) {
             update_option( HTSFree_Compat::OPTION, $backup['compat'] );
         }
+        // v1.1.18 : rendre la main au concurrent. Seule la coexistence decide qui emet quoi :
+        // sans cette restauration, « Migration rolled back » s'affichait alors que ce plugin
+        // continuait d'emettre et que Yoast restait coupe.
+        if ( array_key_exists( 'coexistence', (array) $backup ) ) {
+            if ( null === $backup['coexistence'] ) {
+                delete_option( 'htsfree_coexistence' );
+            } else {
+                update_option( 'htsfree_coexistence', $backup['coexistence'] );
+            }
+        }
 
         // Remove imported redirections
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Deletes the plugin's own migration-imported rows in hts_redirects; direct delete, no core API, object caching not applicable.
-        $wpdb->delete( $wpdb->prefix . 'hts_redirects', array( 'origin' => 'import' ) );
+        // v1.1.18 (report du payant 4.1.142, ECR-02) : seulement les lignes ecrites par
+        // CET assistant (notes prefixees « [src=<slug>] »). L'import CSV de l'ecran
+        // Redirections ecrit lui aussi origin='import' : annuler une migration effacait
+        // aussi les redirections importees a la main, sans restauration possible.
+        $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$wpdb->prefix}hts_redirects WHERE origin = 'import' AND notes LIKE %s",
+            $wpdb->esc_like( '[src=' ) . '%'
+        ) );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        // v1.1.18 : les regex supprimees ne doivent pas rester servies 5 minutes par le cache.
+        wp_cache_delete( 'htsfree_redirect_regex_rules', 'htsfree_redirects' );
+        delete_transient( 'htsfree_redirect_regex_rules' );
 
         // Remove imported meta (only those from migration — identified by presence of both source + HTS meta)
         // We don't delete ALL HTS meta — only those that match a known import pattern
@@ -1371,17 +1599,14 @@ class HTSFree_Migration_Wizard {
                 } else { $skipped[] = 'home_description'; }
                 // Post title template
                 if ( ! empty( $opts['pt_post_title'] ) && ! get_option( 'htsfree_template_post_title' ) ) {
-                    update_option( 'htsfree_template_post_title', sanitize_text_field( $opts['pt_post_title'] ) );
-                    $imported[] = 'post_title_template';
+                    $skipped[] = 'post_title_template'; // v1.1.18 : pas de gabarit de titre dans ce plugin, rien ne lirait la valeur.
                 } else { $skipped[] = 'post_title_template'; }
                 if ( ! empty( $opts['pt_post_description'] ) && ! get_option( 'htsfree_template_post_desc' ) ) {
-                    update_option( 'htsfree_template_post_desc', sanitize_text_field( $opts['pt_post_description'] ) );
-                    $imported[] = 'post_desc_template';
+                    $skipped[] = 'post_desc_template'; // v1.1.18 : pas de gabarit de titre dans ce plugin, rien ne lirait la valeur.
                 } else { $skipped[] = 'post_desc_template'; }
                 // Page title template
                 if ( ! empty( $opts['pt_page_title'] ) && ! get_option( 'htsfree_template_page_title' ) ) {
-                    update_option( 'htsfree_template_page_title', sanitize_text_field( $opts['pt_page_title'] ) );
-                    $imported[] = 'page_title_template';
+                    $skipped[] = 'page_title_template'; // v1.1.18 : pas de gabarit de titre dans ce plugin, rien ne lirait la valeur.
                 } else { $skipped[] = 'page_title_template'; }
                 // Separator
                 if ( ! empty( $opts['title_separator'] ) && ! get_option( 'htsfree_title_separator' ) ) {
@@ -1392,15 +1617,17 @@ class HTSFree_Migration_Wizard {
                 // v4.0.120 BUG-CRIT-21 — idempotent : ne pas écraser un choix utilisateur déjà posé
                 // (comme les options sœurs séparateur/etc. qui gardent via ! get_option / false ===).
                 if ( ! empty( $opts['noindex_empty_archive'] ) && false === get_option( 'htsfree_noindex_empty_archives', false ) ) {
-                    update_option( 'htsfree_noindex_empty_archives', $opts['noindex_empty_archive'] === 'on' ? '1' : '0' );
-                    $imported[] = 'noindex_empty_archives';
+                    $skipped[] = 'noindex_empty_archives'; // v1.1.18 : reglage sans lecteur dans ce plugin.
                 } elseif ( ! empty( $opts['noindex_empty_archive'] ) ) {
                     $skipped[] = 'noindex_empty_archives';
                 }
                 // Social profiles
                 $social = get_option( 'rank-math-options-general', array() );
-                if ( ! empty( $social['social_url_facebook'] ) && ! get_option( 'htsfree_social_facebook' ) ) {
-                    update_option( 'htsfree_social_facebook', esc_url_raw( $social['social_url_facebook'] ) );
+                if ( ! empty( $social['social_url_facebook'] ) && empty( ( (array) get_option( 'htsfree_social_profiles', array() ) )['facebook'] ) ) {
+                    // v1.1.18 : dans les profils sociaux reellement lus (htsfree_social_facebook n'etait lu par rien).
+                    $hts_profils = (array) get_option( 'htsfree_social_profiles', array() );
+                    $hts_profils['facebook'] = esc_url_raw( $social['social_url_facebook'] );
+                    update_option( 'htsfree_social_profiles', $hts_profils );
                     $imported[] = 'social_facebook';
                 }
                 if ( ! empty( $social['twitter_author_names'] ) && ! get_option( 'htsfree_twitter_handle' ) ) {
@@ -1424,8 +1651,11 @@ class HTSFree_Migration_Wizard {
                     $imported[] = 'home_description';
                 }
                 // Yoast Facebook social URL
-                if ( ! empty( $social['facebook_site'] ) && ! get_option( 'htsfree_social_facebook' ) ) {
-                    update_option( 'htsfree_social_facebook', esc_url_raw( $social['facebook_site'] ) );
+                if ( ! empty( $social['facebook_site'] ) && empty( ( (array) get_option( 'htsfree_social_profiles', array() ) )['facebook'] ) ) {
+                    // v1.1.18 : dans les profils sociaux reellement lus (htsfree_social_facebook n'etait lu par rien).
+                    $hts_profils = (array) get_option( 'htsfree_social_profiles', array() );
+                    $hts_profils['facebook'] = esc_url_raw( $social['facebook_site'] );
+                    update_option( 'htsfree_social_profiles', $hts_profils );
                     $imported[] = 'social_facebook';
                 }
                 // Separator
@@ -1443,12 +1673,10 @@ class HTSFree_Migration_Wizard {
                 } else { $skipped[] = 'separator'; }
                 // Post title template
                 if ( ! empty( $titles['title-post'] ) && ! get_option( 'htsfree_template_post_title' ) ) {
-                    update_option( 'htsfree_template_post_title', sanitize_text_field( $titles['title-post'] ) );
-                    $imported[] = 'post_title_template';
+                    $skipped[] = 'post_title_template'; // v1.1.18 : pas de gabarit de titre dans ce plugin, rien ne lirait la valeur.
                 } else { $skipped[] = 'post_title_template'; }
                 if ( ! empty( $titles['metadesc-post'] ) && ! get_option( 'htsfree_template_post_desc' ) ) {
-                    update_option( 'htsfree_template_post_desc', sanitize_text_field( $titles['metadesc-post'] ) );
-                    $imported[] = 'post_desc_template';
+                    $skipped[] = 'post_desc_template'; // v1.1.18 : pas de gabarit de titre dans ce plugin, rien ne lirait la valeur.
                 } else { $skipped[] = 'post_desc_template'; }
                 // Social
                 if ( ! empty( $social['twitter_site'] ) && ! get_option( 'htsfree_twitter_handle' ) ) {
@@ -1981,8 +2209,24 @@ class HTSFree_Migration_Wizard {
             return array( 'success' => true, 'message' => sprintf( __( '%s is already deactivated.', 'hack-the-seo' ), $plugin_name ), 'already_inactive' => true );
         }
 
-        // Deactivate all at once
-        deactivate_plugins( $active );
+        /*
+         * v1.1.18 : en multisite, deactivate_plugins() sans troisieme argument
+         * desactive AUSSI pour tout le reseau. L'administrateur d'un sous-site ne
+         * touche qu'a son site ; une extension activee pour le reseau exige les
+         * droits du super-administrateur.
+         */
+        $network = is_multisite() ? array_values( array_filter( $active, 'is_plugin_active_for_network' ) ) : array();
+        if ( ! empty( $network ) && ! current_user_can( 'manage_network_plugins' ) ) {
+            /* translators: 1: plugin name, 2: comma-separated list of plugin files still active. */
+            return array( 'success' => false, 'error' => sprintf( __( 'Could not deactivate %1$s (%2$s)', 'hack-the-seo' ), $plugin_name, implode( ', ', $network ) ) );
+        }
+        $site = array_values( array_diff( $active, $network ) );
+        if ( ! empty( $site ) ) {
+            deactivate_plugins( $site, false, false );
+        }
+        if ( ! empty( $network ) ) {
+            deactivate_plugins( $network, false, true );
+        }
 
         // Verify
         $still_active = array_filter( $active, 'is_plugin_active' );
@@ -2126,6 +2370,10 @@ class HTSFree_Migration_Wizard {
     public function ajax_apply_takeover() {
         $this->verify_ajax();
         $features = isset( $_POST['features'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['features'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified via verify_ajax() which calls check_ajax_referer() at the top of this handler.
+        // v1.1.18 : une reprise en main sans import prealable doit rester annulable.
+        if ( ! get_option( self::OPTION_BACKUP ) ) {
+            self::create_backup();
+        }
         $settings = self::apply_takeover( $features );
 
         // Save final report
@@ -2467,7 +2715,7 @@ class HTSFree_Migration_Wizard {
             // v1.0.15 — clé canonique = celle que le front recalcule (md5(normalize_url())),
             // sinon la règle importée n'est jamais déclenchée. Jamais sur un motif regex.
             $is_regex_g = (int) ( $r->regex ?? 0 );
-            $src = '/' . ltrim( $r->url, '/' );
+            $src = $is_regex_g ? self::regex_import_source( $r->url ) : '/' . ltrim( $r->url, '/' ); // v1.1.18
             if ( ! $is_regex_g ) {
                 $src = self::canonical_import_source( $src );
                 if ( '' === $src ) { $s++; continue; }

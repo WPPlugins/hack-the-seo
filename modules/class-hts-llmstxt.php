@@ -34,10 +34,20 @@ class HTSFree_LLMs_Txt {
     const CACHE_KEY_FULL = 'htsfree_llmstxt_full_cache';
     const CACHE_TTL      = WEEK_IN_SECONDS;
     const MAX_POSTS      = 15;
-    const MAX_PAGES      = 10;
+    const MAX_PAGES      = 25; // v1.1.18 : 10 -> 25, un menu principal compte souvent 15 a 25 pages.
     const MAX_POSTS_FULL = 50;
     const MAX_PAGES_FULL = 30;
     const MAX_CONTENT_WORDS = 300;
+
+    /**
+     * v1.1.18 : secondes de rendu accordees aux resumes de llms-full.txt. Chaque
+     * resume passe par le rendu complet du contenu (constructeurs de pages compris) :
+     * au-dela, les entrees restantes gardent titre, description et date, sans corps.
+     */
+    const FULL_RENDER_BUDGET = 10;
+
+    /** @var float Debut de la generation de llms-full.txt. */
+    private static $full_started = 0.0;
 
     public function init() {
         // Serve /llms.txt as virtual file — intercept on init, before WP parses the
@@ -60,10 +70,18 @@ class HTSFree_LLMs_Txt {
         add_action( 'transition_post_status', array( $this, 'invalidate_cache' ), 20 );
         // v1.1.14 : le bloc « ## About » lit ces reglages (schema Organization) : une
         // modification doit se voir dans /llms.txt sans attendre une publication.
-        foreach ( array( 'htsfree_schema_organization_advanced', 'htsfree_schema_local_business', 'htsfree_social_profiles', 'wp_page_for_privacy_policy' ) as $opt ) {
+        // v1.1.18 : « blog_public » aussi, la ligne du sitemap en depend.
+        foreach ( array( 'htsfree_schema_organization_advanced', 'htsfree_schema_local_business', 'htsfree_social_profiles', 'wp_page_for_privacy_policy', 'blog_public' ) as $opt ) {
             add_action( 'update_option_' . $opt, array( $this, 'invalidate_cache' ) );
             add_action( 'add_option_' . $opt, array( $this, 'invalidate_cache' ) );
         }
+
+        // v1.1.18 : la liste des pages suit le menu principal (voir main_menu_page_ids()).
+        // Les en-tetes et navigations des themes par blocs sont des contenus : save_post
+        // les couvre deja.
+        add_action( 'wp_update_nav_menu', array( $this, 'invalidate_cache' ) );
+        add_action( 'switch_theme', array( $this, 'invalidate_cache' ) );
+        add_action( 'update_option_theme_mods_' . get_option( 'stylesheet' ), array( $this, 'invalidate_cache' ) );
 
         // AJAX endpoints
         add_action( 'wp_ajax_htsfree_llmstxt_preview',  array( $this, 'ajax_preview' ) );
@@ -102,6 +120,10 @@ class HTSFree_LLMs_Txt {
 
         if ( ! $this->is_enabled() ) return;
 
+        // v1.1.18 : site en maintenance, la requete continue dans WordPress, qui
+        // affiche la page de maintenance (voir htsfree_site_closed()).
+        if ( function_exists( 'htsfree_site_closed' ) && htsfree_site_closed() ) return;
+
         $is_full = ( $path === $expected_full );
 
         // Serve the file
@@ -111,7 +133,9 @@ class HTSFree_LLMs_Txt {
         status_header( 200 );
         header( 'Content-Type: text/plain; charset=utf-8' );
         header( 'X-Robots-Tag: noindex' );
-        header( 'Cache-Control: public, max-age=86400' );
+        // v1.1.18 : une heure, comme les pages .md. Avec une journee, un navigateur
+        // montrait encore l'ancien fichier le lendemain d'une modification.
+        header( 'Cache-Control: public, max-age=3600' );
         // v1.1.14 : date du dernier contenu modifie, pour que les robots sachent si le
         // fichier a change depuis leur derniere visite.
         $last = get_lastpostmodified( 'GMT' );
@@ -180,6 +204,7 @@ class HTSFree_LLMs_Txt {
      * @return string
      */
     public function generate_full() {
+        self::$full_started = microtime( true );
         $site_name = get_bloginfo( 'name' );
         $site_desc = get_bloginfo( 'description' );
         $site_url  = home_url( '/' );
@@ -200,11 +225,12 @@ class HTSFree_LLMs_Txt {
         $lines[] = '';
         $lines   = array_merge( $lines, $this->identity_lines() );
 
-        $mode = get_option( self::OPTION_MODE, 'auto' );
+        // v1.1.18 : liste manuelle vide = selection automatique, voir effective_mode().
+        $mode = self::effective_mode();
         $excluded_ids = array();
 
         if ( $mode === 'manual' ) {
-            $manual_ids = get_option( self::OPTION_MANUAL, array() );
+            $manual_ids = (array) get_option( self::OPTION_MANUAL, array() );
             if ( ! empty( $manual_ids ) ) {
                 $lines[] = '## Key Content';
                 $lines[] = '';
@@ -253,7 +279,10 @@ class HTSFree_LLMs_Txt {
         // ── Resources ──
         $lines[] = '## Resources';
         $lines[] = '';
-        $lines[] = '- [XML Sitemap](' . $this->sitemap_url() . '): Complete sitemap';
+        // v1.1.18 : aucune ligne quand le site ne sert pas de sitemap (site masque aux moteurs).
+        if ( '' !== $this->sitemap_url() ) {
+            $lines[] = '- [XML Sitemap](' . $this->sitemap_url() . '): Complete sitemap';
+        }
         $lines[] = '- [llms.txt](' . home_url( '/llms.txt' ) . '): Compact version of this file';
         // v1.1.14 : plus de lien vers le flux RSS, voir generate().
         $lines[] = '';
@@ -286,11 +315,12 @@ class HTSFree_LLMs_Txt {
         // (ni non publié) dans llms-full.txt — fuite de contenu réservé vers les crawlers IA.
         if ( ! $post || $post->post_status !== 'publish' || ! empty( $post->post_password ) ) return;
 
-        $title = get_the_title( $post );
+        $title = self::clean_text_for_llmstxt( get_the_title( $post ) );
         $url   = get_permalink( $post );
 
         // Clean title for Markdown
-        $title = str_replace( array( '[', ']', '(', ')' ), '', $title );
+        // v1.1.18 : seuls les crochets gênent un lien Markdown ; les parenthèses restent.
+        $title = str_replace( array( '[', ']' ), '', $title );
 
         $lines[] = '### [' . $title . '](' . $url . ')';
         $lines[] = '';
@@ -304,36 +334,37 @@ class HTSFree_LLMs_Txt {
             }
         }
         if ( $meta_desc ) {
-            $lines[] = '> ' . str_replace( array( "\r", "\n" ), ' ', $meta_desc );
+            $lines[] = '> ' . self::clean_text_for_llmstxt( $meta_desc );
             $lines[] = '';
         }
 
-        // Content summary (first N words, stripped of HTML)
-        $content = $post->post_content;
-
-        // Handle page builders
-        if ( class_exists( 'HTSFree_Content_Extractor' ) ) {
-            $extracted = HTSFree_Content_Extractor::get_content( $post_id );
-            if ( ! empty( $extracted ) ) {
-                $content = $extracted;
-            }
+        /*
+         * v1.1.18 : le resume vient de la version Markdown de la page (celle des URL .md).
+         * Avant, le contenu brut etait aplati en un seul paragraphe (intertitres et listes
+         * perdus, mots colles, entites HTML) ; et il etait lu en base sans passer par le
+         * rendu de la page : le texte reserve aux abonnes d'un plugin d'adhesion partait
+         * dans ce fichier public. Le rendu Markdown passe par le filtre the_content, comme
+         * pour un visiteur.
+         */
+        $body = '';
+        if ( class_exists( 'HTSFree_MD_Pages' ) && method_exists( 'HTSFree_MD_Pages', 'body_markdown' )
+            && ( microtime( true ) - self::$full_started ) < self::FULL_RENDER_BUDGET ) {
+            $body = trim( (string) HTSFree_MD_Pages::body_markdown( $post ) );
         }
+        $clean = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $body ) ) );
 
-        $clean = wp_strip_all_tags( $content );
-        $clean = preg_replace( '/\s+/', ' ', $clean );
-        $clean = trim( $clean );
-
-        if ( $clean ) {
-            $summary = wp_trim_words( $clean, self::MAX_CONTENT_WORDS, '...' );
-            $lines[] = $summary;
+        if ( '' !== $body ) {
+            foreach ( self::markdown_excerpt( $body, self::MAX_CONTENT_WORDS ) as $l ) {
+                $lines[] = $l;
+            }
             $lines[] = '';
         }
 
         // Extract H2 headings for structure
         $headings = array();
-        if ( preg_match_all( '/<h2[^>]*>(.*?)<\/h2>/is', $content, $h2_matches ) ) {
+        if ( preg_match_all( '/^##[ \t]+(.+)$/m', $body, $h2_matches ) ) {
             foreach ( $h2_matches[1] as $h2 ) {
-                $h2_clean = trim( wp_strip_all_tags( $h2 ) );
+                $h2_clean = trim( $h2 );
                 if ( $h2_clean ) {
                     $headings[] = $h2_clean;
                 }
@@ -371,6 +402,50 @@ class HTSFree_LLMs_Txt {
     }
 
     /**
+     * v1.1.18 : les premiers mots d'un corps Markdown, structure conservee.
+     *
+     * Les intertitres descendent sous le niveau « ### » de l'entree ; la derniere
+     * ligne est coupee au mot pres, terminee par « ... ».
+     *
+     * @param  string $md  Corps Markdown.
+     * @param  int    $max Nombre de mots.
+     * @return string[] Lignes.
+     */
+    private static function markdown_excerpt( $md, $max ) {
+        $out   = array();
+        $count = 0;
+        foreach ( explode( "\n", (string) $md ) as $line ) {
+            $line = rtrim( $line );
+            if ( '' === trim( $line ) ) {
+                if ( ! empty( $out ) && '' !== end( $out ) ) {
+                    $out[] = '';
+                }
+                continue;
+            }
+            $titre = preg_match( '/^(#{1,6})[ \t]+(.*)$/', $line, $m );
+            if ( $titre ) {
+                $line = str_repeat( '#', min( 6, max( 4, strlen( $m[1] ) + 2 ) ) ) . ' ' . $m[2];
+            }
+            // Les marqueurs Markdown (#, -, 1.) ne sont pas des mots.
+            $mots = preg_split( '/\s+/u', trim( (string) preg_replace( '/^(#{1,6}|[-*]|\d+\.)[ \t]+/', '', $line ) ), -1, PREG_SPLIT_NO_EMPTY );
+            if ( $count + count( $mots ) > $max ) {
+                $reste = $max - $count;
+                if ( $reste > 0 && ! $titre ) {
+                    $prefixe = preg_match( '/^([-*]|\d+\.)[ \t]+/', $line, $pm ) ? $pm[0] : '';
+                    $out[]   = $prefixe . implode( ' ', array_slice( $mots, 0, $reste ) ) . '...';
+                }
+                break;
+            }
+            $out[]  = $line;
+            $count += count( $mots );
+        }
+        while ( ! empty( $out ) && '' === end( $out ) ) {
+            array_pop( $out );
+        }
+        return $out;
+    }
+
+    /**
      * Get key pages for full version (higher limits).
      *
      * @param array $exclude_ids IDs to exclude.
@@ -405,7 +480,14 @@ class HTSFree_LLMs_Txt {
             $args = HTSFree_Language::filter_query_args( $args );
         }
 
-        $pages = get_posts( $args );
+        // v1.1.18 : $structural_slugs n'etait jamais utilise, et les 30 premieres
+        // pages par menu_order passaient, panier et commande compris. Les pages
+        // structurelles viennent maintenant d'abord, puis les autres par menu_order
+        // (fenetre doublee pour compenser les exclusions).
+        $args_struct                  = $args;
+        $args_struct['post_name__in'] = $structural_slugs;
+        $args['posts_per_page']       = self::MAX_PAGES_FULL * 2;
+        $pages = array_merge( get_posts( $args_struct ), get_posts( $args ) );
         $ids   = array();
 
         $front_page_id = (int) get_option( 'page_on_front' );
@@ -413,13 +495,47 @@ class HTSFree_LLMs_Txt {
             $ids[] = $front_page_id;
         }
 
+        // v1.1.18 : les pages du menu principal passent juste apres l'accueil.
+        foreach ( $this->main_menu_page_ids() as $pid ) {
+            if ( ! in_array( $pid, $exclude_ids, true ) ) {
+                $ids[] = $pid;
+            }
+        }
+
         foreach ( $pages as $p ) {
+            // v1.1.18 : jamais les pages systeme WooCommerce (panier, commande, compte, CGV).
+            if ( self::is_wc_system_page( $p->ID ) ) {
+                continue;
+            }
             if ( ! $this->is_excluded( $p->ID ) ) {
                 $ids[] = $p->ID;
             }
         }
 
-        return array_slice( array_unique( $ids ), 0, self::MAX_PAGES_FULL );
+        return array_slice( array_values( array_unique( $ids ) ), 0, self::MAX_PAGES_FULL );
+    }
+
+    /**
+     * v1.1.18 : page systeme WooCommerce ? Meme regle que le sitemap
+     * (HTSFree_Sitemap::is_wc_system_page) ; repli sur les pages declarees a
+     * WooCommerce si le module n'est pas charge.
+     *
+     * @param int $post_id ID du contenu.
+     * @return bool
+     */
+    private static function is_wc_system_page( $post_id ) {
+        if ( class_exists( 'HTSFree_Sitemap' ) && method_exists( 'HTSFree_Sitemap', 'is_wc_system_page' ) ) {
+            return HTSFree_Sitemap::is_wc_system_page( (int) $post_id );
+        }
+        if ( ! function_exists( 'wc_get_page_id' ) ) {
+            return false;
+        }
+        foreach ( array( 'cart', 'checkout', 'myaccount' ) as $wc_page ) {
+            if ( (int) wc_get_page_id( $wc_page ) === (int) $post_id ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -453,8 +569,12 @@ class HTSFree_LLMs_Txt {
 
             $mod_time = strtotime( $p->post_modified );
             $months_ago = ( time() - $mod_time ) / ( 30 * DAY_IN_SECONDS );
-            if ( $months_ago <= 3 )  $score += 10;
-            elseif ( $months_ago <= 6 ) $score += 5;
+            // v1.1.18 : la recence departage, elle ne decide plus. Quinze breves recentes
+            // passaient devant un guide de fond d'il y a deux ans : llms.txt doit montrer
+            // les contenus qui font autorite (voir le bonus de longueur plus bas).
+            if ( $months_ago <= 3 )  $score += 6;
+            elseif ( $months_ago <= 6 ) $score += 4;
+            elseif ( $months_ago <= 12 ) $score += 2;
 
             $clicks = (int) get_post_meta( $p->ID, '_hts_gsc_clicks', true );
             if ( $clicks >= 100 ) $score += 15;
@@ -465,13 +585,17 @@ class HTSFree_LLMs_Txt {
             if ( ! $wc && function_exists( 'htsfree_word_count' ) ) {
                 $wc = htsfree_word_count( wp_strip_all_tags( $p->post_content ) );
             }
-            if ( $wc >= 2000 ) $score += 8;
-            elseif ( $wc >= 1000 ) $score += 4;
+            if ( $wc >= 2000 ) $score += 12; // v1.1.18 : la profondeur pese plus que la recence.
+            elseif ( $wc >= 1000 ) $score += 8;
+            elseif ( $wc >= 500 ) $score += 4;
 
-            $scored[] = array( 'id' => $p->ID, 'score' => $score );
+            $scored[] = array( 'id' => $p->ID, 'score' => $score, 'rang' => count( $scored ) );
         }
 
-        usort( $scored, function( $a, $b ) { return $b['score'] <=> $a['score']; } );
+        // v1.1.18 : a score egal, le plus recemment modifie d'abord. usort n'est pas
+        // stable en PHP 7.4 : sans departage, l'ordre (donc la selection) changeait
+        // d'une generation a l'autre.
+        usort( $scored, function( $a, $b ) { return ( $b['score'] <=> $a['score'] ) ?: ( $a['rang'] <=> $b['rang'] ); } );
 
         $result = array();
         foreach ( array_slice( $scored, 0, self::MAX_POSTS_FULL ) as $item ) {
@@ -527,10 +651,11 @@ class HTSFree_LLMs_Txt {
         // v1.1.14 : l'identite de l'entreprise, tiree du schema Organization.
         $lines = array_merge( $lines, $this->identity_lines() );
 
-        $mode = get_option( self::OPTION_MODE, 'auto' );
+        // v1.1.18 : liste manuelle vide = selection automatique, voir effective_mode().
+        $mode = self::effective_mode();
 
         if ( $mode === 'manual' ) {
-            $manual_ids = get_option( self::OPTION_MANUAL, array() );
+            $manual_ids = (array) get_option( self::OPTION_MANUAL, array() );
             if ( ! empty( $manual_ids ) ) {
                 $lines[] = '## Key Content';
                 $lines[] = '';
@@ -558,14 +683,18 @@ class HTSFree_LLMs_Txt {
         $lines = array_merge( $lines, $this->legal_lines() );
 
         // ── Machine-readable references ──
-        $lines[] = '## Resources';
-        $lines[] = '';
         // v1.1.14 : l'adresse du sitemap reellement servi (Yoast et Rank Math servent
         // /sitemap_index.xml), et plus de lien vers le flux RSS : le robots.txt genere par
         // le plugin interdit /feed/. Le fichier donnait aux IA une adresse que le meme
         // site leur interdit de lire.
-        $lines[] = '- [XML Sitemap](' . $this->sitemap_url() . '): Complete sitemap for crawling';
-        $lines[] = '';
+        // v1.1.18 : ni ligne ni titre de section quand le site ne sert pas de sitemap
+        // (site masque aux moteurs).
+        if ( '' !== $this->sitemap_url() ) {
+            $lines[] = '## Resources';
+            $lines[] = '';
+            $lines[] = '- [XML Sitemap](' . $this->sitemap_url() . '): Complete sitemap for crawling';
+            $lines[] = '';
+        }
 
         // ── Usage Guidelines (best practice from Rankability/Stripe examples) ──
         $lines[] = '## Usage Guidelines';
@@ -607,13 +736,16 @@ class HTSFree_LLMs_Txt {
         }, $text );
         // Sequences d'echappement LITTERALES (le JSON d'Elementor traverse
         // parfois wp_strip_all_tags avec ses « \t » et « \n » en clair).
-        $text = str_replace( array( '\\t', '\\n', '\\r' ), ' ', $text );
-        /* Meme accident que les « u00e9 » traites plus haut : quand le backslash
-         * a deja saute en amont, il ne reste que les LETTRES de l'echappement,
-         * collees au mot — « Nos coordonneesttnttEmail : … ». On ne remplace que
-         * les suites d'au moins trois t/n contenant les DEUX lettres : aucun mot
-         * francais ni anglais ne contient « ttn », « tnt » ni « ntt ». */
-        $text = preg_replace( '/(?=[tn]{3,})(?=[tn]*t)(?=[tn]*n)[tn]{3,}/u', ' ', $text );
+        // v1.1.18 : un ou plusieurs antislashs suivis de t, n ou r (le JSON
+        // double-echappe laisse « \\n »), et RIEN d'autre. La regle precedente
+        // remplacait aussi toute suite de lettres t/n sans antislash, pour les
+        // echappements dont l'antislash avait saute en amont : elle amputait les
+        // mots allemands (« bekannt » devenait « beka », « Kenntnisse » « Ke isse »).
+        // Les lettres d'un mot ne sont plus jamais touchees.
+        $sans_echappements = preg_replace( '/\\\\+[tnr]/', ' ', $text );
+        if ( null !== $sans_echappements ) {
+            $text = $sans_echappements;
+        }
         // v3.20.2: Clean escaped tab/newline sequences from Elementor JSON
         $text = str_replace( array( "\t", "\n", "\r" ), ' ', $text );
         $text = preg_replace( '/\s+/', ' ', $text );
@@ -700,7 +832,8 @@ class HTSFree_LLMs_Txt {
                 $price = '';
                 if ( function_exists( 'wc_get_product' ) ) {
                     $wc = wc_get_product( $pid );
-                    if ( $wc ) $price = $wc->get_price() ? $wc->get_price() . get_woocommerce_currency_symbol() : '';
+                    // v1.1.18 : prix affiche aux clients et symbole decode (« 59&#36; » sortait tel quel).
+                    if ( $wc ) $price = $wc->get_price() ? ( function_exists( 'wc_get_price_to_display' ) ? wc_get_price_to_display( $wc ) : $wc->get_price() ) . html_entity_decode( get_woocommerce_currency_symbol(), ENT_QUOTES, 'UTF-8' ) : '';
                 }
                 // Brand detection — taxonomy only (pa_brand). The known-brands
                 // title-matching dictionary is not part of this edition: a product
@@ -712,7 +845,7 @@ class HTSFree_LLMs_Txt {
                     if ( ! isset( $brands_count[ $brand ] ) ) $brands_count[ $brand ] = 0;
                     $brands_count[ $brand ]++;
                 }
-                $desc = self::clean_text_for_llmstxt( wp_trim_words( wp_strip_all_tags( $p->post_excerpt ? $p->post_excerpt : $p->post_content ), 25, '...' ) );
+                $desc = self::clean_text_for_llmstxt( wp_trim_words( htsfree_html_to_text( strip_shortcodes( $p->post_excerpt ? $p->post_excerpt : $p->post_content ) ), 25, '...' ) );
                 $title_clean = self::clean_text_for_llmstxt( $p->post_title );
                 $parts = array_filter( array( $brand, $cat_str, $price, $desc ) );
                 $lines[] = '- [' . $title_clean . '](' . $url . ')' . ( ! empty( $parts ) ? ' : ' . implode( ' | ', $parts ) : '' );
@@ -731,7 +864,7 @@ class HTSFree_LLMs_Txt {
                     if ( $this->is_term_excluded( (int) $cat->term_id ) ) continue;
                     $curl = get_term_link( $cat );
                     if ( is_wp_error( $curl ) ) continue;
-                    $desc = $cat->description ? self::clean_text_for_llmstxt( wp_trim_words( wp_strip_all_tags( $cat->description ), 15, '...' ) ) : '';
+                    $desc = $cat->description ? self::clean_text_for_llmstxt( wp_trim_words( htsfree_html_to_text( $cat->description ), 15, '...' ) ) : '';
                     $lines[] = '- [' . self::clean_text_for_llmstxt( $cat->name ) . '](' . $curl . ') : ' . (int) $cat->count . ' produits' . ( $desc ? ' | ' . $desc : '' );
                 }
                 $lines[] = '';
@@ -828,13 +961,183 @@ class HTSFree_LLMs_Txt {
             $ids[] = $front_page_id;
         }
 
+        // v1.1.18 : d'abord les pages du menu principal, dans l'ordre du menu. La liste
+        // d'adresses ci-dessus ne trouvait que l'accueil et le contact sur un site de
+        // services : les pages metier n'entraient jamais dans llms.txt.
+        foreach ( $this->main_menu_page_ids() as $pid ) {
+            if ( ! in_array( $pid, $exclude_ids, true ) ) {
+                $ids[] = $pid;
+            }
+        }
+
         foreach ( $pages as $p ) {
             if ( ! $this->is_excluded( $p->ID ) ) {
                 $ids[] = $p->ID;
             }
         }
 
-        return array_slice( array_unique( $ids ), 0, self::MAX_PAGES );
+        return array_slice( array_values( array_unique( $ids ) ), 0, self::MAX_PAGES );
+    }
+
+    /**
+     * v1.1.18 : les pages du menu principal, dans l'ordre du menu. C'est la selection
+     * que le proprietaire du site a deja faite de ses pages importantes.
+     *
+     * 1. Theme classique : le menu de l'emplacement principal (primary, main, header...).
+     * 2. Theme par blocs : l'en-tete rendu, liens de ses balises <nav> (bloc Navigation,
+     *    compositions synchronisees, blocs du theme).
+     * 3. Sinon, le menu classique s'il n'y en a qu'un (en-tete d'un constructeur de pages).
+     * Rien trouve : tableau vide, et la selection par adresses s'applique seule.
+     *
+     * @return int[] Pages publiees, indexables, hors pages utilitaires et legales.
+     */
+    private function main_menu_page_ids() {
+        $entrees = array();
+        $menu_id = self::main_menu_location_id();
+        if ( ! $menu_id && function_exists( 'wp_is_block_theme' ) && wp_is_block_theme() ) {
+            $entrees = self::block_header_nav_urls();
+        }
+        if ( ! $menu_id && ! $entrees ) {
+            $menus = wp_get_nav_menus();
+            if ( is_array( $menus ) && 1 === count( $menus ) ) {
+                $menu_id = (int) $menus[0]->term_id;
+            }
+        }
+        if ( $menu_id ) {
+            foreach ( (array) wp_get_nav_menu_items( $menu_id ) as $item ) {
+                if ( ! is_object( $item ) ) {
+                    continue;
+                }
+                if ( 'post_type' === $item->type ) {
+                    $entrees[] = (int) $item->object_id;
+                } elseif ( 'custom' === $item->type ) {
+                    $entrees[] = (string) $item->url;
+                }
+            }
+        }
+
+        $ids = array();
+        foreach ( $entrees as $entree ) {
+            $pid = is_int( $entree ) ? $entree : self::page_id_from_url( $entree );
+            if ( $pid <= 0 || in_array( $pid, $ids, true ) || 'page' !== get_post_type( $pid ) ) {
+                continue;
+            }
+            if ( $this->is_excluded( $pid ) || self::is_wc_system_page( $pid ) ) {
+                continue;
+            }
+            // Mentions, confidentialite, CGV : deja dans la section « Legal ».
+            if ( function_exists( 'htsfree_is_utility_page' ) && htsfree_is_utility_page( $pid ) ) {
+                continue;
+            }
+            $ids[] = $pid;
+        }
+        if ( $ids && class_exists( 'HTSFree_Language' ) && HTSFree_Language::is_multilingual() ) {
+            $ids = array_values( array_map( 'intval', HTSFree_Language::filter_posts_by_lang( $ids ) ) );
+        }
+        return $ids;
+    }
+
+    /**
+     * v1.1.18 : ID du menu de l'emplacement principal d'un theme classique, ou 0.
+     *
+     * @return int
+     */
+    private static function main_menu_location_id() {
+        $emplacements = get_nav_menu_locations();
+        if ( ! is_array( $emplacements ) || ! $emplacements ) {
+            return 0;
+        }
+        foreach ( array( 'primary', 'main', 'main-menu', 'main_menu', 'primary-menu', 'primary_menu', 'menu-1', 'header', 'header-menu', 'header_menu', 'main_navigation', 'top', 'top-menu', 'principal', 'menu-principal' ) as $nom ) {
+            if ( ! empty( $emplacements[ $nom ] ) ) {
+                return (int) $emplacements[ $nom ];
+            }
+        }
+        foreach ( $emplacements as $nom => $menu_id ) {
+            if ( $menu_id && preg_match( '/primary|main|header|princip/i', (string) $nom ) ) {
+                return (int) $menu_id;
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * v1.1.18 : adresses des liens des balises <nav> de l'en-tete d'un theme par blocs,
+     * dans l'ordre d'affichage. Le rendu passe par do_blocks(), comme sur une page :
+     * un menu tire d'une composition synchronisee ou d'un bloc du theme est lu aussi.
+     *
+     * @return string[]
+     */
+    private static function block_header_nav_urls() {
+        if ( ! function_exists( 'get_block_templates' ) || ! function_exists( 'do_blocks' ) ) {
+            return array();
+        }
+        $parts = get_block_templates( array( 'area' => 'header' ), 'wp_template_part' );
+        if ( ! is_array( $parts ) || ! $parts ) {
+            return array();
+        }
+        $part = reset( $parts );
+        foreach ( $parts as $p ) {
+            if ( isset( $p->slug ) && 'header' === $p->slug ) {
+                $part = $p;
+                break;
+            }
+        }
+        $niveau = ob_get_level();
+        ob_start();
+        try {
+            $html = (string) do_blocks( (string) $part->content );
+        } catch ( \Throwable $e ) {
+            $html = '';
+        }
+        while ( ob_get_level() > $niveau ) {
+            $html .= (string) ob_get_clean();
+        }
+        if ( ! preg_match_all( '#<nav\b[^>]*>(.*?)</nav>#is', $html, $navs ) ) {
+            return array();
+        }
+        $urls = array();
+        foreach ( $navs[1] as $nav ) {
+            if ( ! preg_match_all( '#<a\b([^>]*)>#i', $nav, $liens ) ) {
+                continue;
+            }
+            foreach ( $liens[1] as $attributs ) {
+                // Selecteur de langue : une autre version de la page, pas une page du menu.
+                if ( preg_match( '#\bhreflang\s*=#i', $attributs ) ) {
+                    continue;
+                }
+                if ( preg_match( '#\bhref\s*=\s*(["\'])(.*?)\1#is', $attributs, $m ) ) {
+                    $urls[] = html_entity_decode( $m[2], ENT_QUOTES, 'UTF-8' );
+                }
+            }
+        }
+        return $urls;
+    }
+
+    /**
+     * v1.1.18 : ID de la page vers laquelle pointe une adresse du site, ou 0 (ancre,
+     * lien externe, telephone, e-mail, contenu qui n'est pas une page).
+     *
+     * @param string $url Adresse absolue ou relative a la racine.
+     * @return int
+     */
+    private static function page_id_from_url( $url ) {
+        $url = trim( (string) $url );
+        if ( '' === $url || '#' === $url[0] ) {
+            return 0;
+        }
+        $accueil = wp_parse_url( home_url() );
+        if ( empty( $accueil['host'] ) ) {
+            return 0;
+        }
+        if ( '/' === $url[0] && ( ! isset( $url[1] ) || '/' !== $url[1] ) ) {
+            $url = ( isset( $accueil['scheme'] ) ? $accueil['scheme'] : 'https' ) . '://' . $accueil['host'] . ( isset( $accueil['port'] ) ? ':' . $accueil['port'] : '' ) . $url;
+        }
+        $hote = wp_parse_url( $url, PHP_URL_HOST );
+        if ( ! $hote || strtolower( (string) $hote ) !== strtolower( (string) $accueil['host'] ) ) {
+            return 0;
+        }
+        $pid = (int) url_to_postid( $url );
+        return ( $pid > 0 && 'page' === get_post_type( $pid ) ) ? $pid : 0;
     }
 
     /**
@@ -848,16 +1151,13 @@ class HTSFree_LLMs_Txt {
         $args = array(
             'post_type'      => 'post',
             'post_status'    => 'publish',
-            'posts_per_page' => self::MAX_POSTS * 2, // Fetch extra to filter
+            // v1.1.18 : plus de fenetre de 12 mois. Un site dont les contenus de fond
+            // n'avaient pas bouge depuis un an presentait aux IA une section vide, ou
+            // les seules actualites. Plus de candidats, et la recence n'est qu'un bonus.
+            'posts_per_page' => self::MAX_POSTS * 6, // Fetch extra to filter
             'post__not_in'   => $exclude_ids, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Small, bounded list of admin-excluded pages for the cached llms.txt build; not a hot front-end query.
             'orderby'        => 'modified',
             'order'          => 'DESC',
-            'date_query'     => array(
-                array(
-                    'column' => 'post_modified',
-                    'after'  => '12 months ago',
-                ),
-            ),
         );
 
         // Filter by language if multilingual
@@ -876,8 +1176,12 @@ class HTSFree_LLMs_Txt {
             // Recency bonus (modified within last 3 months = +10)
             $mod_time = strtotime( $p->post_modified );
             $months_ago = ( time() - $mod_time ) / ( 30 * DAY_IN_SECONDS );
-            if ( $months_ago <= 3 )  $score += 10;
-            elseif ( $months_ago <= 6 ) $score += 5;
+            // v1.1.18 : la recence departage, elle ne decide plus. Quinze breves recentes
+            // passaient devant un guide de fond d'il y a deux ans : llms.txt doit montrer
+            // les contenus qui font autorite (voir le bonus de longueur plus bas).
+            if ( $months_ago <= 3 )  $score += 6;
+            elseif ( $months_ago <= 6 ) $score += 4;
+            elseif ( $months_ago <= 12 ) $score += 2;
 
             // GSC clicks bonus
             $clicks = (int) get_post_meta( $p->ID, '_hts_gsc_clicks', true );
@@ -888,14 +1192,17 @@ class HTSFree_LLMs_Txt {
             // Word count bonus (long-form = authority)
             $wc = (int) get_post_meta( $p->ID, '_hts_word_count', true );
             if ( ! $wc ) $wc = htsfree_word_count( wp_strip_all_tags( $p->post_content ) );
-            if ( $wc >= 2000 ) $score += 8;
-            elseif ( $wc >= 1000 ) $score += 4;
+            if ( $wc >= 2000 ) $score += 12; // v1.1.18 : la profondeur pese plus que la recence.
+            elseif ( $wc >= 1000 ) $score += 8;
+            elseif ( $wc >= 500 ) $score += 4;
 
-            $scored[] = array( 'id' => $p->ID, 'score' => $score );
+            $scored[] = array( 'id' => $p->ID, 'score' => $score, 'rang' => count( $scored ) );
         }
 
-        // Sort by score descending
-        usort( $scored, function( $a, $b ) { return $b['score'] <=> $a['score']; } );
+        // v1.1.18 : a score egal, le plus recemment modifie d'abord. usort n'est pas
+        // stable en PHP 7.4 : sans departage, l'ordre (donc la selection) changeait
+        // d'une generation a l'autre.
+        usort( $scored, function( $a, $b ) { return ( $b['score'] <=> $a['score'] ) ?: ( $a['rang'] <=> $b['rang'] ); } );
 
         $result = array();
         foreach ( array_slice( $scored, 0, self::MAX_POSTS ) as $item ) {
@@ -940,9 +1247,10 @@ class HTSFree_LLMs_Txt {
         $desc  = $this->post_description( $post );
 
         // v3.22.1: Clean markdown special chars + unicode in title/desc
-        $title = str_replace( array( '[', ']', '(', ')' ), '', $title );
+        // v1.1.18 : seuls les crochets gênent un lien Markdown ; les parenthèses restent.
+        $title = str_replace( array( '[', ']' ), '', $title );
         $desc  = self::clean_text_for_llmstxt( $desc );
-        $desc  = str_replace( array( '[', ']', '(', ')' ), '', $desc );
+        $desc  = str_replace( array( '[', ']' ), '', $desc );
         $desc  = trim( $desc );
 
         if ( $desc ) {
@@ -977,6 +1285,10 @@ class HTSFree_LLMs_Txt {
             return $url;
         }
         if ( '' === trim( (string) wp_parse_url( $url, PHP_URL_PATH ), '/' ) ) {
+            return $url;
+        }
+        // v1.1.18 : la page des articles n'a pas de contenu propre, sa version .md est vide.
+        if ( (int) $post->ID === (int) get_option( 'page_for_posts' ) ) {
             return $url;
         }
         return untrailingslashit( $url ) . '.md';
@@ -1014,8 +1326,16 @@ class HTSFree_LLMs_Txt {
             if ( $listing ) {
                 $desc = get_bloginfo( 'description' );
             } else {
-                $texte = wp_strip_all_tags( str_replace( '<', ' <', strip_shortcodes( (string) $post->post_content ) ) );
-                $desc  = wp_trim_words( $texte, 25, '…' );
+                // v1.1.18 : le debut du contenu TEL QU'UN VISITEUR LE VOIT (rendu Markdown, filtre
+                // the_content). Lu brut en base, il publiait le debut d'un contenu reserve aux
+                // abonnes d'un plugin d'adhesion. Rendu vide = pas de description, jamais le brut.
+                $texte = ( class_exists( 'HTSFree_MD_Pages' ) && method_exists( 'HTSFree_MD_Pages', 'body_markdown' ) )
+                    ? (string) HTSFree_MD_Pages::body_markdown( $post )
+                    : '';
+                $texte = (string) preg_replace( '/^(#{1,6}|[-*]|\d+\.)[ \t]+/m', '', $texte );
+                $texte = (string) preg_replace( '/\[([^\]]*)\]\([^)]*\)/', '$1', $texte );
+                $texte = str_replace( '**', '', $texte );
+                $desc  = wp_trim_words( trim( (string) preg_replace( '/\s+/u', ' ', $texte ) ), 25, '…' );
             }
         }
         return (string) $desc;
@@ -1199,6 +1519,11 @@ class HTSFree_LLMs_Txt {
      * @return string
      */
     private function sitemap_url() {
+        // v1.1.18 : vide = aucun sitemap servi (site masque aux moteurs) ; plus de repli
+        // sur /sitemap.xml, qui repondrait 404.
+        if ( ! get_option( 'blog_public', '1' ) ) {
+            return '';
+        }
         if ( class_exists( 'HTSFree_Robots' ) && method_exists( 'HTSFree_Robots', 'detect_sitemap_url' ) ) {
             $url = (string) HTSFree_Robots::detect_sitemap_url();
             if ( '' !== $url ) {
@@ -1264,6 +1589,28 @@ class HTSFree_LLMs_Txt {
             'fields'         => 'ids',
         ) );
         return ! empty( $pages ) ? $pages[0] : null;
+    }
+
+    /**
+     * v1.1.18 : mode de selection reellement applique.
+     *
+     * Aucun ecran du plugin n'ecrit la liste manuelle (OPTION_MANUAL) : le reglage
+     * « Manuel » ne proposait pas de choisir les pages, et llms.txt comme
+     * llms-full.txt ne listaient alors plus AUCUN contenu. Tant que la liste est
+     * vide, on se comporte comme le mode automatique. Le reglage enregistre n'est
+     * pas modifie (get_stats() le rend tel quel).
+     *
+     * @return string 'auto' | 'manual'
+     */
+    private static function effective_mode() {
+        $mode = (string) get_option( self::OPTION_MODE, 'auto' );
+        if ( 'manual' === $mode ) {
+            $ids = array_filter( array_map( 'absint', (array) get_option( self::OPTION_MANUAL, array() ) ) );
+            if ( empty( $ids ) ) {
+                return 'auto';
+            }
+        }
+        return $mode;
     }
 
     /**

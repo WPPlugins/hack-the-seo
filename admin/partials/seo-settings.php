@@ -444,6 +444,15 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 				// robots.txt : contenu libre. sanitize_textarea_field() écraserait
 				// les retours à la ligne, qui SONT la syntaxe du fichier.
 				$ss_robotstxt = wp_strip_all_tags( (string) wp_unslash( $_POST['htsfree_robotstxt_custom'] ?? '' ) );
+				// v1.1.18 : rien d'enregistre, la zone montrait le texte GENERE. Le
+				// renvoyer sans retouche (onglet enregistre pour un autre reglage) le
+				// figeait en contenu personnalise. Il reste donc vide ; seul un texte
+				// modifie est ecrit. Un contenu deja enregistre n'est pas touche.
+				if ( '' === (string) get_option( 'htsfree_robotstxt_custom', '' )
+					&& method_exists( 'HTSFree_Robots', 'is_generated_robotstxt' )
+					&& HTSFree_Robots::is_generated_robotstxt( $ss_robotstxt ) ) {
+					$ss_robotstxt = '';
+				}
 				update_option( 'htsfree_robotstxt_custom', $ss_robotstxt, false );
 			}
 

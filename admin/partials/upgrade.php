@@ -86,9 +86,9 @@ if ( ! function_exists( 'htsfree_pro_url' ) ) {
 	 */
 	function htsfree_pro_url( $emplacement ) {
 		if ( ! class_exists( 'HTSFree_Attribution' ) ) {
-			return 'https://hacktheseo.com/pricing';
+			return 'https://hacktheseo.com/pricing/'; // v1.1.18 : slash final (une redirection de moins).
 		}
-		return HTSFree_Attribution::sortant( 'https://hacktheseo.com/pricing', 'pro_page', $emplacement );
+		return HTSFree_Attribution::sortant( 'https://hacktheseo.com/pricing/', 'pro_page', $emplacement );
 	}
 }
 

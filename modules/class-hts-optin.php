@@ -1787,9 +1787,13 @@ class HTSFree_Optin {
 		$reponse = wp_remote_post(
 			self::ENDPOINT,
 			array(
-				'timeout'    => self::TIMEOUT,
-				'headers'    => array( 'Content-Type' => 'application/json' ),
-				'body'       => wp_json_encode( $charge ),
+				'timeout'     => self::TIMEOUT,
+				// v1.1.18 : aucune redirection suivie. L'adresse est fixe et repond sans
+				// detour ; une redirection (DNS, hebergeur compromis) ne doit pas pouvoir
+				// emmener l'adresse e-mail vers un autre serveur.
+				'redirection' => 0,
+				'headers'     => array( 'Content-Type' => 'application/json' ),
+				'body'        => wp_json_encode( $charge ),
 				/*
 				 * AGENT UTILISATEUR EXPLICITE, ET C'EST DELIBERE. NE PAS RETIRER.
 				 *

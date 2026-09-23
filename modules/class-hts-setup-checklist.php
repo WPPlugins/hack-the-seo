@@ -409,7 +409,9 @@ class HTSFree_Setup_Checklist {
 			 * qu'une etape reste a faire, et la masque quand tout est fait — une
 			 * offre barree ne compte pas, mais une offre EN ATTENTE, si.
 			 */
-			if ( ! in_array( $etat_guide, array( 'done', 'never' ), true ) ) {
+			// v1.1.18 : « Mark as done » sur cette etape ecrivait l'option sans effet (done
+			// force a false) : la carte ne disparaissait jamais. Marquee, l'offre sort de la liste.
+			if ( ! in_array( $etat_guide, array( 'done', 'never' ), true ) && ! self::manual_done( 'guide' ) ) {
 				$steps[] = array(
 					'key'       => 'guide',
 					'title'     => __( 'Do AI assistants quote your site?', 'hack-the-seo' ),

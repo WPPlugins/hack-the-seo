@@ -305,7 +305,9 @@ class HTSFree_Meta_Tags {
         if ( ! is_string( $sortie ) || '' === $sortie ) {
             return $sortie;
         }
-        return $this->titre_sur( $sortie );
+        // v1.1.18 : un titre vide apres assainissement n'est jamais rendu ; le coeur reprend la main.
+        $sur = $this->titre_sur( $sortie );
+        return '' === trim( $sur ) ? $title : $sur;
     }
 
     /**
@@ -319,7 +321,9 @@ class HTSFree_Meta_Tags {
         if ( is_singular() ) {
             $post_id = get_queried_object_id();
             $custom  = $this->get_meta_title( $post_id );
-            if ( $custom ) return $custom;
+            // v1.1.18 : page 2+ (contenu decoupe, accueil statique pagine) : « Page N » ajoute,
+            // comme le coeur le fait sur un titre non personnalise.
+            if ( $custom ) return $this->suffixe_page( $custom );
         }
 
         // Page des articles (Réglages > Lecture = page statique + page des
@@ -330,21 +334,112 @@ class HTSFree_Meta_Tags {
             $blog_id = (int) get_option( 'page_for_posts' );
             if ( $blog_id ) {
                 $custom = $this->get_meta_title( $blog_id );
-                if ( $custom ) return $custom;
+                if ( $custom ) return $this->suffixe_page( $custom ); // v1.1.18 : « Page N » en page 2+.
             }
             // Aucun titre HTS pour cette page : on laisse WordPress composer le
             // titre normal de la page des articles (jamais celui de l'accueil).
             return $title;
         }
 
+        // v1.1.18 : page Boutique WooCommerce : titre saisi (ou importe) sur la page
+        // Boutique elle-meme. Sans titre saisi, rien ne change : le coeur compose.
+        $shop_id = $this->id_page_boutique();
+        if ( $shop_id ) {
+            $custom = $this->get_meta_title( $shop_id );
+            if ( $custom ) return $this->suffixe_page( $custom );
+        }
+
         // Homepage safety net
         if ( ( is_front_page() || is_home() ) && empty( $title ) ) {
-            $home_title = get_option( 'htsfree_home_title', '' );
-            if ( $home_title ) return $this->resolve_variables( $home_title );
-            return get_bloginfo( 'name' );
+            // v1.1.18 : un reglage d'accueil qui se resout en vide (variable inconnue)
+            // ne produit plus un <title> vide : on retombe sur le nom du site, comme
+            // sans reglage. « Page N » ajoute en page 2+.
+            $home_title = $this->titre_accueil_reglage();
+            if ( '' !== $home_title ) return $this->suffixe_page( $home_title );
+            return $this->suffixe_page( get_bloginfo( 'name' ) );
         }
 
         return $title; // Let document_title_parts handle the rest
+    }
+
+    /* ═══════════════════════════════════════════════════════════════
+     *  v1.1.18 : PAGINATION, ACCUEIL, BOUTIQUE — petites aides partagees
+     * ═══════════════════════════════════════════════════════════════ */
+
+    /**
+     * v1.1.18 : numero de la page courante (archive paginee ou contenu decoupe),
+     * 1 par defaut. Meme calcul que wp_get_document_title() dans le coeur. En admin
+     * (liste des articles, apercus), la pagination de l'ecran n'est pas celle d'une page.
+     *
+     * @return int
+     */
+    private function numero_page_courante() {
+        if ( is_admin() || is_404() ) {
+            return 1;
+        }
+        return max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+    }
+
+    /**
+     * v1.1.18 : libelle « Page N », vide en page 1. Chaine « Page » deja traduite.
+     *
+     * @return string
+     */
+    private function libelle_page() {
+        $n = $this->numero_page_courante();
+        return $n >= 2 ? __( 'Page', 'hack-the-seo' ) . ' ' . $n : '';
+    }
+
+    /**
+     * v1.1.18 : ajoute « separateur Page N » a un titre en page 2+, sauf s'il le porte deja.
+     *
+     * @param string $title Titre choisi.
+     * @return string
+     */
+    private function suffixe_page( $title ) {
+        $libelle = $this->libelle_page();
+        if ( '' === $libelle || ! is_string( $title ) || '' === trim( $title ) ) {
+            return $title;
+        }
+        if ( false !== mb_stripos( $title, $libelle ) ) {
+            return $title;
+        }
+        return $title . ' ' . $this->filter_separator( $this->sep ) . ' ' . $libelle;
+    }
+
+    /**
+     * v1.1.18 : titre d'accueil regle dans le plugin, variables resolues. '' si absent ou vide.
+     *
+     * @return string
+     */
+    private function titre_accueil_reglage() {
+        $brut = (string) get_option( 'htsfree_home_title', '' );
+        return '' === trim( $brut ) ? '' : trim( $this->resolve_variables( $brut ) );
+    }
+
+    /**
+     * v1.1.18 : description d'accueil reglee dans le plugin, variables resolues. '' si absente.
+     *
+     * @return string
+     */
+    private function description_accueil_reglage() {
+        $brut = (string) get_option( 'htsfree_home_description', '' );
+        return '' === trim( $brut ) ? '' : trim( $this->resolve_variables( $brut ) );
+    }
+
+    /**
+     * v1.1.18 : identifiant de la page Boutique WooCommerce si la requete courante
+     * est la Boutique (archive des produits), 0 sinon. Une recherche de produits
+     * (?s=…&post_type=product) repond aussi a is_shop() : elle reste une recherche.
+     *
+     * @return int
+     */
+    private function id_page_boutique() {
+        if ( ! function_exists( 'is_shop' ) || ! function_exists( 'wc_get_page_id' ) || ! is_shop() || is_search() ) {
+            return 0;
+        }
+        $shop_id = (int) wc_get_page_id( 'shop' );
+        return $shop_id > 0 ? $shop_id : 0;
     }
 
     /**
@@ -360,14 +455,42 @@ class HTSFree_Meta_Tags {
      * @return array
      */
     public function filter_title_parts( $parts ) {
-        $parts = $this->assembler_morceaux_titre( $parts );
+        $origine = $parts;
+        $parts   = $this->assembler_morceaux_titre( $parts );
         if ( ! is_array( $parts ) ) {
             return $parts;
+        }
+        // v1.1.18 : un titre qui se resout en vide ne part jamais dans <title> : on rend
+        // au coeur ses propres morceaux (assainis comme les notres).
+        if ( isset( $parts['title'] ) && '' === trim( $this->titre_sur( $parts['title'] ) ) && is_array( $origine ) ) {
+            $parts = $origine;
+        }
+        // v1.1.18 : pas de « Page N » en double quand le titre choisi le porte deja (%page%).
+        $libelle = $this->libelle_page();
+        if ( '' !== $libelle && isset( $parts['page'], $parts['title'] ) && false !== mb_stripos( (string) $parts['title'], $libelle ) ) {
+            unset( $parts['page'] );
         }
         foreach ( $parts as $cle => $morceau ) {
             $parts[ $cle ] = $this->titre_sur( $morceau );
         }
         return $parts;
+    }
+
+    /**
+     * v1.1.18 : titre autoportant (il porte deja un separateur) qui garde le morceau
+     * « Page N » pose par le coeur en page 2+. Avant, la page 2 d'une archive avait
+     * exactement le titre de la page 1.
+     *
+     * @param string $title Titre autoportant.
+     * @param array  $parts Morceaux proposes par le coeur.
+     * @return array
+     */
+    private function titre_autoportant( $title, $parts ) {
+        $out = array( 'title' => $title );
+        if ( is_array( $parts ) && ! empty( $parts['page'] ) ) {
+            $out['page'] = $parts['page'];
+        }
+        return $out;
     }
 
     /**
@@ -383,7 +506,7 @@ class HTSFree_Meta_Tags {
             if ( $custom ) {
                 // If custom title contains a separator, it's self-contained
                 if ( preg_match( '/\s[-|–—]\s/', $custom ) ) {
-                    return array( 'title' => $custom );
+                    return $this->titre_autoportant( $custom, $parts ); // v1.1.18 : garde « Page N ».
                 }
                 // Otherwise let WordPress append the site name
                 $parts['title'] = $custom;
@@ -400,7 +523,7 @@ class HTSFree_Meta_Tags {
                     // Même règle que la branche singulière : un titre qui porte
                     // déjà un séparateur est autoportant.
                     if ( preg_match( '/\s[-|–—]\s/u', $stored ) ) {
-                        return array( 'title' => $stored );
+                        return $this->titre_autoportant( $stored, $parts ); // v1.1.18 : garde « Page N ».
                     }
                     $parts['title'] = $stored;
                 }
@@ -410,9 +533,10 @@ class HTSFree_Meta_Tags {
 
         // Home page
         if ( is_front_page() || is_home() ) {
-            $home_title = get_option( 'htsfree_home_title', '' );
-            if ( $home_title ) {
-                return array( 'title' => $this->resolve_variables( $home_title ) );
+            // v1.1.18 : un reglage qui se resout en vide retombe sur le chemin sans reglage.
+            $home_title = $this->titre_accueil_reglage();
+            if ( '' !== $home_title ) {
+                return $this->titre_autoportant( $home_title, $parts ); // v1.1.18 : garde « Page N ».
             }
             if ( empty( $parts['title'] ) ) {
                 $parts['title'] = get_bloginfo( 'name' );
@@ -432,7 +556,7 @@ class HTSFree_Meta_Tags {
                     // the whole title so WordPress does not append the site name.
                     // /u flag so multibyte dashes (– —) match correctly.
                     if ( preg_match( '/\s[-|–—]\s/u', $stored ) ) {
-                        return array( 'title' => $stored );
+                        return $this->titre_autoportant( $stored, $parts ); // v1.1.18 : garde « Page N ».
                     }
                     $parts['title'] = $stored;
                 } else {
@@ -478,6 +602,32 @@ class HTSFree_Meta_Tags {
         // PCRE échoue (null) sur une entrée déjà invalide : on préfère la
         // chaîne d'origine à une chaîne vide.
         return ( null === $out ) ? $text : $out;
+    }
+
+    /**
+     * v1.1.18 (report du payant 4.1.120) : plafond de longueur applique AU RENDU d'un titre.
+     *
+     * Tout titre saisi ou importe de plus de 65 caracteres etait recoupe a 60 avec « … »
+     * a chaque affichage, dans <title>, og:title et twitter:title, alors que la valeur en
+     * base restait entiere. Au rendu on sert desormais ce qui est stocke ; la politique de
+     * longueur reste aux chemins d'ecriture (metabox, qui borne deja avant d'enregistrer).
+     *
+     * Pour retablir l'ancien comportement sur un site donne :
+     *   add_filter( 'htsfree_meta_title_render_cap', function () { return 65; } );
+     *
+     * @param string $title Titre resolu, tel que stocke.
+     * @return string
+     */
+    private function apply_render_cap( $title ) {
+        if ( ! is_string( $title ) || '' === $title ) {
+            return '';
+        }
+        $cap = (int) apply_filters( 'htsfree_meta_title_render_cap', 0 );
+        if ( $cap > 0 && mb_strlen( $title ) > $cap ) {
+            // -5 reproduit l'ancien couple de seuils (65 declenche, coupe a 60).
+            return $this->clean_truncate_meta( $title, max( 20, $cap - 5 ) );
+        }
+        return $title;
     }
 
     private function clean_truncate_meta( $text, $limit ) {
@@ -590,11 +740,8 @@ class HTSFree_Meta_Tags {
         if ( ! empty( $title ) ) {
             $resolved = $this->resolve_variables( $title, $post_id );
             if ( ! empty( trim( $resolved ) ) ) {
-                // v3.33.1 B4: safety net — re-truncate at word boundary if too long
-                if ( mb_strlen( $resolved ) > 65 ) {
-                    $resolved = $this->clean_truncate_meta( $resolved, 60 );
-                }
-                return $resolved;
+                // v1.1.18 (report du payant 4.1.120) : plus de coupe a 60 au rendu d'un titre saisi.
+                return $this->apply_render_cap( $resolved );
             }
         }
 
@@ -610,11 +757,8 @@ class HTSFree_Meta_Tags {
             if ( ! empty( $val ) ) {
                 $resolved = $this->resolve_variables( $val, $post_id );
                 if ( ! empty( trim( $resolved ) ) ) {
-                    // v3.33.1 B4: safety net on imported competitor titles too
-                    if ( mb_strlen( $resolved ) > 65 ) {
-                        $resolved = $this->clean_truncate_meta( $resolved, 60 );
-                    }
-                    return $resolved;
+                    // v1.1.18 (report du payant 4.1.120) : idem pour un titre importe d'un concurrent.
+                    return $this->apply_render_cap( $resolved );
                 }
             }
         }
@@ -628,6 +772,23 @@ class HTSFree_Meta_Tags {
      * ═══════════════════════════════════════════════════════════════ */
 
     public function get_meta_description( $post_id ) {
+        // v1.1.18 : etapes 1 et 2 (saisie HTS, puis import concurrent) sorties dans
+        // get_stored_meta_description(), reutilisee par l'accueil statique et la Boutique.
+        $stored = $this->get_stored_meta_description( $post_id );
+        if ( '' !== $stored ) {
+            return $stored;
+        }
+        return $this->get_auto_meta_description( $post_id );
+    }
+
+    /**
+     * v1.1.18 : description SAISIE pour un contenu (HTS, puis import concurrent), variables
+     * resolues. '' si aucune : l'appelant decide du repli (reglage, generation automatique).
+     *
+     * @param int $post_id Contenu.
+     * @return string
+     */
+    public function get_stored_meta_description( $post_id ) {
         // 1. HTS custom
         $desc = get_post_meta( $post_id, '_hts_meta_description', true );
         if ( ! empty( $desc ) ) {
@@ -664,6 +825,17 @@ class HTSFree_Meta_Tags {
             }
         }
 
+        return '';
+    }
+
+    /**
+     * v1.1.18 : etape 3 de get_meta_description(), inchangee : description generee
+     * depuis l'extrait puis le contenu.
+     *
+     * @param int $post_id Contenu.
+     * @return string
+     */
+    private function get_auto_meta_description( $post_id ) {
         // 3. Auto from excerpt → stripped content
         $post = get_post( $post_id );
         if ( ! $post ) return '';
@@ -709,7 +881,7 @@ class HTSFree_Meta_Tags {
             $desc = strip_shortcodes( $desc );
             // v3.0.0-beta.9: Also strip unregistered shortcodes (Bug #2 — [qsm], [gallery] etc. in REST/cron context)
             $desc = preg_replace( '/\[[^\]]*\]/', '', $desc );
-            $desc = wp_strip_all_tags( $desc );
+            $desc = function_exists( 'htsfree_html_to_text' ) ? htsfree_html_to_text( $desc ) : wp_strip_all_tags( $desc ); // v1.1.18 : sans mots colles.
         }
         // Normalize whitespace
         $desc = preg_replace( '/\s+/', ' ', trim( $desc ) );
@@ -739,13 +911,22 @@ class HTSFree_Meta_Tags {
         $term_id = (int) $term_id;
         if ( $term_id <= 0 ) return '';
 
+        // v1.1.18 : les titres de terme (saisis ou importes) passent enfin par
+        // resolve_variables() avec le contexte du terme : « %term% %sep% %sitename% »
+        // sortait tel quel. Une valeur qui se resout en vide passe a la source suivante.
+        $term = get_term( $term_id );
+        if ( ! ( $term instanceof WP_Term ) ) {
+            $term = null;
+        }
+
         // 1. HTS custom term-meta
         $title = get_term_meta( $term_id, '_hts_meta_title', true );
         if ( ! empty( $title ) ) {
-            if ( mb_strlen( $title ) > 65 ) {
-                $title = $this->clean_truncate_meta( $title, 60 );
+            $resolved = $this->resolve_variables( $title, 0, $term );
+            if ( '' !== trim( $resolved ) ) {
+                // v1.1.18 (report du payant 4.1.120) : plus de coupe a 60 au rendu.
+                return $this->apply_render_cap( $resolved );
             }
-            return $title;
         }
 
         // 2. Competitor term-meta — same precedence as the post path.
@@ -757,10 +938,10 @@ class HTSFree_Meta_Tags {
         foreach ( $competitor_keys as $key ) {
             $val = get_term_meta( $term_id, $key, true );
             if ( ! empty( $val ) ) {
-                if ( mb_strlen( $val ) > 65 ) {
-                    $val = $this->clean_truncate_meta( $val, 60 );
+                $resolved = $this->resolve_variables( $val, 0, $term ); // v1.1.18 : variables resolues.
+                if ( '' !== trim( $resolved ) ) {
+                    return $this->apply_render_cap( $resolved ); // v1.1.18 (report du payant 4.1.120).
                 }
-                return $val;
             }
         }
 
@@ -777,13 +958,23 @@ class HTSFree_Meta_Tags {
         $term_id = (int) $term_id;
         if ( $term_id <= 0 ) return '';
 
+        // v1.1.18 : meme resolution des variables que pour le titre du terme
+        // (« %term_description% » importe de Rank Math sortait tel quel).
+        $term = get_term( $term_id );
+        if ( ! ( $term instanceof WP_Term ) ) {
+            $term = null;
+        }
+
         // 1. HTS custom term-meta
         $desc = get_term_meta( $term_id, '_hts_meta_description', true );
         if ( ! empty( $desc ) ) {
-            if ( mb_strlen( $desc ) > 160 ) {
-                $desc = $this->clean_truncate_meta( $desc, 155 );
+            $desc = $this->resolve_variables( $desc, 0, $term );
+            if ( '' !== trim( $desc ) ) {
+                if ( mb_strlen( $desc ) > 160 ) {
+                    $desc = $this->clean_truncate_meta( $desc, 155 );
+                }
+                return $desc;
             }
-            return $desc;
         }
 
         // 2. Competitor term-meta — same precedence as the post path.
@@ -795,6 +986,10 @@ class HTSFree_Meta_Tags {
         foreach ( $competitor_keys as $key ) {
             $val = get_term_meta( $term_id, $key, true );
             if ( ! empty( $val ) ) {
+                $val = $this->resolve_variables( $val, 0, $term ); // v1.1.18 : variables resolues.
+                if ( '' === trim( $val ) ) {
+                    continue;
+                }
                 if ( mb_strlen( $val ) > 160 ) {
                     $val = $this->clean_truncate_meta( $val, 155 );
                 }
@@ -810,7 +1005,13 @@ class HTSFree_Meta_Tags {
      *  Supports both %var% (RM/HTS) and %%var%% (Yoast) formats
      * ═══════════════════════════════════════════════════════════════ */
 
-    public function resolve_variables( $template, $post_id = 0 ) {
+    /**
+     * @param string       $template Modele a resoudre.
+     * @param int          $post_id  Contenu de contexte (0 = aucun).
+     * @param WP_Term|null $term     v1.1.18 : terme de contexte (titre/description de terme).
+     * @return string
+     */
+    public function resolve_variables( $template, $post_id = 0, $term = null ) {
         if ( empty( $template ) ) return '';
 
         $post = $post_id ? get_post( $post_id ) : null;
@@ -821,12 +1022,28 @@ class HTSFree_Meta_Tags {
             'sitedesc'     => get_bloginfo( 'description' ),
             'sep'          => $this->filter_separator( $this->sep ),
             'separator'    => $this->filter_separator( $this->sep ),
+            // v1.1.18 : variables SEOPress (%%sitetitle%%, %%tagline%%). Inconnues, elles etaient
+            // effacees par le nettoyage plus bas et pouvaient laisser un <title> vide.
+            'sitetitle'    => get_bloginfo( 'name' ),
+            'tagline'      => get_bloginfo( 'description' ),
+            // v1.1.18 (report du payant 4.1.141) : dates courantes Yoast / Rank Math / SEOPress,
+            // effacees jusqu'ici (« Meilleur X en %%currentyear%% » sortait sans l'annee).
+            // wp_date() respecte le fuseau du site.
+            'currentyear'  => (string) wp_date( 'Y' ),
+            'currentmonth' => (string) wp_date( 'F' ),
+            'currentday'   => (string) wp_date( 'j' ),
+            'currentdate'  => (string) wp_date( 'j F Y' ),
+            'currenttime'  => (string) wp_date( 'H:i' ),
+            // v1.1.18 : %page% valait « 1 » en page 1 et n'existait que sur un contenu. Vide en
+            // page 1, « Page N » au-dela, partout. %pagenumber% garde le numero seul.
+            'page'         => $this->libelle_page(),
+            'pagenumber'   => (string) $this->numero_page_courante(),
         );
 
         if ( $post ) {
             $replacements['title']        = $post->post_title;
             $replacements['post_title']   = $post->post_title;
-            $replacements['excerpt']      = $post->post_excerpt ?: wp_trim_words( wp_strip_all_tags( $post->post_content ), 20, '…' );
+            $replacements['excerpt']      = $post->post_excerpt ?: wp_trim_words( htsfree_html_to_text( strip_shortcodes( $post->post_content ) ), 20, '…' ); // v1.1.18 : sans mots colles.
             $replacements['excerpt_only'] = $post->post_excerpt;
             $replacements['date']         = get_the_date( '', $post );
             $replacements['modified']     = get_the_modified_date( '', $post );
@@ -835,11 +1052,18 @@ class HTSFree_Meta_Tags {
             $replacements['author']       = get_the_author_meta( 'display_name', $post->post_author );
             $replacements['user']         = get_the_author_meta( 'display_name', $post->post_author );
 
+            // v1.1.18 : alias SEOPress des variables de contenu.
+            $replacements['post_excerpt'] = $replacements['excerpt'];
+            $replacements['post_date']    = $replacements['date'];
+            $replacements['post_author']  = $replacements['author'];
+
             // Category
             $cats = get_the_category( $post->ID );
             $replacements['category']     = ! empty( $cats ) ? $cats[0]->name : '';
             $replacements['category_title'] = $replacements['category'];
             $replacements['primary_category'] = $replacements['category'];
+            // v1.1.18 : %categories% (Rank Math), toutes les categories.
+            $replacements['categories']   = ! empty( $cats ) ? implode( ', ', wp_list_pluck( $cats, 'name' ) ) : '';
 
             // Tags
             $tags = get_the_tags( $post->ID );
@@ -853,23 +1077,33 @@ class HTSFree_Meta_Tags {
             $replacements['focuskw']      = $kw ?: '';
             $replacements['keyword']      = $kw ?: '';
 
-            // Page number
-            $replacements['page']         = max( 1, get_query_var( 'paged', 1 ) );
-            $replacements['pagenumber']   = $replacements['page'];
+            // v1.1.18 : page / pagenumber definis plus haut pour tous les contextes.
         }
 
         // Term (archives)
-        if ( ! $post && ( is_category() || is_tag() || is_tax() ) ) {
-            $term = get_queried_object();
-            if ( $term ) {
-                // v3.64.9 (G2): prefer stored HTS/competitor term-meta, else
-                // fall back to the term name/description (zero regression).
-                $stored_t = $this->get_term_meta_title( $term->term_id );
-                $stored_d = $this->get_term_meta_description( $term->term_id );
-                $replacements['term_title']       = $stored_t !== '' ? $stored_t : $term->name;
-                $replacements['term_description'] = $stored_d !== '' ? $stored_d : $term->description;
-                $replacements['category']         = $term->name;
-                $replacements['tag']              = $term->name;
+        // v1.1.18 : terme fourni par l'appelant (titre ou description d'un terme), sinon celui
+        // de l'archive courante. term_title vaut le NOM du terme (sens de Yoast, Rank Math et
+        // SEOPress) : relire ici le titre SEO stocke bouclerait, get_term_meta_title()
+        // resolvant desormais lui-meme ses variables.
+        if ( ! $post ) {
+            if ( ! ( $term instanceof WP_Term ) && ( is_category() || is_tag() || is_tax() ) ) {
+                $queried = get_queried_object();
+                $term    = ( $queried instanceof WP_Term ) ? $queried : null;
+            }
+            if ( $term instanceof WP_Term ) {
+                $term_desc = function_exists( 'htsfree_html_to_text' )
+                    ? htsfree_html_to_text( $term->description )
+                    : trim( wp_strip_all_tags( $term->description ) );
+                $replacements['term']                  = $term->name; // Rank Math %term%.
+                $replacements['term_title']            = $term->name;
+                $replacements['term_description']      = $term_desc;
+                $replacements['category']              = $term->name;
+                $replacements['tag']                   = $term->name;
+                $replacements['category_description']  = $term_desc; // Yoast.
+                $replacements['tag_description']       = $term_desc; // Yoast, SEOPress.
+                $replacements['_category_title']       = $term->name; // SEOPress.
+                $replacements['_category_description'] = $term_desc; // SEOPress.
+                $replacements['tag_title']             = $term->name; // SEOPress.
             }
         }
 
@@ -877,6 +1111,46 @@ class HTSFree_Meta_Tags {
         foreach ( $replacements as $var => $value ) {
             $template = str_replace( '%%' . $var . '%%', $value, $template );
             $template = str_replace( '%' . $var . '%', $value, $template );
+        }
+
+        // v1.1.18 : balises AIOSEO (« #post_title #separator_sa #site_title »), lues telles
+        // quelles dans _aioseo_title. Seules les balises connues sont remplacees : un « #1 »
+        // ou un mot-diese ordinaire reste intact.
+        if ( false !== strpos( $template, '#' ) ) {
+            $aioseo = array(
+                'site_title'           => 'sitename',
+                'separator_sa'         => 'sep',
+                'tagline'              => 'sitedesc',
+                'post_title'           => 'title',
+                'post_excerpt_only'    => 'excerpt_only',
+                'post_excerpt'         => 'excerpt',
+                'post_date'            => 'date',
+                'author_name'          => 'author',
+                'categories'           => 'categories',
+                'taxonomy_title'       => 'term_title',
+                'taxonomy_description' => 'term_description',
+                'current_year'         => 'currentyear',
+                'current_month'        => 'currentmonth',
+                'current_day'          => 'currentday',
+                'current_date'         => 'currentdate',
+                'page_number'          => 'page',
+            );
+            $vus      = 0;
+            $template = preg_replace_callback(
+                '/(?<![\w&#])#(' . implode( '|', array_keys( $aioseo ) ) . ')(?![a-z0-9_])/',
+                function ( $m ) use ( $aioseo, $replacements ) {
+                    $cle = $aioseo[ $m[1] ];
+                    return isset( $replacements[ $cle ] ) ? (string) $replacements[ $cle ] : '';
+                },
+                $template,
+                -1,
+                $vus
+            );
+            // Modele AIOSEO reconnu : ses autres balises (#custom_field-x, #author_first_name…)
+            // sont retirees, comme les %variables% inconnues ci-dessous.
+            if ( $vus > 0 ) {
+                $template = preg_replace( '/(?<![\w&#])#[a-z]+(?:_[a-z0-9]+)+(?:-[a-z0-9_-]+)?(?![a-z0-9_])/', '', (string) $template );
+            }
         }
 
         // Clean up unreplaced variables
@@ -956,8 +1230,21 @@ class HTSFree_Meta_Tags {
         if ( is_singular() ) {
             $post_id = get_queried_object_id();
             $post    = get_post( $post_id );
-            $title   = $this->get_meta_title( $post_id ) ?: get_the_title( $post_id );
-            $desc    = $this->get_meta_description( $post_id );
+            if ( is_front_page() ) {
+                // v1.1.18 : accueil en page statique. Les reglages d'accueil etaient ignores
+                // ici (description, og:*, twitter:*). Ordre : meta saisie de la page (HTS ou
+                // importee) > reglage d'accueil du plugin > generation automatique.
+                $title = $this->get_meta_title( $post_id );
+                if ( '' === $title ) $title = $this->titre_accueil_reglage();
+                if ( '' === $title ) $title = get_the_title( $post_id );
+                $desc = $this->get_stored_meta_description( $post_id );
+                if ( '' === $desc ) $desc = $this->description_accueil_reglage();
+                if ( '' === $desc ) $desc = $this->get_auto_meta_description( $post_id );
+            } else {
+                $title = $this->get_meta_title( $post_id ) ?: get_the_title( $post_id );
+                $desc  = $this->get_meta_description( $post_id );
+            }
+            $title   = $this->suffixe_page( $title ); // v1.1.18 : « Page N » en page 2+, comme <title>.
             $url     = get_permalink( $post_id );
             $type    = 'website';
             if ( get_post_type( $post_id ) === 'post' ) {
@@ -1021,21 +1308,39 @@ class HTSFree_Meta_Tags {
             if ( empty( $title ) ) {
                 $title = get_bloginfo( 'name' );
             }
+            $title = $this->suffixe_page( $title ); // v1.1.18 : « Page N » en page 2+.
             if ( empty( $url ) ) {
                 $url = home_url( '/' );
             }
         } elseif ( is_front_page() || is_home() ) {
-            $title = get_option( 'htsfree_home_title', '' ) ?: get_bloginfo( 'name' );
-            $title = $this->resolve_variables( $title );
-            $desc  = get_option( 'htsfree_home_description', '' ) ?: get_bloginfo( 'description' );
-            $desc  = $this->resolve_variables( $desc );
+            // v1.1.18 : un reglage qui se resout en vide retombe sur le nom / le slogan du site
+            // (avant : og:title vide). « Page N » ajoute au titre en page 2+.
+            $title = $this->titre_accueil_reglage();
+            if ( '' === $title ) $title = get_bloginfo( 'name' );
+            $title = $this->suffixe_page( $title );
+            $desc  = $this->description_accueil_reglage();
+            if ( '' === $desc ) $desc = get_bloginfo( 'description' );
             $url   = home_url( '/' );
+        } elseif ( $this->id_page_boutique() ) {
+            // v1.1.18 : page Boutique WooCommerce. Elle tombait dans « autres archives » :
+            // aucune meta description, et le titre saisi sur la page Boutique ignore. On lit
+            // les metas saisies (HTS, puis import concurrent) de cette page. Sans saisie,
+            // rien ne change : titre du coeur, pas de description.
+            $shop_id    = $this->id_page_boutique();
+            $shop_title = $this->get_meta_title( $shop_id );
+            $title      = '' !== $shop_title ? $this->suffixe_page( $shop_title ) : wp_get_document_title();
+            $desc       = $this->get_stored_meta_description( $shop_id );
+            $url        = get_post_type_archive_link( 'product' );
+            if ( ! $url ) {
+                $url = get_permalink( $shop_id );
+            }
         } elseif ( is_category() || is_tag() || is_tax() ) {
             $term  = get_queried_object();
             // v3.64.9 (G2): prefer stored HTS/competitor term-meta TITLE, else
             // fall back to the term name (zero regression for terms w/o meta).
             $stored_title = $term ? $this->get_term_meta_title( $term->term_id ) : '';
             $title = $stored_title !== '' ? $stored_title : ( $term ? $term->name : '' );
+            $title = $this->suffixe_page( $title ); // v1.1.18 : « Page N » en page 2+.
 
             // v3.64.9 (G2): prefer stored term-meta DESCRIPTION, else fall back
             // to the trimmed term description (existing behavior preserved).
@@ -1052,6 +1357,9 @@ class HTSFree_Meta_Tags {
                 $desc = '';
             }
             $url   = $term ? get_term_link( $term ) : '';
+            if ( is_wp_error( $url ) ) {
+                $url = ''; // v1.1.18 : jamais un WP_Error passe a esc_url().
+            }
 
             // WC category thumbnail
             if ( $term && function_exists( 'wc_get_page_id' ) ) {
@@ -1061,6 +1369,14 @@ class HTSFree_Meta_Tags {
                     $image = wp_get_attachment_image_url( $thumb_id, 'full' );
                 }
             }
+        } elseif ( is_search() ) {
+            // v1.1.18 (report du payant, SRCH-1) : la recherche tombait dans « autres
+            // archives », qui retire la query string ; or l'identite d'une recherche EST sa
+            // query string. og:url y valait donc l'accueil. get_search_link() sans argument
+            // lit le terme brut (pas la version echappee pour l'affichage) et suit la
+            // structure de permaliens. Pas de canonique ici : choix du module canonique.
+            $title = wp_get_document_title();
+            $url   = ( '' !== (string) get_search_query( false ) ) ? get_search_link() : home_url( '/' );
         } else {
             // Other archives
             $title = wp_get_document_title();
@@ -1077,6 +1393,17 @@ class HTSFree_Meta_Tags {
                 $url    = $scheme . '://' . $home_p['host'] . $port . '/' . ltrim( (string) $req_path, '/' );
             } else {
                 $url = home_url( (string) $req_path );
+            }
+        }
+
+        // v1.1.18 : page 2+ d'une archive (accueil des articles, page des articles, terme,
+        // Boutique, archive de type) : og:url pointait sur la page 1. On reprend la
+        // canonique paginee du module canonique, deja auto-referente depuis la 1.1.16.
+        if ( ! is_singular() && ! is_search() && is_paged()
+            && class_exists( 'HTSFree_Canonical' ) && method_exists( 'HTSFree_Canonical', 'get_archive_canonical' ) ) {
+            $url_paginee = HTSFree_Canonical::get_archive_canonical();
+            if ( is_string( $url_paginee ) && '' !== $url_paginee ) {
+                $url = $url_paginee;
             }
         }
 
@@ -1158,12 +1485,15 @@ class HTSFree_Meta_Tags {
         $tw_title = '';
         $tw_desc  = '';
         if ( ! empty( $post_id ) && is_singular() ) {
-            $ov = (string) get_post_meta( $post_id, '_hts_og_title', true );
+            // v1.1.18 : ces valeurs, souvent importees de Yoast / Rank Math, passent enfin par
+            // resolve_variables() (« %%title%% %%sep%% %%sitename%% » sortait tel quel). Une
+            // valeur qui se resout en vide est ignoree : on garde le titre / la description.
+            $ov = trim( $this->resolve_variables( (string) get_post_meta( $post_id, '_hts_og_title', true ), $post_id ) );
             if ( $ov !== '' ) $og_title = $ov;
-            $ov = (string) get_post_meta( $post_id, '_hts_og_description', true );
+            $ov = trim( $this->resolve_variables( (string) get_post_meta( $post_id, '_hts_og_description', true ), $post_id ) );
             if ( $ov !== '' ) $og_desc = $ov;
-            $tw_title = (string) get_post_meta( $post_id, '_hts_twitter_title', true );
-            $tw_desc  = (string) get_post_meta( $post_id, '_hts_twitter_description', true );
+            $tw_title = trim( $this->resolve_variables( (string) get_post_meta( $post_id, '_hts_twitter_title', true ), $post_id ) );
+            $tw_desc  = trim( $this->resolve_variables( (string) get_post_meta( $post_id, '_hts_twitter_description', true ), $post_id ) );
         }
         if ( $tw_title === '' ) $tw_title = $og_title;
         if ( $tw_desc === '' )  $tw_desc  = $og_desc;
@@ -1609,7 +1939,11 @@ class HTSFree_Meta_Tags {
         $updated = false;
 
         // Find images in content
-        if ( ! preg_match_all( '/<img[^>]+>/si', $content, $imgs ) ) return;
+        // v1.1.18 (report du payant 4.1.127) : motif sensible aux guillemets. '/<img[^>]+>/si'
+        // s'arretait au premier '>' rencontre, y compris dans une valeur d'attribut
+        // (title="Accueil > Bureaux") : l'alt existant n'etait plus vu et un second attribut
+        // alt etait ajoute en tete de balise, celui que le navigateur retient.
+        if ( ! preg_match_all( '/<img(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/si', $content, $imgs ) ) return;
 
         $focus_kw = get_post_meta( $post_id, '_hts_focus_keyword', true );
         if ( ! $focus_kw ) $focus_kw = get_post_meta( $post_id, 'rank_math_focus_keyword', true );
@@ -1617,8 +1951,11 @@ class HTSFree_Meta_Tags {
 
         foreach ( $imgs[0] as $img_tag ) {
             // Skip if already has non-empty alt
-            if ( preg_match( '/alt=["\']([^"\']+)["\']/i', $img_tag, $alt_match ) ) {
-                if ( ! empty( trim( $alt_match[1] ) ) ) continue;
+            // v1.1.18 : attribut alt reconnu quelle que soit la casse et avec des espaces
+            // autour du « = » (jamais un data-alt) ; sinon un second alt etait ajoute.
+            if ( preg_match( '/\salt\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\s"\'>]+))/i', $img_tag, $alt_match ) ) {
+                $alt_existant = $alt_match[1] . ( isset( $alt_match[2] ) ? $alt_match[2] : '' ) . ( isset( $alt_match[3] ) ? $alt_match[3] : '' );
+                if ( '' !== trim( $alt_existant ) ) continue;
             }
 
             // Extract src to find attachment
@@ -1630,13 +1967,31 @@ class HTSFree_Meta_Tags {
             if ( empty( $alt ) ) continue;
 
             // Update in content
-            $new_tag = $img_tag;
-            if ( strpos( $img_tag, 'alt=' ) !== false ) {
+            // v1.1.18 : remplacement par rappel (un « $1 » ou un antislash dans l'alt n'est
+            // jamais interprete) ; un alt vide est rempli, un alt absent est ajoute, un alt
+            // sans valeur (« <img alt> ») est laisse tel quel : jamais deux attributs alt.
+            $alt_attr = 'alt="' . esc_attr( $alt ) . '"';
+            $new_tag  = $img_tag;
+            if ( preg_match( '/\salt\s*=\s*(?:""|\'\')/i', $img_tag ) ) {
                 // Replace empty alt
-                $new_tag = preg_replace( '/alt=["\'][^"\']*["\']/i', 'alt="' . esc_attr( $alt ) . '"', $img_tag );
-            } else {
+                $new_tag = preg_replace_callback(
+                    '/(\s)alt\s*=\s*(?:""|\'\')/i',
+                    function ( $m ) use ( $alt_attr ) {
+                        return $m[1] . $alt_attr;
+                    },
+                    $img_tag,
+                    1
+                );
+            } elseif ( ! preg_match( '/\salt(?=[\s=\/>])/i', $img_tag ) ) {
                 // Add alt attribute
-                $new_tag = str_replace( '<img', '<img alt="' . esc_attr( $alt ) . '"', $img_tag );
+                $new_tag = preg_replace_callback(
+                    '/^<img/i',
+                    function ( $m ) use ( $alt_attr ) {
+                        return $m[0] . ' ' . $alt_attr;
+                    },
+                    $img_tag,
+                    1
+                );
             }
 
             if ( $new_tag !== $img_tag ) {
@@ -1667,7 +2022,10 @@ class HTSFree_Meta_Tags {
         // Save updated content
         if ( $updated ) {
             remove_action( 'save_post', array( $this, 'auto_fill_image_alts' ), 20 );
-            $upd = wp_update_post( array( 'ID' => $post_id, 'post_content' => $content ) );
+            // v1.1.18 (report du payant 4.1.128) : $content sort de $post->post_content, donc
+            // non slashe, et wp_insert_post() applique wp_unslash() avant d'ecrire. Sans
+            // wp_slash(), chaque enregistrement retirait un niveau d'antislash du contenu.
+            $upd = wp_update_post( array( 'ID' => $post_id, 'post_content' => wp_slash( $content ) ) );
             add_action( 'save_post', array( $this, 'auto_fill_image_alts' ), 20, 2 );
             if ( is_wp_error( $upd ) || 0 === $upd ) {
                 if ( function_exists( 'htsfree_add_log' ) ) {

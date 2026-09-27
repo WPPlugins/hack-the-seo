@@ -377,13 +377,28 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 			if ( class_exists( 'HTSFree_Permalinks' ) ) {
 				update_option( 'htsfree_strip_category_base', ! empty( $_POST['htsfree_strip_category_base'] ) ? '1' : '0' );
 				update_option( 'htsfree_strip_tag_base', ! empty( $_POST['htsfree_strip_tag_base'] ) ? '1' : '0' );
+				$ss_fiches_avant = (string) get_option( 'htsfree_woo_strip_product_base', '0' );
+				$ss_fiches_voulu = '0';
 				if ( class_exists( 'WooCommerce' ) ) {
 					update_option( 'htsfree_woo_strip_category_base', ! empty( $_POST['htsfree_woo_strip_category_base'] ) ? '1' : '0' );
+					// v1.1.19 : fiches produit sans leur base, eteint par defaut ; refuse quand la
+					// base est composee (/boutique/%product_cat%/...), ou l'option ne peut rien faire.
+					$ss_fiches_voulu = ! empty( $_POST['htsfree_woo_strip_product_base'] ) ? '1' : '0';
+					HTSFree_Permalinks::vider_caches();
+					if ( '1' === $ss_fiches_voulu && '' === HTSFree_Permalinks::base_fiche_simple() ) {
+						$ss_fiches_voulu = '0';
+					}
+					update_option( 'htsfree_woo_strip_product_base', $ss_fiches_voulu );
 				}
 				// ⚠️ schedule_flush() UNIQUEMENT : écrit le bon TYPE ('1' string,
 				// comparé === '1' par maybe_flush, y compris sous cache objet
 				// persistant) et purge Rocket / W3TC / Super Cache.
 				HTSFree_Permalinks::schedule_flush();
+				// v1.1.19 : a l'activation, releve AVANT (adresses deja prises) puis controle APRES
+				// par le reseau, avec retour arriere. Aux enregistrements suivants, releve seul.
+				if ( '1' === $ss_fiches_voulu ) {
+					HTSFree_Permalinks::verifier_fiches_courtes( '1' !== $ss_fiches_avant );
+				}
 			}
 		}
 
@@ -492,6 +507,10 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 			// prochain admin_init, qui deprogramme aussi quand on decoche.
 			if ( class_exists( 'HTSFree_Weekly_Report' ) ) {
 				update_option( 'htsfree_wr_enabled', ! empty( $_POST['htsfree_wr_enabled'] ) ? '1' : '0' );
+				// v1.1.19 : destinataires ajoutes (un client, un associe), 5 au plus.
+				if ( isset( $_POST['htsfree_wr_recipients'] ) ) {
+					HTSFree_Weekly_Report::enregistrer_destinataires( sanitize_textarea_field( wp_unslash( $_POST['htsfree_wr_recipients'] ) ) );
+				}
 			}
 		}
 
@@ -742,6 +761,21 @@ HTSFree_DS::out( HTSFree_DS::hero(
 				'<a href="' . esc_url( admin_url( 'options-reading.php' ) ) . '" style="color:inherit;font-weight:700;text-decoration:underline">' . esc_html__( 'Settings → Reading', 'hack-the-seo' ) . '</a>'
 			),
 			'danger'
+		) );
+		?>
+	</div>
+<?php endif; ?>
+
+<?php
+// v1.1.19 — Reglages repris de la version Pro : la liste reste consultable ici apres l'avis.
+$ss_reprise_html = function_exists( 'htsfree_reglages_repris_html' ) ? htsfree_reglages_repris_html() : '';
+if ( '' !== $ss_reprise_html ) :
+	?>
+	<div style="margin-bottom:16px">
+		<?php
+		HTSFree_DS::out( HTSFree_DS::card_section( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML du DS, contenu echappe dans htsfree_reglages_repris_html().
+			__( 'Settings taken over from Hack The SEO Pro', 'hack-the-seo' ),
+			$ss_reprise_html
 		) );
 		?>
 	</div>
@@ -1338,6 +1372,73 @@ HTSFree_DS::out( HTSFree_DS::hero(
 						<?php esc_html_e( 'Remove /product-category/ from WooCommerce categories', 'hack-the-seo' ); ?>
 					</span>
 				</label>
+				<?php
+				// v1.1.19 — Adresses de la boutique : les bases reelles, ou les changer, leurs effets,
+				// et le retrait de la base des fiches produit (eteint par defaut).
+				$ss_wc_liens   = function_exists( 'wc_get_permalink_structure' ) ? wc_get_permalink_structure() : array();
+				$ss_base_prod  = '/' . trim( (string) ( $ss_wc_liens['product_base'] ?? 'product' ), '/' ) . '/';
+				$ss_base_cat   = '/' . trim( (string) ( $ss_wc_liens['category_base'] ?? 'product-category' ), '/' ) . '/';
+				$ss_base_fiche = HTSFree_Permalinks::base_fiche_simple();
+				$ss_fiches_on  = '1' === (string) get_option( 'htsfree_woo_strip_product_base', '0' );
+				$ss_rapport    = get_option( 'htsfree_fiches_courtes_rapport', array() );
+				?>
+				<label class="hts-ss-check">
+					<input type="checkbox" name="htsfree_woo_strip_product_base" value="1" <?php checked( $ss_fiches_on ); ?> <?php disabled( '' === $ss_base_fiche && ! $ss_fiches_on ); ?>>
+					<span>
+						<?php esc_html_e( 'Remove the base from product URLs', 'hack-the-seo' ); ?>
+						<span style="display:block;font-size:11px;color:var(--hts-text-3);margin-top:2px;font-family:var(--hts-mono)"><?php echo esc_html( $ss_base_prod . 'my-product/ → /my-product/' ); ?></span>
+					</span>
+				</label>
+				<div class="hts-ss-hint">
+					<?php esc_html_e( 'Off by default. Before switching on, every product is checked: if a page, a post or a category already uses the short address, that product keeps its base. Old addresses are redirected (301), then a few products are opened to confirm they answer. If one does not, the option switches itself back off.', 'hack-the-seo' ); ?>
+				</div>
+				<?php if ( '' === $ss_base_fiche ) : ?>
+					<div class="hts-ss-hint">
+						<?php
+						/* translators: %s: the WooCommerce product base, e.g. /shop/%product_cat%/ */
+						echo esc_html( sprintf( __( 'Not available with your product base %s: it contains a variable or several folders. Choose a simple base in Settings > Permalinks to use this option.', 'hack-the-seo' ), $ss_base_prod ) );
+						?>
+					</div>
+				<?php endif; ?>
+				<?php
+				if ( $ss_fiches_on && is_array( $ss_rapport ) && ! empty( $ss_rapport['date'] ) ) {
+					$ss_r_txt = sprintf(
+						/* translators: 1: number of products with a short URL, 2: number of products keeping their base. */
+						esc_html__( 'Last check: %1$d products use the short address, %2$d keep their base because the short address is already taken.', 'hack-the-seo' ),
+						(int) $ss_rapport['courtes'],
+						(int) $ss_rapport['gardees']
+					);
+					foreach ( (array) ( $ss_rapport['exemples_gardees'] ?? array() ) as $ss_g ) {
+						$ss_r_txt .= '<br>• ' . esc_html( '/' . rawurldecode( (string) $ss_g['slug'] ) . '/ : ' . (string) $ss_g['fiche'] . ' ← ' . ( 'route' === $ss_g['type'] ? __( 'address reserved by WordPress or another plugin', 'hack-the-seo' ) : (string) $ss_g['nom'] ) );
+					}
+					if ( 'non_verifie' === ( $ss_rapport['etat'] ?? '' ) ) {
+						$ss_r_txt .= '<br>' . esc_html__( 'Your server does not allow the site to open its own pages: open one of your products to check it answers.', 'hack-the-seo' );
+					}
+					HTSFree_DS::out( '<div style="margin-top:8px">' . HTSFree_DS::alert( $ss_r_txt, 'info' ) . '</div>' );
+				} elseif ( ! $ss_fiches_on && is_array( $ss_rapport ) && 'annule' === ( $ss_rapport['etat'] ?? '' ) ) {
+					$ss_r_txt = esc_html__( 'The option switched itself back off: after switching on, these checks failed, so nothing was changed on your product addresses.', 'hack-the-seo' );
+					foreach ( (array) ( $ss_rapport['controles'] ?? array() ) as $ss_c ) {
+						if ( empty( $ss_c['ok'] ) && ! empty( $ss_c['code'] ) ) {
+							/* translators: 1: URL, 2: HTTP code received, 3: HTTP code expected. */
+							$ss_r_txt .= '<br>• ' . esc_html( sprintf( __( '%1$s answered %2$d instead of %3$d', 'hack-the-seo' ), (string) $ss_c['url'], (int) $ss_c['code'], (int) $ss_c['attendu'] ) );
+						}
+					}
+					HTSFree_DS::out( '<div style="margin-top:8px">' . HTSFree_DS::alert( $ss_r_txt, 'warning' ) . '</div>' );
+				}
+				?>
+				<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--hts-border)">
+					<div class="hts-ds-section-title"><?php esc_html_e( 'Shop addresses', 'hack-the-seo' ); ?></div>
+					<div class="hts-ss-hint" style="font-size:12px">
+						<?php
+						/* translators: 1: product base, 2: product category base. */
+						echo esc_html( sprintf( __( 'Your products live under %1$s and your product categories under %2$s. You choose these bases in Settings > Permalinks, in the WooCommerce “Product permalinks” section.', 'hack-the-seo' ), $ss_base_prod, $ss_base_cat ) );
+						?>
+						<a href="<?php echo esc_url( admin_url( 'options-permalink.php' ) ); ?>"><?php esc_html_e( 'Open Settings > Permalinks', 'hack-the-seo' ); ?></a>
+					</div>
+					<div class="hts-ss-hint" style="font-size:12px">
+						<?php esc_html_e( 'Changing a base changes the address of every product or category. WordPress redirects the old product addresses, but not the old category addresses: they answer “page not found”. Change a base once, early, and check a few pages afterwards.', 'hack-the-seo' ); ?>
+					</div>
+				</div>
 				<?php endif; ?>
 			</div>
 		</div>
@@ -1754,6 +1855,8 @@ HTSFree_DS::out( HTSFree_DS::hero(
 		<?php wp_nonce_field( $ss_action ); ?>
 		<input type="hidden" name="<?php echo esc_attr( $ss_action ); ?>" value="1">
 		<input type="hidden" name="stab" value="ai">
+		<?php // v1.1.19 : la phrase etait un encadre en bas d'onglet, sous toutes les cartes. ?>
+		<p style="margin:0 0 14px;font-size:12px;color:var(--hts-text-3)"><?php esc_html_e( 'The SEO features on this tab run entirely on your own server.', 'hack-the-seo' ); ?></p>
 
 		<?php // ══════════ CONNECTER UN AGENT (MCP) ══════════ ?>
 		<?php
@@ -1911,21 +2014,45 @@ HTSFree_DS::out( HTSFree_DS::hero(
 				) );
 				?>
 				<label class="hts-ss-check">
-					<input type="checkbox" name="htsfree_wr_enabled" value="1" <?php checked( HTSFree_Weekly_Report::actif() ); ?>>
+					<input type="checkbox" name="htsfree_wr_enabled" value="1" <?php checked( HTSFree_Weekly_Report::admin_abonne() ); ?>><?php // v1.1.19 : l administrateur SEUL. actif() compte aussi les destinataires ajoutes : la case restait cochee apres une desinscription, et enregistrer reabonnait. ?>
 					<span>
 						<?php esc_html_e( 'Send me the weekly report', 'hack-the-seo' ); ?>
 						<span style="display:block;font-size:11px;color:var(--hts-text-3);margin-top:2px"><?php esc_html_e( 'Nothing is sent on a week with nothing to report, and every email carries a one-click unsubscribe link.', 'hack-the-seo' ); ?></span>
 					</span>
 				</label>
+				<?php // v1.1.19 : destinataires ajoutes, apercu et essai. ?>
+				<div style="margin-top:16px">
+					<label for="htsfree_wr_recipients" style="display:block;font-size:13px;font-weight:600;color:var(--hts-text)"><?php esc_html_e( 'Also send it to (optional)', 'hack-the-seo' ); ?></label>
+					<span style="display:block;font-size:11px;color:var(--hts-text-3);margin:2px 0 6px"><?php esc_html_e( 'Up to 5 addresses, one per line: a client, a partner. They receive the report even if you do not. Each one gets their own unsubscribe link, and never sees your dashboard link.', 'hack-the-seo' ); ?></span>
+					<textarea id="htsfree_wr_recipients" name="htsfree_wr_recipients" rows="3" class="hts-ds-input" style="width:100%;max-width:420px" placeholder="client@example.com"><?php echo esc_textarea( implode( "\n", array_keys( HTSFree_Weekly_Report::destinataires_ajoutes() ) ) ); ?></textarea>
+				</div>
+				<div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+					<a class="hts-ds-btn" target="_blank" rel="noopener" href="<?php echo esc_url( HTSFree_Weekly_Report::url_apercu() ); ?>"><?php esc_html_e( 'Preview the report', 'hack-the-seo' ); ?></a>
+					<a class="hts-ds-btn" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=htsfree_wr_test' ), 'htsfree_wr_test' ) ); ?>"><?php esc_html_e( 'Send me a test report', 'hack-the-seo' ); ?></a>
+				</div>
+				<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- affichage du resultat de l'essai, aucune action.
+				$ss_wr_test = isset( $_GET['htsfree_wr_test'] ) ? sanitize_key( wp_unslash( $_GET['htsfree_wr_test'] ) ) : '';
+				if ( '' !== $ss_wr_test ) {
+					echo '<div style="margin-top:16px">';
+				}
+				if ( '1' === $ss_wr_test ) {
+					HTSFree_DS::out( HTSFree_DS::alert( sprintf(
+						/* translators: %s: email address of the logged-in user. */
+						esc_html__( 'Test report sent to %s.', 'hack-the-seo' ),
+						esc_html( (string) wp_get_current_user()->user_email )
+					), 'success' ) );
+				} elseif ( '0' === $ss_wr_test ) {
+					HTSFree_DS::out( HTSFree_DS::alert( esc_html__( 'The test report could not be sent. Check that your site can send emails (an SMTP plugin often fixes this).', 'hack-the-seo' ), 'warning' ) );
+				}
+				if ( '' !== $ss_wr_test ) {
+					echo '</div>';
+				}
+				?>
 			</div>
 		</div>
 		<?php endif; ?>
 
-		<?php
-		HTSFree_DS::out( HTSFree_DS::info_box(
-			esc_html__( 'The SEO features on this tab run entirely on your own server.', 'hack-the-seo' )
-		) );
-		?>
 
 		<div class="hts-ss-savebar">
 			<button type="submit" class="hts-ds-btn hts-ds-btn--primary hts-ds-btn--lg"><?php esc_html_e( 'Save settings', 'hack-the-seo' ); ?></button>

@@ -4,7 +4,7 @@ Tags: json ld, cannibalization, geo, noindex, chatgpt
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.18
+Stable tag: 1.1.19
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -134,7 +134,7 @@ Tested with Elementor, Divi, Bricks, Oxygen and WPBakery: it reads the rendered 
 
 == External services ==
 
-This plugin connects to two external services, neither used out of the box: IndexNow is off by default, and hacktheseo.com is contacted only when you submit the opt-in form.
+This plugin connects to two external services, neither used out of the box: IndexNow is off by default, and hacktheseo.com is contacted only when you ask for the guide or the GEO tips.
 
 = IndexNow =
 
@@ -156,9 +156,9 @@ No post content, no personal data, no visitor data, no site credentials and no a
 
 **What it is.** hacktheseo.com is this plugin author's site. It receives the email address you submit, at `https://hacktheseo.com/wp-json/hts/v1/free-optin`, and passes it to Klaviyo, the email service operated by Klaviyo, Inc. (United States), which stores the address and sends the guide and newsletter.
 
-**When it is used.** Only when you type your email address in the opt-in form, tick the consent box and submit it. Never on activation, cron, a page view, or in the front end.
+**When it is used.** Only when you submit the opt-in form with its consent box ticked, or tick the unticked "Send GEO tips" box in the setup assistant and save. Never on activation, cron, a page view, or in the front end.
 
-**What is sent.** Six fields and nothing else: `email`, the address you typed; `consent`, whether you ticked the box; `consent_version`, the wording you agreed to, currently `2026-09-optin-v1`; `source`, the fixed word `wp-plugin-free`; `plugin_version`; and `locale`, your WordPress language code, for example `fr_FR`. The body carries no site name, no user name, no content, no settings, no scores, no AI crawler data, no visitor data, and no identifier of the plugin's own. Outside the body, as on any WordPress request, the receiving server sees your IP address and the standard WordPress User-Agent, which contains your site address.
+**What is sent.** Six fields and nothing else: `email`, the address you typed, or in the setup assistant your account address, shown next to the box; `consent`, whether you ticked the box; `consent_version`, the wording you agreed to, currently `2026-09-optin-v1`, or `2026-09-onb-v2` from the setup assistant; `source`, the fixed word `wp-plugin-free`; `plugin_version`; and `locale`, your WordPress language code, for example `fr_FR`. The body carries no site name, no user name, no content, no settings, no scores, no AI crawler data, no visitor data, and no identifier of the plugin's own. Outside the body, the server sees your IP address, as with any request, and the User-Agent `Hack The SEO`, not the WordPress default that contains your site address.
 
 **What happens next.** The Klaviyo list is double opt-in: you are subscribed only after you click the link in its confirmation email. Every message carries an unsubscribe link.
 
@@ -166,15 +166,11 @@ No post content, no personal data, no visitor data, no site credentials and no a
 
 = The weekly report (your own site, to you) =
 
-When enabled, once a week your WordPress sends its administrator a short email through `wp_mail()`: AI crawler passages and pages, visitors arriving from AI chats, new broken links, and the movement of the site score. It uses your site's existing mail configuration and contacts no third party. Nothing is sent on a week with nothing to report. Every email carries an unsubscribe link that works without logging in, and supports one-click unsubscribe from mail apps. It is off by default and controlled from the AI visibility settings.
+When enabled, once a week your WordPress sends a short email through `wp_mail()` to its administrator and to up to five addresses you add: AI crawler passages and pages, visitors arriving from AI chats, new broken links, and the movement of the site score. It uses your site's existing mail configuration and contacts no third party. Nothing is sent on a week with nothing to report. Every email carries an unsubscribe link that works without logging in, and supports one-click unsubscribe from mail apps. It is off by default and controlled from the AI visibility settings.
 
 = On-site visitor measurement (no third party) =
 
 The content performance module counts views, reading time and scroll depth for your published posts. This is stored **in your own database only**. Visitor IP addresses are never stored: they are hashed and used solely as a short-lived rate-limit key so the same visitor is not counted twice within thirty minutes. Nothing is sent anywhere. The module can be turned off with the option `htsfree_visits_tracking`.
-
-= For clarity: requests to your own site =
-
-Some features (the health check, the sitemap self-test, the schema verification, the redirect probe, page-builder content extraction) load a URL of **your own site** over HTTP, because that is the only reliable way to see what a visitor or a crawler actually receives. These are loopback requests to your own domain. They are not a third-party service, and nothing leaves your server.
 
 == Installation ==
 
@@ -327,19 +323,19 @@ Not on its own. Out of the box it makes **zero outbound requests**, and it never
 
 **IndexNow**, which you switch on yourself. When enabled, it sends the URL you just published, your host name and your IndexNow key to `api.indexnow.org`. While it is off, which is how it ships, no hook is even registered.
 
-**The opt-in form**, if you type your email address and tick the box to receive the guide and the newsletter. It then sends that address to `hacktheseo.com`, along with your consent, the version of the wording you agreed to, the word `wp-plugin-free`, the plugin version and your site language, and from there the address goes to Klaviyo, the mailing service. The body of that request says nothing about your site, and the plugin sets its own User-Agent header rather than the WordPress default, which carries the site address. So the site address is not sent either. Leave the form alone and nothing is ever sent.
+**The opt-in form**, if you type your email address and tick the box to receive the guide and the newsletter, or if you tick the "Send GEO tips" box in the setup assistant, which is unticked, and save. It then sends that address to `hacktheseo.com`, along with your consent, the version of the wording you agreed to, the word `wp-plugin-free`, the plugin version and your site language, and from there the address goes to Klaviyo, the mailing service. The body of that request says nothing about your site, and the plugin sets its own User-Agent header rather than the WordPress default, which carries the site address. So the site address is not sent either. Leave the form and the box alone and nothing is ever sent.
 
 Nothing else is sent to a third party. Both are described field by field under "External services".
 
-The weekly report is an email your own WordPress sends to you, through the mail setup your site already has. It is not a call to us.
+The weekly report is an email your own WordPress sends to you and to the people you add, through the mail setup your site already has. It is not a call to us.
 
 Some features do load pages of *your own site* over HTTP, to verify that your sitemap answers and your schema is really in the rendered HTML. Those requests go to your domain, not to us.
 
-That is the whole story, and you can verify it: grep the plugin for `wp_remote_` and read the call sites yourself. There are ten. Two are IndexNow. Seven load a page of your own site, to read it back the way a crawler would: three in the health check, and one each for structured data, page builder detection, content extraction and redirect testing. The tenth is the opt-in form, and it runs only when you submit it.
+That is the whole story, and you can verify it: grep the plugin for `wp_remote_` and read the call sites yourself. There are ten. Two are IndexNow. Seven load a page of your own site, to read it back the way a crawler would: three in the health check, and one each for structured data, page builder detection, content extraction and redirect testing. The tenth is the opt-in, and it runs only when you ask for the guide or the GEO tips.
 
 = Is it GDPR compliant? =
 
-The plugin sets no cookie and loads no third-party script. Nothing about your visitors ever leaves your site: the on-site content performance module counts views, reading time and scroll depth in your own database, visitor IP addresses are never stored, only hashed as a short-lived rate-limit key, and the module can be switched off. The one piece of personal data the plugin can transmit is your own email address, and only if you type it into the opt-in form and tick the box; it then goes to Hack The SEO and to Klaviyo, and you can withdraw it from any email they send you. As always, GDPR compliance is a property of your whole site, not of one plugin. Leave the opt-in form alone and this one gives you nothing to declare.
+The plugin sets no cookie and loads no third-party script. Nothing about your visitors ever leaves your site: the on-site content performance module counts views, reading time and scroll depth in your own database, visitor IP addresses are never stored, only hashed as a short-lived rate-limit key, and the module can be switched off. The one piece of personal data the plugin can transmit is your own email address, and only if you tick one of the two boxes that ask for it, in the opt-in form or in the setup assistant; it then goes to Hack The SEO and to Klaviyo, and you can withdraw it from any email they send you. As always, GDPR compliance is a property of your whole site, not of one plugin. Leave both boxes unticked and this one gives you nothing to declare.
 
 = Do I need an account to use it? =
 
@@ -432,6 +428,31 @@ The free version is not a trial and does not expire. If you ever move to the com
 13. The twelve read-only tools, what each one returns, and the minimum WordPress role it requires. There is no write among them.
 
 == Changelog ==
+
+= 1.1.19 =
+* Added: the weekly report is now a real report. An HTML email with your key figures compared with the previous week, the AI crawlers that came, the pages they read the most and one tip for the week. It still comes from your own site, with a plain-text version and no remote image.
+* Added: send the weekly report to up to 5 more people, such as a client or a partner. Each one gets their own unsubscribe link and never sees your dashboard link. You can preview the report in your browser and send yourself a test from the settings.
+* Added: the setup assistant now offers the weekly report and the "Explore with AI" buttons, both ticked, before you save. Nothing is switched on if you untick them, and a choice you already made is never changed.
+* Added: the weekly report now shows your site at a glance: how many pages score 80 or more, 50 to 79 and under 50, the pages AI crawlers have not read for 30 days, the new pages they found, and up to three pages they read this week whose score is low.
+* Added: the people you add receive the report even if you unsubscribe yourself, and their copy ends with a link to get the same report for their own site.
+* Added: the setup assistant offers, unticked, to send you GEO tips by email, starting with the guide to get quoted by AI assistants. No spam.
+* Changed: the guide offer on the AI visits screen now sits at the top, with a "Not interested" button that removes it for good.
+* Fix: the review request's button text is now white, and its coloured band reaches the right edge of the notice.
+* Fix: when another redirect plugin is active, the rules copied from it are left to it again, as they were before 1.1.18. Since 1.1.18, copies made by older versions were served by Hack The SEO, with the old target, even after you changed or deleted them in that plugin. Rules you import from a CSV file are now labelled [csv] and stay with Hack The SEO.
+* Changed: the review request now comes right after your first weekly report, once, and can be dismissed.
+* Fix: a product or page recreated, restored from the trash or published at an address that was redirected when an older content left it is no longer hidden by that redirect: the redirect is switched off, and stays visible on the Redirects screen.
+* Fix: a redirect you created yourself, or imported from your previous plugin, is never replaced by an automatic redirect anymore.
+* Fix: after switching from Hack The SEO Pro, the redirects it created to merge two competing pages are applied again. They were kept but never applied.
+* Fix: importing from Yoast, Rank Math, AIOSEO or SEOPress keeps title variables (category, date, custom fields) and accented canonical URLs intact. Values damaged by an earlier import are repaired automatically, once, from the values your previous plugin still stores; a value you edited yourself is never touched, and the import assistant lets you restore the previous values.
+* Fix: when your previous SEO plugin is only found through the data it left in the database (it is no longer active or installed), the "Deactivate the previous SEO plugin" step now says so instead of offering to deactivate it and showing "Unrecognized plugin".
+* Changed: settings left by Hack The SEO Pro are no longer taken over silently. They are listed in a notice and on the SEO settings screen, and the ones that change your URLs or what Google indexes wait for your decision unless the Pro version was active just before.
+* Added: an option to remove the base (/product/) from product URLs, off by default. Before it switches on, every product is checked: a product whose short address is already used by a page, a post, a category or WordPress itself keeps its base. Old addresses are redirected (301), a few products are opened to confirm they answer, and the option switches itself back off if one does not.
+* Added: a "Shop addresses" section in the SEO settings shows your product and product category bases, links to Settings > Permalinks where you change them, and explains what a change does.
+* Added: before you deactivate the plugin, the Plugins screen tells you how many short addresses and redirects will stop working, and lets you download them for your .htaccess file or for the Redirection plugin.
+* Fix: llms.txt, llms-full.txt and the sitemap are rebuilt as soon as your permalinks, WooCommerce bases or base removal settings change. They could list old addresses, some of them missing, for up to a week.
+* Fix: in structured data, the address of a product category keeps its final slash, so search engines no longer hit a redirect.
+* Fix: a category whose short address is already used by a page, or by a category of another type with the same name, keeps its base instead of pointing to that page.
+* Added: a free 20-minute video call with Eric from Hack The SEO, offered once your site is set up and at the bottom of your own weekly report (never in the copies sent to the people you add). It is a plain link: nothing is sent from your site.
 
 = 1.1.18 =
 * Security: hardened the AI connection, redirects, sitemaps and llms-full.txt. Updating is recommended.
@@ -527,29 +548,13 @@ The free version is not a trial and does not expire. If you ever move to the com
 * Changed: the card can now be turned down two ways. "Not now" hides it for fifteen days instead of sixty. "Do not show this again" hides it for good. In both cases the form stays where you can find it, at the bottom of the Settings screen, because turning down an interruption is not the same as giving up the guide.
 * Fix: the link to the privacy policy opens in a new tab so you do not lose what you typed, but nothing told people using a screen reader that it would. It now says so, the way WordPress itself does.
 
-= 1.1.4 =
-* Changed: the form that offers the guide has been rewritten and redrawn. It opens on a question rather than on a description, and it now looks like the rest of the plugin instead of like a WordPress error message: a title, one sentence, then the address field and the button side by side, the consent box on its own line, and the legal note in small grey type underneath.
-* Added: the form also lives at the bottom of the Settings screen, permanently. Someone who said no the first time, or who wants the guide three months later, had no way of finding it again. The card at the top of the screens still appears once and still never comes back.
-* Added: the form appears at the end of the first-run walkthrough, the moment someone has just seen what the plugin measures. It is not shown there to anyone who has already asked for the guide, and it never stands between you and the end of the walkthrough.
-* Fix: a site could only ever request the guide once. A second request was answered with the same success message without anything being sent, so a site with several administrators, or anyone who mistyped their address the first time, was stuck with no way to correct it. Requests are no longer refused on that basis.
-* Fix: this page said your site address travelled in the standard technical header of the request. That was true when it was written and it is no longer: the plugin now sets its own header, so the site address is not sent at all. The sentence has been corrected rather than left to declare more than what happens.
-* Changed: the dashboard and the walkthrough said the analysis "sends no data anywhere". The analysis still sends nothing, but that sentence sat ten lines above a form that sends an email address, and an absolute in that position reads as a contradiction whatever it actually means. It now says what the analysis does, without the absolute.
-
-= 1.1.3 =
-* Added: an optional form to receive a short guide on how AI assistants read a WordPress site. You type your address and tick a box, and nothing happens at all unless you do both. The address goes to hacktheseo.com, which passes it to Klaviyo, the service that sends the emails. Nothing else is sent: not your site address, not your name, not one measurement. You are then sent a confirmation email, and you are subscribed only after you click it, so an address typed by mistake, or typed by somebody else, never receives anything.
-* Changed: the plugin description and four screens no longer say that nothing ever leaves your site. That sentence was true, and it stops being true for anyone who uses the form, so it has been replaced by what stays true: the SEO work is computed on your own server, and every request the plugin can make waits for you to start it.
-* Changed: the "External services" section of this page now declares hacktheseo.com and Klaviyo next to IndexNow, names the six fields that are sent, and links to both privacy policies.
-* Fix: this page invited you to count the outbound call sites yourself and said there were nine. There were eight. There are nine now, and the breakdown is written out, so the count can be checked in a minute.
-* Changed: the form never appears in the preview sandbox on wordpress.org, where every visitor is signed in as an administrator, and it never appears on the settings screen.
-
-= 1.1.2 =
-* Changed: the dashboard widget now draws the week. Seven bars, one per day, with the busiest crawler names underneath and the difference with the previous week. A day with no visit keeps a thin grey line rather than disappearing, because a missing column reads as missing data and not as a zero. Same figures as before, read in a second instead of a sentence.
-* Changed: the two notices about your other SEO plugin no longer describe a risk that this plugin prevents. They said your indexing settings, your canonicals and your redirects "would be lost" without an import, and asked you to import "before uninstalling it". Neither is true since 1.1.0: Hack The SEO steps aside wherever another SEO plugin is in charge, so nothing is lost and nothing has to be uninstalled. They now say what the import actually gives you, that your other plugin keeps running and is not modified, and that the import can be undone.
-* Changed: the reminder that appeared after a week no longer counts the days since detection. A number of days is not information, it is pressure, and the action it pushed towards is optional.
 
 For the full version history, see changelog.txt.
 
 == Upgrade Notice ==
+
+= 1.1.19 =
+A real weekly report by email, which you can also send to a client, a simpler setup, and safer shop addresses.
 
 = 1.1.18 =
 Security hardening, and many fixes to titles, canonical URLs, structured data, sitemaps, llms.txt and redirect imports. Updating is recommended.

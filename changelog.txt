@@ -2,6 +2,31 @@
 
 Full version history for Hack The SEO. The readme.txt carries the most recent releases; this file is the complete record, back to 1.0.0.
 
+= 1.1.19 =
+* Added: the weekly report is now a real report. An HTML email with your key figures compared with the previous week, the AI crawlers that came, the pages they read the most and one tip for the week. It still comes from your own site, with a plain-text version and no remote image.
+* Added: send the weekly report to up to 5 more people, such as a client or a partner. Each one gets their own unsubscribe link and never sees your dashboard link. You can preview the report in your browser and send yourself a test from the settings.
+* Added: the setup assistant now offers the weekly report and the "Explore with AI" buttons, both ticked, before you save. Nothing is switched on if you untick them, and a choice you already made is never changed.
+* Added: the weekly report now shows your site at a glance: how many pages score 80 or more, 50 to 79 and under 50, the pages AI crawlers have not read for 30 days, the new pages they found, and up to three pages they read this week whose score is low.
+* Added: the people you add receive the report even if you unsubscribe yourself, and their copy ends with a link to get the same report for their own site.
+* Added: the setup assistant offers, unticked, to send you GEO tips by email, starting with the guide to get quoted by AI assistants. No spam.
+* Changed: the guide offer on the AI visits screen now sits at the top, with a "Not interested" button that removes it for good.
+* Fix: the review request's button text is now white, and its coloured band reaches the right edge of the notice.
+* Fix: when another redirect plugin is active, the rules copied from it are left to it again, as they were before 1.1.18. Since 1.1.18, copies made by older versions were served by Hack The SEO, with the old target, even after you changed or deleted them in that plugin. Rules you import from a CSV file are now labelled [csv] and stay with Hack The SEO.
+* Changed: the review request now comes right after your first weekly report, once, and can be dismissed.
+* Fix: a product or page recreated, restored from the trash or published at an address that was redirected when an older content left it is no longer hidden by that redirect: the redirect is switched off, and stays visible on the Redirects screen.
+* Fix: a redirect you created yourself, or imported from your previous plugin, is never replaced by an automatic redirect anymore.
+* Fix: after switching from Hack The SEO Pro, the redirects it created to merge two competing pages are applied again. They were kept but never applied.
+* Fix: importing from Yoast, Rank Math, AIOSEO or SEOPress keeps title variables (category, date, custom fields) and accented canonical URLs intact. Values damaged by an earlier import are repaired automatically, once, from the values your previous plugin still stores; a value you edited yourself is never touched, and the import assistant lets you restore the previous values.
+* Fix: when your previous SEO plugin is only found through the data it left in the database (it is no longer active or installed), the "Deactivate the previous SEO plugin" step now says so instead of offering to deactivate it and showing "Unrecognized plugin".
+* Changed: settings left by Hack The SEO Pro are no longer taken over silently. They are listed in a notice and on the SEO settings screen, and the ones that change your URLs or what Google indexes wait for your decision unless the Pro version was active just before.
+* Added: an option to remove the base (/product/) from product URLs, off by default. Before it switches on, every product is checked: a product whose short address is already used by a page, a post, a category or WordPress itself keeps its base. Old addresses are redirected (301), a few products are opened to confirm they answer, and the option switches itself back off if one does not.
+* Added: a "Shop addresses" section in the SEO settings shows your product and product category bases, links to Settings > Permalinks where you change them, and explains what a change does.
+* Added: before you deactivate the plugin, the Plugins screen tells you how many short addresses and redirects will stop working, and lets you download them for your .htaccess file or for the Redirection plugin.
+* Fix: llms.txt, llms-full.txt and the sitemap are rebuilt as soon as your permalinks, WooCommerce bases or base removal settings change. They could list old addresses, some of them missing, for up to a week.
+* Fix: in structured data, the address of a product category keeps its final slash, so search engines no longer hit a redirect.
+* Fix: a category whose short address is already used by a page, or by a category of another type with the same name, keeps its base instead of pointing to that page.
+* Added: a free 20-minute video call with Eric from Hack The SEO, offered once your site is set up and at the bottom of your own weekly report (never in the copies sent to the people you add). It is a plain link: nothing is sent from your site.
+
 = 1.1.18 =
 * Security: hardened the AI connection, redirects, sitemaps and llms-full.txt. Updating is recommended.
 * Fix: a redirect to another domain that keeps the same path (a domain change) was refused as a loop. It now works, including regex rules.

@@ -100,6 +100,9 @@ class HTSFree_Optin {
 	 */
 	const CONSENT_VERSION = '2026-09-optin-v1';
 
+	/** v1.1.19 : version du libelle de la case de l'assistant de configuration. */
+	const CONSENT_VERSION_ASSISTANT = '2026-09-onb-v2'; // v2 (27/09) : « then one email a week at most » retire du libelle, a la demande d'Eric.
+
 	/** Origine declaree au serveur. Valeur du contrat, jamais calculee. */
 	const SOURCE = 'wp-plugin-free';
 
@@ -807,12 +810,13 @@ class HTSFree_Optin {
 			// [hidden]{display:none} de la feuille du NAVIGATEUR, exactement comme
 			// le formulaire l'a deja fait (voir plus haut). On garde les deux.
 			. '.htsfree-optin-plus-tard[hidden]{display:none}'
-			// LE REFUS DEFINITIF, PLUS DISCRET QUE LE REPORT. Meme taille, meme
-			// famille, mais sans soulignement et en retrait : c'est une porte de
-			// sortie, pas une option qu'on met en avant.
-			. '.htsfree-optin-jamais{font-size:12px;color:var(--hts-text-3,#6B7280);'
-			. 'text-decoration:none;opacity:.8}'
-			. '.htsfree-optin-jamais:hover{text-decoration:underline;text-underline-offset:2px;opacity:1}'
+			// v1.1.19 : LE REFUS EST UN VRAI BOUTON, « Not interested » (demande d'Eric :
+			// une sortie franche plutot qu'un lien discret qu'on ne trouve pas).
+			. '.htsfree-optin-jamais{display:inline-flex;align-items:center;height:34px;padding:0 16px;'
+			. 'border:1px solid var(--hts-border,#e2e4e7);border-radius:var(--hts-radius-sm,8px);'
+			. 'background:var(--hts-bg,#fff);font-size:13px;font-weight:600;color:var(--hts-text-2,#4B5563);'
+			. 'text-decoration:none}'
+			. '.htsfree-optin-jamais:hover{color:var(--hts-text,#111827);border-color:var(--hts-text-3,#9CA3AF)}'
 			. '.htsfree-optin-jamais[hidden]{display:none}'
 			. '.htsfree-optin-etat{margin:12px 0 0;font-size:13px;line-height:1.5;'
 			. 'color:var(--hts-success-ink,#0F8A4C)}'
@@ -1558,8 +1562,9 @@ class HTSFree_Optin {
 			if ( self::CTX_REGLAGES !== $contexte && self::CTX_MODALE !== $contexte ) {
 				?>
 				<p class="htsfree-optin-pied">
+					<?php // v1.1.19 : le refus definitif devient un vrai bouton (demande d'Eric). ?>
+					<a href="#" class="htsfree-optin-jamais"><?php esc_html_e( 'Not interested', 'hack-the-seo' ); ?></a>
 					<a href="#" class="htsfree-optin-plus-tard"><?php esc_html_e( 'Not now', 'hack-the-seo' ); ?></a>
-					<a href="#" class="htsfree-optin-jamais"><?php esc_html_e( 'Do not show this again', 'hack-the-seo' ); ?></a>
 				</p>
 				<?php
 			}
@@ -1769,16 +1774,38 @@ class HTSFree_Optin {
 		 * ou le report en durait 60 : on ne remet pas de nombre en dur ici, il
 		 * redeviendrait faux au prochain reglage de REPORT_JOURS.)
 		 */
+		$res = $this->inscrire( $email, $this->libelle_consentement(), self::CONSENT_VERSION );
+		if ( ! empty( $res['ok'] ) ) {
+			wp_send_json_success( array( 'message' => $this->message_succes() ) );
+		}
+		if ( ! empty( $res['reseau'] ) ) {
+			wp_send_json_error( array( 'message' => $this->message_reseau() ) );
+		}
+		wp_send_json_error( array( 'message' => $this->message_erreur( (string) $res['code'] ) ) );
+	}
+
+	/**
+	 * v1.1.19 : L'INSCRIPTION ELLE-MEME, commune a l'encart (AJAX) et a la case de
+	 * l'assistant de configuration. L'appelant a deja verifie l'adresse et le
+	 * consentement ; on enregistre ici CE QUI a ete accepte (libelle et version),
+	 * AVANT tout appel, puis on transmet.
+	 *
+	 * @param string $email   Adresse deja validee.
+	 * @param string $texte   Libelle exact du consentement donne.
+	 * @param string $version Version de ce libelle.
+	 * @return array{ok:bool,code:string,reseau:bool}
+	 */
+	private function inscrire( $email, $texte, $version ) {
 		$etat                     = $this->etat();
-		$etat['consent_version']  = self::CONSENT_VERSION;
+		$etat['consent_version']  = (string) $version;
 		$etat['consent_time_gmt'] = gmdate( 'Y-m-d H:i:s' );
-		$etat['consent_text']     = $this->libelle_consentement();
+		$etat['consent_text']     = (string) $texte;
 		update_option( self::OPT_STATE, $etat, false );
 
 		$charge = array(
 			'email'           => $email,
 			'consent'         => true,
-			'consent_version' => self::CONSENT_VERSION,
+			'consent_version' => (string) $version,
 			'source'          => self::SOURCE,
 			'plugin_version'  => defined( 'HTSFREE_VERSION' ) ? HTSFREE_VERSION : '',
 			'locale'          => $this->locale(),
@@ -1788,52 +1815,74 @@ class HTSFree_Optin {
 			self::ENDPOINT,
 			array(
 				'timeout'     => self::TIMEOUT,
-				// v1.1.18 : aucune redirection suivie. L'adresse est fixe et repond sans
-				// detour ; une redirection (DNS, hebergeur compromis) ne doit pas pouvoir
-				// emmener l'adresse e-mail vers un autre serveur.
 				'redirection' => 0,
 				'headers'     => array( 'Content-Type' => 'application/json' ),
 				'body'        => wp_json_encode( $charge ),
-				/*
-				 * AGENT UTILISATEUR EXPLICITE, ET C'EST DELIBERE. NE PAS RETIRER.
-				 *
-				 * Le defaut de WordPress vaut « WordPress/<version>; <home_url> » :
-				 * l'URL du site partirait dans l'en-tete alors que le corps JSON
-				 * n'en porte pas. La fiche wordpress.org enumere six champs puis
-				 * ajoute « Nothing else is sent ». Avec l'agent par defaut cette
-				 * phrase serait fausse, et un relecteur peut le verifier en une
-				 * requete. Une seule ligne la rend vraie.
-				 */
-				'user-agent' => 'Hack The SEO',
+				'user-agent'  => 'Hack The SEO',
 			)
 		);
-
 		if ( is_wp_error( $reponse ) ) {
-			wp_send_json_error( array( 'message' => $this->message_reseau() ) );
+			return array( 'ok' => false, 'code' => '', 'reseau' => true );
 		}
 
 		$code = (int) wp_remote_retrieve_response_code( $reponse );
 		$corp = json_decode( (string) wp_remote_retrieve_body( $reponse ), true );
-
-		/*
-		 * ON NE DIT « c'est parti » QUE SI LA ROUTE L'A DIT.
-		 *
-		 * C'est le defaut exact que ce chantier corrige : un 200 dont le corps
-		 * ne porte pas ok:true n'est PAS un succes. Un corps illisible non plus.
-		 */
 		if ( 200 === $code && is_array( $corp ) && ! empty( $corp['ok'] ) ) {
 			$etat['status'] = 'done';
 			$etat['time']   = time();
 			update_option( self::OPT_STATE, $etat, false );
-
-			wp_send_json_success( array( 'message' => $this->message_succes() ) );
+			return array( 'ok' => true, 'code' => '', 'reseau' => false );
 		}
+		$code_erreur = ( is_array( $corp ) && isset( $corp['error'] ) && is_scalar( $corp['error'] ) ) ? (string) $corp['error'] : '';
+		return array( 'ok' => false, 'code' => $code_erreur, 'reseau' => false );
+	}
 
-		$code_erreur = ( is_array( $corp ) && isset( $corp['error'] ) && is_scalar( $corp['error'] ) )
-			? (string) $corp['error']
-			: '';
+	/**
+	 * v1.1.19 : la case de l'assistant peut-elle etre proposee ? Pas dans le bac a
+	 * sable de wordpress.org (voir est_bac_a_sable), ni apres une inscription ou un
+	 * refus definitif.
+	 *
+	 * @return bool
+	 */
+	public static function case_assistant_proposable() {
+		$moi = self::instance();
+		return current_user_can( 'manage_options' )
+			&& ! $moi->est_bac_a_sable()
+			&& ! in_array( self::etat_guide(), array( 'done', 'never' ), true );
+	}
 
-		wp_send_json_error( array( 'message' => $this->message_erreur( $code_erreur ) ) );
+	/**
+	 * v1.1.19 : libelle EXACT de la case de l'assistant (enregistre comme preuve
+	 * du consentement).
+	 *
+	 * @param string $email Adresse de la personne connectee.
+	 * @return string
+	 */
+	public static function libelle_assistant( $email ) {
+		return sprintf(
+			/* translators: %s: email address of the logged-in user. */
+			__( 'Send GEO tips to %s: the guide to get quoted by AI assistants. No spam, one click to unsubscribe.', 'hack-the-seo' ),
+			$email
+		);
+	}
+
+	/**
+	 * v1.1.19 : inscription depuis la case de l'assistant (case cochee, formulaire
+	 * enregistre avec son nonce, capacite verifiee par l'appelant et ici).
+	 *
+	 * @param string $email Adresse de la personne connectee.
+	 * @return bool
+	 */
+	public static function inscrire_depuis_assistant( $email ) {
+		if ( ! self::case_assistant_proposable() ) {
+			return 'done' === self::etat_guide();
+		}
+		$email = sanitize_email( (string) $email );
+		if ( '' === $email || ! is_email( $email ) ) {
+			return false;
+		}
+		$res = self::instance()->inscrire( $email, self::libelle_assistant( $email ), self::CONSENT_VERSION_ASSISTANT );
+		return ! empty( $res['ok'] );
 	}
 
 	/**

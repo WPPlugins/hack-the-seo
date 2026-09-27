@@ -60,6 +60,12 @@ class HTSFree_Growth {
 	const AI_FIRST_FRESH_DAYS = 21;
 
 	/**
+	 * v1.1.19 : jours pendant lesquels l'envoi d'un rapport hebdomadaire ouvre le
+	 * palier « report ». Borne pour que ce palier ne devienne jamais permanent.
+	 */
+	const REPORT_FRESH_DAYS = 10;
+
+	/**
 	 * Fenêtre de fraîcheur du rapport de migration, en jours. Au-delà, le palier
 	 * « migration » ne déclenche plus rien : c'est le seul palier SANS chiffre,
 	 * et l'option n'est effacée que par un rollback.
@@ -176,6 +182,21 @@ class HTSFree_Growth {
 	private function compute_milestone() {
 		global $wpdb;
 
+		// v1.1.19 : LE RAPPORT HEBDOMADAIRE PASSE EN TETE (decision d'Eric du 02/09).
+		// Un administrateur qui vient de lire son rapport est le plus dispose a donner
+		// un avis. Borne a REPORT_FRESH_DAYS apres l'envoi, sinon ce palier
+		// eclipserait a vie les phrases chiffrees ci-dessous.
+		$rapport = get_option( 'htsfree_wr_last', array() );
+		if ( is_array( $rapport ) && ! empty( $rapport['envoye'] ) && ! empty( $rapport['envoye_le'] ) ) {
+			$age = time() - (int) $rapport['envoye_le'];
+			if ( $age >= 0 && $age <= ( self::REPORT_FRESH_DAYS * DAY_IN_SECONDS ) ) {
+				return array(
+					'key'   => 'report',
+					'count' => isset( $rapport['nombres']['ia_passages'] ) ? (int) $rapport['nombres']['ia_passages'] : 0,
+				);
+			}
+		}
+
 		// ORDRE : les trois paliers CHIFFRÉS d'abord, la migration en dernier.
 		// Justification : l'option hts_migration_report n'est supprimée que par
 		// un rollback, donc sa condition ne s'éteint jamais. Testée en premier,
@@ -279,6 +300,11 @@ class HTSFree_Growth {
 	 */
 	private function milestone_sentence( $key, $count = 0 ) {
 		switch ( $key ) {
+			case 'report':
+				return $count > 0
+					/* translators: %d: number of AI crawler visits in the last weekly report. */
+					? sprintf( _n( 'Your weekly report is out: AI crawlers read your site %d time last week.', 'Your weekly report is out: AI crawlers read your site %d times last week.', $count, 'hack-the-seo' ), $count )
+					: __( 'Your weekly report is out, with last week\'s figures for your site.', 'hack-the-seo' );
 			case 'migration':
 				return __( 'Your titles, descriptions, redirects and schema now run on Hack The SEO.', 'hack-the-seo' );
 			case 'redirects':
@@ -473,6 +499,10 @@ class HTSFree_Growth {
 			. 'font-family:var(--hts-font,inherit);color:var(--hts-text,#111827)}'
 			// Neutralise le bandeau et le remplissage que wp-admin pose sur toute .notice.
 			. '.hts-review-notice.notice{border-left:1px solid var(--hts-border,#e2e4e7);padding:20px 24px}'
+			// v1.1.19 : « .notice.is-dismissible » du coeur pose padding-right:38px pour la
+			// croix : l'en-tete violet s'arretait 14 px avant le bord droit. La croix est
+			// en position absolue, elle se pose sur le violet.
+			. 'div.hts-review-notice.notice.is-dismissible{padding-right:24px}'
 			. '.hts-review-notice p{margin:0}'
 			// L'EN-TETE teinte AMBRE, la couleur des etoiles partout ailleurs : un
 			// avis se reconnait avant meme d'etre lu. Meme construction que le
@@ -512,6 +542,12 @@ class HTSFree_Growth {
 			// disparait. On requalifie avec le type d'element (specificite (0,1,1) et
 			// (0,2,1)), comme le design system le fait deja pour a.hts-ds-btn.
 			. 'a.hts-review-notice__cta,a.hts-review-notice__cta:visited{color:#fff;font-weight:700}'
+			// v1.1.19 : mesure sur un vrai site (texte bleu souligne sur fond bleu) : une
+			// feuille d'administration tierce battait (0,1,1). On monte a (0,3,1).
+			. '.hts-review-notice .hts-review-notice__actions a.hts-review-notice__cta,'
+			. '.hts-review-notice .hts-review-notice__actions a.hts-review-notice__cta:visited,'
+			. '.hts-review-notice .hts-review-notice__actions a.hts-review-notice__cta:hover,'
+			. '.hts-review-notice .hts-review-notice__actions a.hts-review-notice__cta:focus{color:#fff;text-decoration:none}'
 			. 'a.hts-review-notice__cta:hover,a.hts-review-notice__cta:focus,a.hts-review-notice__cta:active{color:#fff;font-weight:700}'
 			. '.hts-review-notice__cta:hover{color:#fff;transform:translateY(-1px);'
 			. 'box-shadow:var(--hts-shadow-md,0 4px 6px -1px rgba(0,0,0,.07))}'
@@ -526,6 +562,7 @@ class HTSFree_Growth {
 			. '@media (max-width:600px){'
 			. '.hts-review-notice{padding:16px}'
 			. '.hts-review-notice.notice{padding:16px}'
+			. 'div.hts-review-notice.notice.is-dismissible{padding-right:16px}'
 			. '.hts-review-notice__tete{margin:-16px -16px 0;padding:14px 16px}'
 			. '.hts-review-notice__actions{flex-direction:column;align-items:stretch;gap:12px}'
 			. '.hts-review-notice__cta{justify-content:center}}';

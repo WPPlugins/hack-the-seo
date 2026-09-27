@@ -465,6 +465,19 @@ htsfree_inline_css( $hts_via_css );
 	</div>
 </div>
 
+<?php
+/*
+ * v1.1.19 : L'ENCART DU GUIDE EN HAUT, juste sous les chiffres (demande d'Eric).
+ * Il etait en douzieme position, sous tous les graphiques : presque personne ne
+ * descendait jusque-la. Il s'efface pour de bon des que le guide est demande ou
+ * refuse (bouton « Not interested »). Garde d'existence : regle de tous les
+ * appels croises de ce plugin.
+ */
+if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section_ecran' ) ) {
+	HTSFree_Optin::section_ecran();
+}
+?>
+
 <?php // ══ 2. TOOLBAR : 4 periodes (liens ?days, lecture seule) + badge derniere visite IA. ══ ?>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap">
 	<div class="hts-ds-tabs">
@@ -1027,24 +1040,6 @@ htsfree_inline_css( $hts_via_css );
 	<?php endif; ?>
 
 	<?php // ══ 12. L'offre du guide, DANS le corps de l'ecran. ══
-	/*
-	 * POURQUOI ICI, ET PAS AILLEURS.
-	 *
-	 * Cet ecran vient de montrer QUI est passe. Le guide dit ce que ces robots
-	 * retiennent et ce qui change leur reponse : c'est la suite de la meme
-	 * phrase, pas une interruption. Place en douzieme position, il arrive une
-	 * fois les chiffres lus et l'action gratuite (llms.txt) deja proposee.
-	 *
-	 * La carte flottante, elle, ne peut pas tenir ce role : elle attend sept
-	 * jours apres l'installation. Ce bloc-ci n'attend rien, et il s'efface pour
-	 * de bon des que le guide est demande ou refuse. Voir CTX_ECRAN.
-	 *
-	 * Garde d'existence : ce partial doit rester lisible si le module n'est pas
-	 * charge — c'est la regle de tous les appels croises de ce plugin.
-	 */
-	if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section_ecran' ) ) {
-		HTSFree_Optin::section_ecran();
-	}
 	?>
 
 	<?php

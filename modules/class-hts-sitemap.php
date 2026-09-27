@@ -590,6 +590,16 @@ class HTSFree_Sitemap {
         // désormais sous 301 restait servie jusqu'à 1h (TTL du transient) faute de save_post associé.
         add_action( 'htsfree_redirect_created', array( $this, 'invalidate_all_cache' ) );
 
+        // v1.1.19 : les ADRESSES du site changent (permaliens, bases WooCommerce, retrait de prefixe,
+        // regles de reecriture reconstruites) : le plan de site en cache publiait les anciennes
+        // adresses (mesure : /product-category/snap/ en 404, /category/conseils/ en 301).
+        if ( function_exists( 'htsfree_options_adresses' ) ) {
+            foreach ( htsfree_options_adresses() as $opt ) {
+                add_action( 'update_option_' . $opt, array( $this, 'invalidate_all_cache' ) );
+                add_action( 'add_option_' . $opt, array( $this, 'invalidate_all_cache' ) );
+            }
+        }
+
         // Note (édition gratuite) : aucun ping moteur au publish. La découverte passe par
         // robots.txt ; la notification est déléguée au module IndexNow (opt-in, OFF par défaut).
 

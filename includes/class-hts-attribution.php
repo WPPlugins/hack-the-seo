@@ -145,24 +145,26 @@ class HTSFree_Attribution {
 		);
 	}
 
+	/** v1.1.19 : la visio offerte (20 min avec Eric), decision d'Eric du 27/09. */
+	const DEMO_URL = 'https://calendly.com/eric-ibanez-hts/20min';
+
 	/**
-	 * Adresse de reservation d'une demonstration.
+	 * Adresse de reservation de la visio offerte, marquee comme tout lien sortant.
 	 *
-	 * UNE SEULE valeur a renseigner, et elle vit dans wp-config.php ou dans la
-	 * constante ci-dessous. Tant qu'elle est vide, aucun appel a la
-	 * demonstration ne s'affiche nulle part : mieux vaut pas de bouton qu'un
-	 * bouton vers une page qui n'existe pas.
+	 * La constante HTSFREE_DEMO_URL (wp-config.php) la remplace si elle est
+	 * definie ; une valeur vide ou non https coupe tous les appels a la visio :
+	 * mieux vaut pas de bouton qu'un bouton vers une page qui n'existe pas. Rien
+	 * ne part du site : c'est un simple lien, suivi seulement si l'on clique.
 	 *
-	 * @return string URL, ou chaine vide si non configuree.
+	 * @param string $content Emplacement du lien (utm_content).
+	 * @return string URL, ou chaine vide si coupee.
 	 */
-	public static function demo_url() {
-		if ( ! defined( 'HTSFREE_DEMO_URL' ) || '' === (string) HTSFREE_DEMO_URL ) {
-			return '';
-		}
-		$url = esc_url_raw( (string) HTSFREE_DEMO_URL );
+	public static function demo_url( $content = 'book_a_demo' ) {
+		$url = defined( 'HTSFREE_DEMO_URL' ) ? (string) HTSFREE_DEMO_URL : self::DEMO_URL;
+		$url = esc_url_raw( $url );
 		if ( '' === $url || 0 !== strpos( $url, 'https://' ) ) {
 			return '';
 		}
-		return self::sortant( $url, 'demo', 'book_a_demo' );
+		return self::sortant( $url, 'demo', $content );
 	}
 }

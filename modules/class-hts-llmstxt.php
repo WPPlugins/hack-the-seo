@@ -79,6 +79,14 @@ class HTSFree_LLMs_Txt {
         // v1.1.18 : la liste des pages suit le menu principal (voir main_menu_page_ids()).
         // Les en-tetes et navigations des themes par blocs sont des contenus : save_post
         // les couvre deja.
+        // v1.1.19 : les ADRESSES du site changent (permaliens, bases WooCommerce, retrait de prefixe,
+        // regles de reecriture reconstruites). Mesure avant : pendant une semaine (duree du cache),
+        // llms.txt et llms-full.txt publiaient les anciennes adresses /product/... et
+        // /product-category/..., dont certaines en 404.
+        foreach ( htsfree_options_adresses() as $opt ) {
+            add_action( 'update_option_' . $opt, array( $this, 'invalidate_cache' ) );
+            add_action( 'add_option_' . $opt, array( $this, 'invalidate_cache' ) );
+        }
         add_action( 'wp_update_nav_menu', array( $this, 'invalidate_cache' ) );
         add_action( 'switch_theme', array( $this, 'invalidate_cache' ) );
         add_action( 'update_option_theme_mods_' . get_option( 'stylesheet' ), array( $this, 'invalidate_cache' ) );

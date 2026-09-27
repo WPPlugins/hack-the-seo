@@ -18,6 +18,14 @@ class HTSFree_Permalinks {
     private $strip_category = false;
     private $strip_tag = false;
     private $strip_product_cat = false;
+    private $strip_product = false;
+
+    /** v1.1.19 — Adresses courtes deja prises (slug => occupant), chargees une fois par requete. */
+    private static $occupants = null;
+    /** v1.1.19 — Decision par slug (true = /slug/ libre pour la fiche). */
+    private static $libres = array();
+    /** v1.1.19 — Base simple des fiches produit, calculee une fois par requete. */
+    private static $base_fiche = null;
 
     public static function get_instance() {
         if ( null === self::$instance ) self::$instance = new self();
@@ -28,8 +36,9 @@ class HTSFree_Permalinks {
         $this->strip_category    = get_option( 'htsfree_strip_category_base', '0' ) === '1';
         $this->strip_tag         = get_option( 'htsfree_strip_tag_base', '0' ) === '1';
         $this->strip_product_cat = get_option( 'htsfree_woo_strip_category_base', '0' ) === '1';
+        $this->strip_product     = get_option( 'htsfree_woo_strip_product_base', '0' ) === '1';
 
-        if ( $this->strip_category || $this->strip_tag || $this->strip_product_cat ) {
+        if ( $this->strip_category || $this->strip_tag || $this->strip_product_cat || $this->strip_product ) {
             $this->register_hooks();
         }
     }
@@ -51,6 +60,13 @@ class HTSFree_Permalinks {
 
         // Auto-301 from legacy /category/X/ URLs
         add_action( 'template_redirect', array( $this, 'maybe_redirect_legacy' ) );
+
+        // v1.1.19 — Fiches produit sans /product/ (option eteinte par defaut).
+        if ( $this->strip_product && class_exists( 'WooCommerce' ) ) {
+            add_filter( 'post_type_link', array( $this, 'filter_product_link' ), 20, 2 );
+            add_filter( 'request', array( $this, 'resoudre_fiche_courte' ), 11, 1 );
+            add_action( 'template_redirect', array( $this, 'rediriger_ancienne_fiche' ), 5 );
+        }
     }
 
     /**
@@ -223,13 +239,45 @@ class HTSFree_Permalinks {
     public function filter_category( $url, $term, $taxonomy ) {
         if ( $taxonomy !== 'category' ) return $url;
         $base = get_option( 'category_base' ) ?: 'category';
-        return $this->strip_base( $url, $base );
+        return $this->garder_si_occupe( $url, $this->strip_base( $url, $base ), 'category' );
     }
 
     public function filter_tag( $url, $term, $taxonomy ) {
         if ( $taxonomy !== 'post_tag' ) return $url;
         $base = get_option( 'tag_base' ) ?: 'tag';
-        return $this->strip_base( $url, $base );
+        return $this->garder_si_occupe( $url, $this->strip_base( $url, $base ), 'post_tag' );
+    }
+
+    /**
+     * v1.1.19 (report du payant 4.1.314, lot 1e) — l'adresse courte /slug/ n'est donnee au terme
+     * que si c'est bien lui que le site y sert. maybe_resolve_clean_url() cede /slug/ a un
+     * article ou une page publie, puis sert dans l'ordre categorie, etiquette, categorie produit.
+     * Mesure : la categorie produit « Promo » pointait vers la PAGE Promo, et la categorie
+     * produit « uncategorized » vers la categorie de blog de meme nom. Le lien garde alors sa base.
+     */
+    private function garder_si_occupe( $url, $clean, $taxonomy ) {
+        if ( $clean === $url ) {
+            return $url;
+        }
+        $slug = basename( untrailingslashit( (string) $clean ) );
+        return $this->court_occupe( rawurldecode( $slug ), $taxonomy ) ? $url : $clean;
+    }
+
+    private function court_occupe( $slug, $taxonomy ) {
+        static $cache = array();
+        $cle = $taxonomy . '|' . $slug;
+        if ( isset( $cache[ $cle ] ) ) {
+            return $cache[ $cle ];
+        }
+        $occupe = $this->slug_is_post_or_page( $slug );
+        if ( ! $occupe && 'category' !== $taxonomy && $this->strip_category ) {
+            $occupe = (bool) get_term_by( 'slug', $slug, 'category' );
+        }
+        if ( ! $occupe && 'product_cat' === $taxonomy && $this->strip_tag ) {
+            $occupe = (bool) get_term_by( 'slug', $slug, 'post_tag' );
+        }
+        $cache[ $cle ] = $occupe;
+        return $occupe;
     }
 
     public function filter_product_cat( $url, $term, $taxonomy ) {
@@ -242,7 +290,7 @@ class HTSFree_Permalinks {
                 if ( strpos( $url, '/' . $alt . '/' ) !== false ) { $base = $alt; break; }
             }
         }
-        return $this->strip_base( $url, $base );
+        return $this->garder_si_occupe( $url, $this->strip_base( $url, $base ), 'product_cat' );
     }
 
     private function strip_base( $url, $base ) {
@@ -272,6 +320,392 @@ class HTSFree_Permalinks {
             }
         }
         return $clean;
+    }
+
+    // ── v1.1.19 : fiches produit sans /product/ ──
+
+    /**
+     * Base « simple » des fiches produit (« product », « produit », « shop »...) : un seul
+     * segment, sans variable. '' quand l'option ne peut rien faire : WooCommerce absent,
+     * permaliens « simples », ou base composee (/boutique/%product_cat%/...).
+     *
+     * @return string
+     */
+    public static function base_fiche_simple() {
+        if ( null !== self::$base_fiche ) {
+            return self::$base_fiche;
+        }
+        self::$base_fiche = '';
+        if ( ! function_exists( 'wc_get_permalink_structure' ) || '' === (string) get_option( 'permalink_structure' ) ) {
+            return self::$base_fiche;
+        }
+        $wc   = wc_get_permalink_structure();
+        $base = trim( (string) ( isset( $wc['product_rewrite_slug'] ) ? $wc['product_rewrite_slug'] : '' ), '/' );
+        if ( '' !== $base && false === strpos( $base, '%' ) && false === strpos( $base, '/' ) ) {
+            self::$base_fiche = $base;
+        }
+        return self::$base_fiche;
+    }
+
+    /** Oublie les decisions de la requete (apres un changement de reglage). */
+    public static function vider_caches() {
+        self::$occupants  = null;
+        self::$libres     = array();
+        self::$base_fiche = null;
+    }
+
+    /**
+     * Ce qui occupe DEJA l'adresse courte /slug/ : '' si elle est libre, sinon un tableau
+     * array( 'type' => page|post|category|post_tag|product_cat|route, 'nom' => ... ).
+     * Une fiche dont l'adresse courte est prise garde /product/ : on ne sert jamais deux
+     * contenus a la meme adresse.
+     *
+     * @param string $slug post_name de la fiche.
+     * @return array|string
+     */
+    public static function occupant_adresse_courte( $slug ) {
+        $slug = (string) $slug;
+        if ( '' === $slug ) {
+            return array( 'type' => 'route', 'nom' => '' );
+        }
+        $occupants = self::occupants_connus();
+        if ( isset( $occupants[ $slug ] ) ) {
+            return $occupants[ $slug ];
+        }
+        if ( self::route_reservee( $slug ) ) {
+            return array( 'type' => 'route', 'nom' => '/' . $slug . '/' );
+        }
+        return '';
+    }
+
+    /**
+     * Pages et articles publies, et termes servis a la racine, qui portent le slug d'une
+     * fiche produit publiee. Deux requetes par chargement de page, quel que soit le nombre
+     * de fiches affichees.
+     *
+     * @return array slug => array( 'type', 'nom' )
+     */
+    private static function occupants_connus() {
+        if ( null !== self::$occupants ) {
+            return self::$occupants;
+        }
+        global $wpdb;
+        $occupants = array();
+        $structure = trailingslashit( (string) get_option( 'permalink_structure' ) );
+
+        // Une page de premier niveau est toujours a /slug/ ; un article seulement sous /%postname%/.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Core tables, fixed SQL without user input. Result cached for the request in self::$occupants.
+        if ( '/%postname%/' === $structure ) {
+            $rows = $wpdb->get_results(
+                "SELECT p.post_name, p.post_type, p.post_title FROM {$wpdb->posts} p
+                 WHERE p.post_status = 'publish' AND ( ( p.post_type = 'page' AND p.post_parent = 0 ) OR p.post_type = 'post' )
+                 AND p.post_name IN ( SELECT q.post_name FROM {$wpdb->posts} q WHERE q.post_type = 'product' AND q.post_status = 'publish' )",
+                ARRAY_A
+            );
+        } else {
+            $rows = $wpdb->get_results(
+                "SELECT p.post_name, p.post_type, p.post_title FROM {$wpdb->posts} p
+                 WHERE p.post_status = 'publish' AND p.post_type = 'page' AND p.post_parent = 0
+                 AND p.post_name IN ( SELECT q.post_name FROM {$wpdb->posts} q WHERE q.post_type = 'product' AND q.post_status = 'publish' )",
+                ARRAY_A
+            );
+        }
+        foreach ( (array) $rows as $r ) {
+            $occupants[ (string) $r['post_name'] ] = array( 'type' => (string) $r['post_type'], 'nom' => (string) $r['post_title'] );
+        }
+
+        // Termes servis a /slug/ : categorie de blog (retrait de /category/ ou structure en
+        // %category%), etiquette et categorie produit quand leur prefixe est retire. Seuls
+        // les termes de premier niveau : un terme enfant garde son chemin complet.
+        $taxos = array();
+        if ( get_option( 'htsfree_strip_category_base', '0' ) === '1' || 0 === strpos( $structure, '/%category%' ) ) {
+            $taxos[] = 'category';
+        }
+        if ( get_option( 'htsfree_strip_tag_base', '0' ) === '1' ) {
+            $taxos[] = 'post_tag';
+        }
+        if ( get_option( 'htsfree_woo_strip_category_base', '0' ) === '1' ) {
+            $taxos[] = 'product_cat';
+        }
+        if ( $taxos ) {
+            // Trois taxonomies au plus : trois marqueurs fixes (la premiere repetee au besoin).
+            $taxos = array_pad( $taxos, 3, $taxos[0] );
+            $rows  = $wpdb->get_results(
+                $wpdb->prepare(
+                    "SELECT t.slug, tt.taxonomy, t.name FROM {$wpdb->terms} t
+                     INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_id = t.term_id
+                     WHERE tt.taxonomy IN ( %s, %s, %s ) AND tt.parent = 0
+                     AND t.slug IN ( SELECT q.post_name FROM {$wpdb->posts} q WHERE q.post_type = 'product' AND q.post_status = 'publish' )",
+                    $taxos[0],
+                    $taxos[1],
+                    $taxos[2]
+                ),
+                ARRAY_A
+            );
+            foreach ( (array) $rows as $r ) {
+                if ( ! isset( $occupants[ (string) $r['slug'] ] ) ) {
+                    $occupants[ (string) $r['slug'] ] = array( 'type' => (string) $r['taxonomy'], 'nom' => (string) $r['name'] );
+                }
+            }
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        self::$occupants = $occupants;
+        return self::$occupants;
+    }
+
+    /**
+     * Rejoue la lecture des regles de WordPress (WP::parse_request) sur « slug » : true
+     * quand une vraie route autre que la voie de repli (article, page, categorie) sert
+     * deja /slug/ (flux, plan de site, API, extension...).
+     *
+     * @param string $slug
+     * @return bool
+     */
+    private static function route_reservee( $slug ) {
+        global $wp_rewrite;
+        $regles = $wp_rewrite ? $wp_rewrite->wp_rewrite_rules() : array();
+        if ( empty( $regles ) || ! is_array( $regles ) ) {
+            return false;
+        }
+        $repli = array( 'name', 'pagename', 'category_name', 'page', 'paged', 'cpage' );
+        foreach ( $regles as $motif => $requete ) {
+            $trouve = array();
+            if ( ! preg_match( '#^' . $motif . '#', $slug, $trouve ) && ! preg_match( '#^' . $motif . '#', urldecode( $slug ), $trouve ) ) {
+                continue;
+            }
+            // Regle de page « verbeuse » : WordPress passe a la suivante si la page n'existe pas.
+            $num = array();
+            if ( $wp_rewrite->use_verbose_page_rules && preg_match( '/pagename=\$matches\[([0-9]+)\]/', $requete, $num ) ) {
+                if ( ! isset( $trouve[ $num[1] ] ) || ! get_page_by_path( $trouve[ $num[1] ] ) ) {
+                    continue;
+                }
+            }
+            $requete = preg_replace( '!^.+\?!', '', $requete );
+            $vars    = array();
+            parse_str( WP_MatchesMapRegex::apply( $requete, $trouve ), $vars );
+            foreach ( array_keys( $vars ) as $cle ) {
+                if ( ! in_array( $cle, $repli, true ) ) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return false;
+    }
+
+    /** True si la fiche de ce slug peut prendre l'adresse courte /slug/. */
+    public static function adresse_fiche_libre( $slug ) {
+        $slug = (string) $slug;
+        if ( ! isset( self::$libres[ $slug ] ) ) {
+            self::$libres[ $slug ] = ( '' === self::occupant_adresse_courte( $slug ) );
+        }
+        return self::$libres[ $slug ];
+    }
+
+    /**
+     * Adresse courte d'une fiche (https://site/slug/), ou '' si elle garde /base/ :
+     * base composee, fiche non publiee, adresse deja prise, ou lien de forme inattendue.
+     *
+     * @param WP_Post $post
+     * @param string  $url  Adresse WooCommerce d'origine.
+     * @return string
+     */
+    public static function lien_court( $post, $url ) {
+        if ( ! $post instanceof WP_Post || 'product' !== $post->post_type || 'publish' !== $post->post_status || '' === (string) $post->post_name ) {
+            return '';
+        }
+        $base = self::base_fiche_simple();
+        if ( '' === $base ) {
+            return '';
+        }
+        $home    = trailingslashit( home_url( '/' ) );
+        $prefixe = $home . $base . '/';
+        if ( 0 !== strpos( (string) $url, $prefixe ) ) {
+            return '';
+        }
+        $reste = (string) substr( (string) $url, strlen( $prefixe ) );
+        if ( trim( $reste, '/' ) !== (string) $post->post_name || ! self::adresse_fiche_libre( $post->post_name ) ) {
+            return '';
+        }
+        return $home . $reste;
+    }
+
+    public function filter_product_link( $url, $post ) {
+        $court = self::lien_court( $post, $url );
+        return '' !== $court ? $court : $url;
+    }
+
+    /**
+     * Sert /slug/ a la fiche produit quand WordPress n'y a trouve que sa voie de repli
+     * (article ou page introuvable). Jamais quand une vraie route ou un contenu publie
+     * tient deja cette adresse : les memes gardes que pour le lien.
+     */
+    public function resoudre_fiche_courte( $query_vars ) {
+        global $wp;
+        $chemin = ( $wp instanceof WP ) ? trim( (string) $wp->request, '/' ) : '';
+        if ( '' === $chemin || false !== strpos( $chemin, '/' ) || '' === self::base_fiche_simple() ) {
+            return $query_vars;
+        }
+        foreach ( array_keys( (array) $query_vars ) as $cle ) {
+            if ( ! in_array( $cle, array( 'name', 'pagename', 'category_name', 'page', 'paged', 'cpage', 'error' ), true ) ) {
+                return $query_vars;
+            }
+        }
+        $fiche = get_page_by_path( $chemin, OBJECT, 'product' );
+        if ( ! $fiche instanceof WP_Post || 'publish' !== $fiche->post_status || ! self::adresse_fiche_libre( $fiche->post_name ) ) {
+            return $query_vars;
+        }
+        return array(
+            'product'   => $fiche->post_name,
+            'post_type' => 'product',
+            'name'      => $fiche->post_name,
+        );
+    }
+
+    /**
+     * 301 de l'ancienne adresse /product/slug/ vers /slug/, parametres gardes (variations,
+     * suivi). Rien si la fiche garde /product/ : pas de boucle possible.
+     */
+    public function rediriger_ancienne_fiche() {
+        if ( is_admin() || wp_doing_ajax() || is_preview() || ! is_singular( 'product' ) ) {
+            return;
+        }
+        $fiche = get_queried_object();
+        $base  = self::base_fiche_simple();
+        if ( ! $fiche instanceof WP_Post || '' === $base ) {
+            return;
+        }
+        $uri     = esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) );
+        $demande = (string) wp_parse_url( $uri, PHP_URL_PATH );
+        $racine  = trailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) );
+        $ancien  = $racine . $base . '/' . $fiche->post_name;
+        if ( strtolower( rawurldecode( untrailingslashit( $demande ) ) ) !== strtolower( rawurldecode( $ancien ) ) ) {
+            return;
+        }
+        $cible = get_permalink( $fiche );
+        if ( ! $cible || untrailingslashit( (string) wp_parse_url( $cible, PHP_URL_PATH ) ) === untrailingslashit( $demande ) ) {
+            return;
+        }
+        $params = (string) wp_parse_url( $uri, PHP_URL_QUERY );
+        if ( '' !== $params ) {
+            $cible .= ( false === strpos( $cible, '?' ) ? '?' : '&' ) . $params;
+        }
+        if ( function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log(
+                /* translators: 1: source URL, 2: target URL. */
+                sprintf( __( 'HTS Permalinks: 301 %1$s → %2$s', 'hack-the-seo' ), esc_url_raw( $demande ), esc_url_raw( $cible ) ),
+                'info',
+                'permalinks'
+            );
+        }
+        wp_safe_redirect( $cible, 301 );
+        exit;
+    }
+
+    /**
+     * Relevé AVANT / vérification APRÈS, lance a l'activation de l'option : fiches qui passent
+     * a l'adresse courte, fiches qui gardent /product/ (et pourquoi), puis controle reel de
+     * quelques fiches par le reseau. Si une fiche ne repond pas 200, ou si son ancienne
+     * adresse ne redirige pas vers la nouvelle, l'option est ETEINTE aussitot (retour arriere).
+     *
+     * @param bool $par_le_reseau Faire le controle HTTP.
+     * @return array Rapport (aussi enregistre dans htsfree_fiches_courtes_rapport).
+     */
+    public static function verifier_fiches_courtes( $par_le_reseau = true ) {
+        global $wpdb;
+        self::vider_caches();
+        // Grand catalogue : le releve rejoue les regles de reecriture pour chaque fiche.
+        if ( function_exists( 'wc_set_time_limit' ) ) {
+            wc_set_time_limit( 120 );
+        }
+        $base    = self::base_fiche_simple();
+        $rapport = array(
+            'date'    => time(),
+            'base'    => $base,
+            'total'   => 0,
+            'courtes' => 0,
+            'gardees' => 0,
+            'exemples_gardees' => array(),
+            'controles' => array(),
+            'etat'    => 'ok',
+        );
+        if ( '' === $base ) {
+            $rapport['etat'] = 'base_composee';
+            update_option( 'htsfree_fiches_courtes_rapport', $rapport, false );
+            return $rapport;
+        }
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- One-off check run when the admin turns the option on; core table, no user input.
+        $fiches = $wpdb->get_results( "SELECT ID, post_name, post_title FROM {$wpdb->posts} WHERE post_type = 'product' AND post_status = 'publish' ORDER BY ID", ARRAY_A );
+        $home   = trailingslashit( home_url( '/' ) );
+        $a_tester = array();
+        foreach ( (array) $fiches as $f ) {
+            $rapport['total']++;
+            $occupant = self::occupant_adresse_courte( $f['post_name'] );
+            if ( '' !== $occupant ) {
+                $rapport['gardees']++;
+                if ( count( $rapport['exemples_gardees'] ) < 20 ) {
+                    $rapport['exemples_gardees'][] = array( 'fiche' => (string) $f['post_title'], 'slug' => (string) $f['post_name'], 'type' => $occupant['type'], 'nom' => $occupant['nom'] );
+                }
+                continue;
+            }
+            $rapport['courtes']++;
+            if ( count( $a_tester ) < 5 ) {
+                $a_tester[] = $f;
+            }
+        }
+
+        if ( $par_le_reseau && $a_tester ) {
+            $args = array(
+                'timeout'             => 10, // une fiche WooCommerce non cachee peut prendre 3-4 s sur un mutualise
+                'redirection'         => 0,
+                'limit_response_size' => 4096,
+                // Meme reglage que les controles internes de WordPress (Sante du site) : filtre du coeur.
+                'sslverify'           => apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter, applied exactly like core's own loopback requests.
+            );
+            $reseau = false;
+            foreach ( $a_tester as $f ) {
+                $nouvelle = user_trailingslashit( $home . $f['post_name'], 'single' );
+                $ancienne = user_trailingslashit( $home . $base . '/' . $f['post_name'], 'single' );
+                foreach ( array( array( $nouvelle, 200, '' ), array( $ancienne, 301, $nouvelle ) ) as $cas ) {
+                    $r    = wp_remote_get( $cas[0], $args );
+                    if ( is_wp_error( $r ) && ! $reseau ) {
+                        // Le site ne peut pas s'ouvrir lui-meme (pare-feu, authentification) : inutile
+                        // d'attendre les autres delais, le rapport le dira au client.
+                        $rapport['controles'][] = array( 'url' => $cas[0], 'attendu' => $cas[1], 'code' => 0, 'ok' => false );
+                        break 2;
+                    }
+                    $code = is_wp_error( $r ) ? 0 : (int) wp_remote_retrieve_response_code( $r );
+                    $ok   = ( $code === $cas[1] );
+                    if ( $ok && '' !== $cas[2] ) {
+                        $vers = (string) wp_remote_retrieve_header( $r, 'location' );
+                        $ok   = ( untrailingslashit( (string) wp_parse_url( $vers, PHP_URL_PATH ) ) === untrailingslashit( (string) wp_parse_url( $cas[2], PHP_URL_PATH ) ) );
+                    }
+                    if ( $code > 0 ) {
+                        $reseau = true;
+                    }
+                    $rapport['controles'][] = array( 'url' => $cas[0], 'attendu' => $cas[1], 'code' => $code, 'ok' => $ok );
+                }
+            }
+            if ( ! $reseau ) {
+                $rapport['etat'] = 'non_verifie';
+            } else {
+                foreach ( $rapport['controles'] as $c ) {
+                    if ( $c['code'] > 0 && ! $c['ok'] ) {
+                        $rapport['etat'] = 'annule';
+                        update_option( 'htsfree_woo_strip_product_base', '0' );
+                        self::vider_caches();
+                        if ( function_exists( 'htsfree_add_log' ) ) {
+                            /* translators: 1: tested URL, 2: HTTP status code. */
+                            htsfree_add_log( sprintf( __( 'Short product URLs turned back off: %1$s answered %2$d.', 'hack-the-seo' ), esc_url_raw( $c['url'] ), (int) $c['code'] ), 'warning', 'permalinks' );
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+        update_option( 'htsfree_fiches_courtes_rapport', $rapport, false );
+        return $rapport;
     }
 
     // ── Legacy 301 redirects ──
@@ -347,6 +781,10 @@ class HTSFree_Permalinks {
 
         // (b) La cible « propre » ne doit pas entrer en collision avec un post/page.
         if ( $this->slug_is_post_or_page( $slug ) ) return;
+
+        // (b2) v1.1.19 — ni avec un terme servi avant lui a /slug/ (categorie, puis etiquette) :
+        // la 301 menerait a cet autre terme.
+        if ( $this->court_occupe( $slug, $taxonomy ) ) return;
 
         // (c) v3.64.46 — ni avec un terme de taxonomie custom : la garde de
         // resolution refuse desormais de servir /slug/ comme categorie dans ce

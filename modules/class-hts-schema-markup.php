@@ -4418,10 +4418,13 @@ HTSJS;
                     $cat_link = get_term_link( $primary_cat );
                     if ( ! is_wp_error( $cat_link ) ) {
                         $cat_url = untrailingslashit( $cat_link );
+                        // v1.1.19 : 'url' = l'adresse EXACTE de la categorie. Sans la barre finale,
+                        // chaque moteur qui la suivait recevait une redirection 301 (mesure sur les
+                        // 4 reglages de permaliens). L'identifiant '@id' ne change pas.
                         $schema['isPartOf'] = array(
                             '@type' => 'CollectionPage',
                             '@id'   => $cat_url . '#collection',
-                            'url'   => $cat_url,
+                            'url'   => $cat_link,
                             'name'  => $this->decode_schema_text( $primary_cat->name ), // v1.1.18 : entites decodees.
                         );
                     }
@@ -4640,7 +4643,7 @@ HTSJS;
             '@context'   => 'https://schema.org',
             '@type'      => 'CollectionPage',
             'name'       => $this->decode_schema_text( $term->name ), // v1.1.18 : entites decodees.
-            'url'        => untrailingslashit( $term_link ),
+            'url'        => $term_link, // v1.1.19 : adresse exacte (sans la barre finale : 301).
             'mainEntity' => array(
                 '@type'           => 'ItemList',
                 'numberOfItems'   => count( $items ),

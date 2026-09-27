@@ -345,6 +345,9 @@ HTSFree_DS::out( HTSFree_DS::hero( // phpcs:ignore WordPress.Security.EscapeOutp
 <div class="hts-wiz-panel" id="wiz-step-4">
 	<?php
 	ob_start();
+	?>
+	<div id="wiz-deactivate-alert">
+	<?php
 	HTSFree_DS::out( HTSFree_DS::alert( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML du DS.
 		/*
 		 * L'ancien texte annoncait « duplicate meta titles, conflicting canonical
@@ -360,7 +363,8 @@ HTSFree_DS::out( HTSFree_DS::hero( // phpcs:ignore WordPress.Security.EscapeOutp
 		'warning'
 	) );
 	?>
-	<div class="hts-ds-row hts-ds-mt-4">
+	</div>
+	<div class="hts-ds-row hts-ds-mt-4" id="wiz-deactivate-row">
 		<div class="hts-ds-row__left">
 			<div class="hts-ds-row__label" id="wiz-deactivate-name"><?php esc_html_e( 'Previous SEO plugin', 'hack-the-seo' ); ?></div>
 			<div class="hts-ds-row__desc"><?php esc_html_e( 'It will be deactivated, not deleted. Its data stays in the database and you can reactivate it at any time.', 'hack-the-seo' ); ?></div>
@@ -452,6 +456,48 @@ HTSFree_DS::out( HTSFree_DS::hero( // phpcs:ignore WordPress.Security.EscapeOutp
 	) );
 	?>
 </div>
+
+<?php
+// v1.1.19 (report du payant 4.1.315) — Reparation AUTOMATIQUE des valeurs abimees par un ancien import
+// (HTSFree_Migration_Wizard::reparation_automatique()). La carte n'apparait que si des valeurs ont
+// reellement ete reparees sur ce site : la liste, et le retour aux valeurs d'avant.
+$hts_rep_trace = (array) get_option( 'htsfree_import_repair_backup', array() );
+$hts_rep_der   = $hts_rep_trace ? end( $hts_rep_trace ) : null;
+if ( is_array( $hts_rep_der ) && ! empty( $hts_rep_der['valeurs'] ) ) :
+	$hts_rep_lignes = '';
+	foreach ( array_slice( (array) $hts_rep_der['valeurs'], 0, 100 ) as $hts_v ) {
+		$hts_rep_objet   = (int) $hts_v[0] > 0
+			/* translators: %d: post ID. */
+			? sprintf( __( 'content #%d', 'hack-the-seo' ), (int) $hts_v[0] )
+			: __( 'setting', 'hack-the-seo' );
+		$hts_rep_lignes .= '<div style="padding:6px 0;border-bottom:1px solid var(--hts-border-sub);word-break:break-word">'
+			. esc_html( $hts_rep_objet . ' · ' . $hts_v[1] . ' : « ' . $hts_v[2] . ' »' . ( isset( $hts_v[3] ) ? ' → « ' . $hts_v[3] . ' »' : '' ) ) . '</div>';
+	}
+	if ( ! empty( $hts_rep_der['annulee'] ) ) {
+		/* translators: %s: date. */
+		$hts_rep_phrase = sprintf( __( 'Repair undone on %s: the previous values are back.', 'hack-the-seo' ), mysql2date( get_option( 'date_format' ), (string) $hts_rep_der['annulee'] ) );
+	} else {
+		$hts_rep_phrase = sprintf(
+			/* translators: 1: date, 2: number of values repaired. */
+			__( 'On %1$s, %2$d value(s) damaged by an import from an earlier version (title variables such as the category or the date, canonical URLs with accents) were repaired from the values your previous plugin still stores. Nothing else was changed.', 'hack-the-seo' ),
+			mysql2date( get_option( 'date_format' ), (string) $hts_rep_der['date'] ),
+			count( (array) $hts_rep_der['valeurs'] )
+		);
+	}
+	?>
+<div class="hts-wiz-safety-zone" id="wiz-repair-card">
+	<?php
+	HTSFree_DS::out( HTSFree_DS::card( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML du DS, contenu echappe ci-dessus.
+		'<div class="hts-ds-section-title">' . esc_html__( 'Titles repaired automatically', 'hack-the-seo' ) . '</div>'
+		. '<div class="hts-ds-section-desc">' . esc_html( $hts_rep_phrase ) . '</div>'
+		. '<details class="hts-ds-mt-4" style="font-size:13px"><summary style="cursor:pointer">' . esc_html__( 'See the values', 'hack-the-seo' ) . '</summary>' . $hts_rep_lignes . '</details>'
+		. ( empty( $hts_rep_der['annulee'] ) ? '<div class="hts-ds-mt-4"><button type="button" class="hts-ds-btn hts-ds-btn--sm" id="wiz-repair-undo">' . esc_html__( 'Restore the previous values', 'hack-the-seo' ) . '</button></div>' : '' )
+		. '<div id="wiz-repair-result" class="hts-ds-mt-4" style="font-size:13px"></div>',
+		'hts-ds-card--muted'
+	) );
+	?>
+</div>
+<?php endif; ?>
 
 <?php // ── Modale d'aperçu (dry-run) ── ?>
 <div class="hts-wiz-modal" id="wiz-preview-modal" hidden>
@@ -899,6 +945,23 @@ $hts_wizard_js = <<<'HTSJS'
 			var name = (detected[primary] && detected[primary].name) || I18N.oldPlugin;
 			$('#wiz-deactivate-name').textContent = name;
 			goStep(4);
+			// v1.1.19 : extension reperee par ses seules donnees, elle ne tourne pas sur ce site. On ne
+			// propose pas de la desactiver : on le dit, et « Terminer » devient l'action principale.
+			if (detected[primary] && detected[primary].active === false) {
+				var box = $('#wiz-deactivate-result');
+				box.hidden = false;
+				box.className = 'hts-ds-info hts-ds-mt-4';
+				box.textContent = sprintf(I18N.notActive, name);
+				$('#wiz-btn-deactivate').hidden = true;
+				// L'encadre « l'ancienne extension produit encore l'affichage, desactivez-la » et la ligne
+				// « elle sera desactivee » decrivent une extension ACTIVE : ici ils seraient faux.
+				// style.display et non hidden : leurs styles imposent display:flex, qui l'emporte sur hidden.
+				$('#wiz-deactivate-alert').style.display = 'none';
+				$('#wiz-deactivate-row').style.display = 'none';
+				var skip = $('#wiz-btn-skip-deactivate');
+				skip.textContent = I18N.finish;
+				skip.classList.add('hts-ds-btn--primary');
+			}
 		}).catch(function () {
 			btn.disabled = false;
 			btn.textContent = I18N.apply;
@@ -980,7 +1043,9 @@ $hts_wizard_js = <<<'HTSJS'
 		var gone = $('#wiz-btn-deactivate').hidden;
 		var warn = $('#wiz-competitor-warn');
 		warn.className = 'hts-ds-info hts-ds-mt-4';
-		warn.textContent = sprintf(gone ? I18N.allGood : I18N.stillActive, name);
+		// v1.1.19 : extension reperee par ses seules donnees : elle n'a jamais ete « desactivee ».
+		var inactive = detected[primary] && detected[primary].active === false;
+		warn.textContent = inactive ? sprintf(I18N.notActive, name) : sprintf(gone ? I18N.allGood : I18N.stillActive, name);
 	}
 
 	/* ─── Retour arrière ─── */
@@ -1088,6 +1153,22 @@ $hts_wizard_js = <<<'HTSJS'
 	$('#wiz-btn-apply-takeover').addEventListener('click', applyTakeover);
 	$('#wiz-btn-deactivate').addEventListener('click', deactivate);
 	$('#wiz-btn-rollback').addEventListener('click', rollback);
+	// v1.1.19 — retour aux valeurs d'avant la reparation automatique.
+	var undoBtn = $('#wiz-repair-undo');
+	if (undoBtn) {
+		undoBtn.addEventListener('click', function () {
+			var out = $('#wiz-repair-result');
+			undoBtn.disabled = true;
+			out.textContent = I18N.repairUndoing;
+			post('htsfree_wizard_repair_undo', {}).then(function (res) {
+				if (!res || !res.success) { out.textContent = I18N.repairUndoFailed; undoBtn.disabled = false; return; }
+				var d = res.data || {};
+				out.textContent = sprintf(I18N.repairRestored, d.remises || 0) + (d.gardees ? ' ' + sprintf(I18N.repairKept, d.gardees) : '');
+				undoBtn.hidden = true;
+			}).catch(function () { out.textContent = I18N.repairUndoFailed; undoBtn.disabled = false; });
+		});
+	}
+
 	// Double sécurité : le bouton est déjà masqué par renderImportList() quand
 	// aucune simulation n'est possible. Ce garde reste, pour qu'un clic hors
 	// parcours ne déclenche jamais une erreur « source inconnue » au visage de
@@ -1121,6 +1202,12 @@ $hts_wizard_js = strtr(
 				'timeout'       => __( 'The server did not respond within 20 seconds. A security plugin may be blocking AJAX requests.', 'hack-the-seo' ),
 				'serverError'   => __( 'Unknown server error.', 'hack-the-seo' ),
 				'badJson'       => __( 'The server response could not be read. Another plugin is probably writing to the page.', 'hack-the-seo' ),
+				'repairUndoing'    => __( 'Restoring the previous values…', 'hack-the-seo' ),
+				/* translators: %d: number of values restored. */
+				'repairRestored'   => __( '%d value(s) restored.', 'hack-the-seo' ),
+				/* translators: %d: number of values left as they are. */
+				'repairKept'       => __( '%d value(s) left as they are, because they were edited since.', 'hack-the-seo' ),
+				'repairUndoFailed' => __( 'The undo failed. Reload the page and try again.', 'hack-the-seo' ),
 				'pending'       => __( 'Pending', 'hack-the-seo' ),
 				'running'       => __( 'Running…', 'hack-the-seo' ),
 				'none'          => __( 'Nothing to import', 'hack-the-seo' ),
@@ -1151,6 +1238,8 @@ $hts_wizard_js = strtr(
 				/* translators: %s: name of the previous SEO plugin that was deactivated. */
 				'deactivated'   => __( '%s is deactivated. Hack The SEO now handles the site SEO on its own.', 'hack-the-seo' ),
 				'deactivateKo'  => __( 'The plugin could not be deactivated. You can do it from the Plugins screen.', 'hack-the-seo' ),
+				/* translators: %s: plugin name. */
+				'notActive'     => __( '%s is not active on this site: there is nothing to deactivate.', 'hack-the-seo' ),
 				'finish'        => __( 'Finish', 'hack-the-seo' ),
 				// « duplicate tags » etait FAUX : htsfree_owns() fait s'efface HTS sur
 				// tout module deja gere par un concurrent, il n'y a donc pas de

@@ -88,6 +88,9 @@ class HTSFree_Redirects {
         // Sans ce hook, un article restauré restait 301 (permanente) vers l'archive catégorie
         // créée par on_post_trash : page vivante inaccessible à son URL canonique, désindexation.
         add_action( 'untrashed_post', array( $this, 'on_post_untrash' ) );
+        // v1.1.19 (report du payant 4.1.314) : un contenu publie a une adresse qu'une regle « corbeille »
+        // ou « changement d'adresse » redirige encore : la regle est desactivee.
+        add_action( 'transition_post_status', array( $this, 'liberer_adresse_publiee' ), 10, 3 );
 
         // ── v3.32.7 Patch K + L : cohabitation notices ──
         add_action( 'admin_notices', array( $this, 'maybe_show_cohabit_notice' ) );
@@ -364,10 +367,15 @@ class HTSFree_Redirects {
         $redirect = $this->find_redirect_rule( $request_path );
         if ( $redirect ) {
             // v3.32.12 Patch AA — Yield UNIQUEMENT 'import' au plugin externe.
-            // v1.1.18 : seules les copies de regles d'une AUTRE extension (notes « [src=… ] »)
-            // lui cedent la main. Une regle importee par CSV n'existe que chez nous : elle cedait
-            // aussi, en silence, des qu'une extension de redirection etait detectee.
-            if ( 'import' === ( $redirect['origin'] ?? '' ) && 0 === strpos( (string) ( $redirect['notes'] ?? '' ), '[src=' ) && $this->get_active_external_redirect_plugin() ) {
+            // v1.1.19 (report du payant 4.1.296) : une regle « import » cede de nouveau la main a
+            // l'extension de redirection active, SAUF les lignes importees par CSV depuis la 1.1.19
+            // (notes « [csv] ... », voir ajax_import_csv()), qui n'existent que chez nous. La 1.1.18
+            // ne cedait plus que les notes « [src=... ] » : les copies faites AVANT cette marque (notes
+            // libres) etaient alors servies par Hack The SEO, sur les adresses avec parametre que
+            // l'extension ne reconnait pas, et meme apres que le client les avait modifiees ou
+            // supprimees dans son extension. Une ligne CSV d'avant la 1.1.19 n'a pas de marque :
+            // indiscernable d'une copie ancienne, elle cede comme jusqu'en 1.1.17.
+            if ( 'import' === ( $redirect['origin'] ?? '' ) && 0 !== strpos( (string) ( $redirect['notes'] ?? '' ), '[csv]' ) && $this->get_active_external_redirect_plugin() ) {
                 return; // yield to external plugin (règle dupliquée depuis import)
             }
 
@@ -377,13 +385,25 @@ class HTSFree_Redirects {
             // obsolète) ou règle importée périmée. La page vivante reste accessible à son URL
             // canonique. Coûte 1 lookup, UNIQUEMENT sur une requête qui a déjà matché une règle. Les
             // règles 'manual' restent honorées (redirection explicite voulue par l'admin).
-            if ( ( $redirect['origin'] ?? '' ) !== 'manual' ) {
+            // v1.1.19 (report du payant 4.1.314) : sauf les redirections d'une page concurrente choisies
+            // dans l'ecran des conflits (origine « cocon » sans « trashed » dans les notes) : elles
+            // visent EXPRES une page encore en ligne. Le filet les ignorait, le choix du client ne
+            // faisait donc rien (mesure : 200 au lieu de 301).
+            $hts_fusion_voulue = 'cocon' === ( $redirect['origin'] ?? '' ) && false === stripos( (string) ( $redirect['notes'] ?? '' ), 'trashed' );
+            if ( ( $redirect['origin'] ?? '' ) !== 'manual' && ! $hts_fusion_voulue ) {
                 // v1.1.18 : origine du site + chemin demande. home_url( $request_path ) doublait le
                 // dossier d'un site en sous-repertoire (« /wp/wp/x/ ») : le filet ne resolvait rien.
                 $live_id = htsfree_url_to_postid( untrailingslashit( (string) preg_replace( '#^(https?://[^/]+).*$#i', '$1', home_url( '/' ) ) ) . $request_path );
                 if ( $live_id > 0 ) {
                     $live_post = get_post( $live_id );
                     if ( $live_post && $live_post->post_status === 'publish' ) {
+                        // v1.1.19 (report du payant 4.1.314) : une regle « corbeille » ou « changement
+                        // d'adresse » perimee est desactivee une fois (visible dans l'ecran Redirections),
+                        // au lieu d'etre ignoree a chaque visite en restant affichee comme active.
+                        if ( self::regle_d_adresse_liberee( $redirect ) ) {
+                            self::desactiver_regles_liberees( array( (int) $redirect['id'] ), self::normalize_url( $request_path ) );
+                            return;
+                        }
                         if ( function_exists( 'htsfree_add_log' ) ) {
                             htsfree_add_log( sprintf( 'Redirect skipped: %s resolves to published post #%d (stale rule #%d ignored)', $request_path, $live_id, (int) $redirect['id'] ), 'info', 'redirects' );
                         }
@@ -1911,6 +1931,16 @@ HTSJS;
             $old_path = '/' . $old_slug . '/';
         }
 
+        // v1.1.19 (report du payant 4.1.314) : l'ancienne adresse est deja occupee par un AUTRE
+        // contenu publie : pas de redirection qui le rendrait inaccessible.
+        $hts_occupant = self::contenu_publie_a( $old_path, $post_id );
+        if ( $hts_occupant ) {
+            if ( function_exists( 'htsfree_add_log' ) ) {
+                htsfree_add_log( sprintf( 'Slug changed: "%s" → "%s", no 301: %s is used by published content #%d', $post_before->post_name, $post_after->post_name, $old_path, $hts_occupant ), 'info', 'redirects' );
+            }
+            return;
+        }
+
         // V4 alpha.6 (R-78, tranché Eric) : l'auto-301 au changement de slug est CONSERVÉE
         // (protection anti-404). L'historisation dans l'Audit Trail n'existe pas dans le
         // plugin gratuit ; la création reste tracée via hts_add_log ci-dessous.
@@ -2011,6 +2041,99 @@ HTSJS;
      * règle masquerait la page vivante à son propre permalien et enverrait une 301 à Google.
      * Le filet runtime de handle_request couvre en plus les règles obsolètes non exactes.
      */
+    /**
+     * v1.1.19 (report du payant 4.1.314) — Regle posee parce qu'une adresse s'est liberee : mise a la
+     * corbeille (origine « cocon », notes « Post trashed ... », voir on_post_trash) ou changement
+     * d'adresse (« slug_change »). Les redirections de pages concurrentes ecrivent aussi « cocon »,
+     * mais visent expres une page en ligne : leurs notes ne portent pas « trashed ».
+     */
+    /**
+     * v1.1.19 (report du payant 4.1.314) — Identifiant du contenu publie dont l'adresse est
+     * EXACTEMENT $path (0 sinon), en ignorant $sauf_id.
+     */
+    private static function contenu_publie_a( $path, $sauf_id = 0 ) {
+        $cible   = self::normalize_url( $path );
+        $origine = untrailingslashit( (string) preg_replace( '#^(https?://[^/]+).*$#i', '$1', home_url( '/' ) ) );
+        $id      = (int) url_to_postid( $origine . $cible );
+        if ( ! $id || (int) $sauf_id === $id || 'publish' !== get_post_status( $id ) ) {
+            return 0;
+        }
+        $lien = get_permalink( $id );
+        if ( ! $lien || self::normalize_url( (string) wp_parse_url( $lien, PHP_URL_PATH ) ) !== $cible ) {
+            return 0;
+        }
+        return $id;
+    }
+
+    private static function regle_d_adresse_liberee( $rule ) {
+        $origin = (string) ( $rule['origin'] ?? '' );
+        if ( 'slug_change' === $origin ) {
+            return true;
+        }
+        return 'cocon' === $origin && false !== stripos( (string) ( $rule['notes'] ?? '' ), 'trashed' );
+    }
+
+    /**
+     * Desactive (enabled = 0, jamais de suppression) des regles d'adresse liberee, avec une trace.
+     */
+    private static function desactiver_regles_liberees( array $ids, $chemin ) {
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_RULES;
+        $n     = 0;
+        foreach ( $ids as $id ) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table; values bound by $wpdb->update(); the rules cache is invalidated right below.
+            $n += (int) $wpdb->update( $table, array( 'enabled' => 0 ), array( 'id' => (int) $id, 'enabled' => 1 ) );
+        }
+        if ( ! $n ) {
+            return 0;
+        }
+        wp_cache_delete( 'htsfree_redirect_regex_rules', 'htsfree_redirects' );
+        delete_transient( 'htsfree_redirect_regex_rules' );
+        if ( function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log( sprintf( 'Address %s is used again by published content: %d automatic redirect(s) disabled (#%s)', $chemin, $n, implode( ', #', array_map( 'intval', $ids ) ) ), 'success', 'redirects' );
+        }
+        return $n;
+    }
+
+    /**
+     * transition_post_status — un contenu passe (ou reste) publie : les regles « corbeille » et
+     * « changement d'adresse » posees sur SON adresse ne doivent plus le cacher (produit recree au
+     * meme slug, page restauree qui repasse par le brouillon, nouvelle page a l'ancien nom).
+     */
+    public function liberer_adresse_publiee( $new_status, $old_status, $post ) {
+        if ( 'publish' !== $new_status || ! ( $post instanceof WP_Post ) ) {
+            return;
+        }
+        if ( wp_is_post_revision( $post ) || wp_is_post_autosave( $post ) || ! is_post_type_viewable( $post->post_type ) ) {
+            return;
+        }
+        if ( '__trashed' === substr( (string) $post->post_name, -9 ) ) {
+            return;
+        }
+        $lien   = get_permalink( $post );
+        $chemin = $lien ? (string) wp_parse_url( $lien, PHP_URL_PATH ) : '';
+        if ( '' === trim( $chemin, '/' ) ) {
+            return;
+        }
+        global $wpdb;
+        $table = $wpdb->prefix . self::TABLE_RULES;
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom plugin table; the table name is an internal constant and the value is bound via $wpdb->prepare().
+        $regles = $wpdb->get_results( $wpdb->prepare(
+            "SELECT id, origin, notes FROM {$table} WHERE enabled = 1 AND is_regex = 0 AND source_hash = %s",
+            md5( self::normalize_url( $chemin ) )
+        ), ARRAY_A );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        $ids = array();
+        foreach ( (array) $regles as $r ) {
+            if ( self::regle_d_adresse_liberee( $r ) ) {
+                $ids[] = (int) $r['id'];
+            }
+        }
+        if ( $ids ) {
+            self::desactiver_regles_liberees( $ids, self::normalize_url( $chemin ) );
+        }
+    }
+
     public function on_post_untrash( $post_id ) {
         $post = get_post( $post_id );
         if ( ! $post ) return;
@@ -2134,6 +2257,28 @@ HTSJS;
                 htsfree_add_log( 'Blocked self-redirect: ' . $source_clean, 'warning', 'redirects' );
             }
             return 0;
+        }
+
+        // ── v1.1.19 (report du payant 4.1.314) — une regle posee par le client (manuelle) ou reprise
+        // de son ancienne extension (import) n'est jamais ecrasee par une ecriture automatique. Avant :
+        // l'« upsert » plus bas remplacait sa cible sans rien dire (mesure : regle manuelle /x/ vers
+        // /cart/, puis ecriture automatique sur /x/ : la regle servait /shop/). Controle AVANT toute
+        // autre ecriture : une regle refusee ne doit rien modifier ailleurs.
+        // v1.1.19 (report du payant 4.1.318) — seulement les ecritures AUTOMATIQUES (sans clic) :
+        // changement d'adresse, corbeille, fusion automatique, redirection automatique d'une 404.
+        $hts_ecriture_auto = in_array( (string) $origin, array( 'slug_change', 'cannib_merge', 'ai_auto' ), true )
+            || ( 'cocon' === (string) $origin && false !== stripos( (string) $notes, 'trashed' ) );
+        if ( $hts_ecriture_auto ) {
+            $hts_proprio = $wpdb->get_row( $wpdb->prepare(
+                "SELECT id, origin FROM {$table} WHERE source_hash = %s LIMIT 1",
+                md5( $source_clean )
+            ), ARRAY_A );
+            if ( $hts_proprio && in_array( (string) $hts_proprio['origin'], array( 'manual', 'import' ), true ) ) {
+                if ( function_exists( 'htsfree_add_log' ) ) {
+                    htsfree_add_log( sprintf( 'Automatic redirect (%s) not written on %s: the site owner rule #%d (%s) is kept', $origin, $source_clean, (int) $hts_proprio['id'], $hts_proprio['origin'] ), 'info', 'redirects' );
+                }
+                return false;
+            }
         }
 
         // ── v4.1.43 (round 2) ANTI-BOUCLE RECIPROQUE (L3-F1, CRITIQUE) ──
@@ -3655,6 +3800,12 @@ HTSJS;
             $type   = isset( $row[2] ) ? (int) $row[2] : 301;
             $regex  = isset( $row[3] ) ? (int) $row[3] : 0;
             $notes  = isset( $row[4] ) ? trim( $row[4] ) : 'Import CSV';
+            // v1.1.19 : marque « [csv] », seule facon de distinguer une regle importee par CSV (qui
+            // n'existe que chez nous, donc ne cede jamais la main) d'une copie de regle d'une autre
+            // extension (voir handle_request()). Une note deja marquee est gardee telle quelle.
+            if ( 0 !== strpos( $notes, '[csv]' ) && 0 !== strpos( $notes, '[src=' ) ) {
+                $notes = '[csv] ' . $notes;
+            }
             // v1.0.9 (2e passe) — honorer la colonne 'enabled' (index 7 de l'export) si présente :
             // sans ça, une règle volontairement désactivée revenait ACTIVE après un cycle
             // export/import. Défaut = actif (CSV utilisateur à ≤5 colonnes → rétro-compatible).

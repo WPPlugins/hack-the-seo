@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
- * Version:           1.1.18
+ * Version:           1.1.19
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.18' );
+define( 'HTSFREE_VERSION', '1.1.19' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -886,6 +886,8 @@ function htsfree_load_modules() {
 		'includes/class-hts-mcp-autoloader.php',
 		// Point de passage unique des liens sortants et de leur attribution.
 		'includes/class-hts-attribution.php',
+		// v1.1.19 : recommander le plugin (e-mail, LinkedIn, lien), envoye par l'utilisateur lui-meme.
+		'includes/class-hts-recommend.php',
 	);
 
 	$modules = array(
@@ -964,6 +966,10 @@ function htsfree_load_modules() {
 		if ( file_exists( $path ) ) {
 			require_once $path;
 		}
+	}
+	// v1.1.19 : avant la desactivation, prevenir et donner les redirections (ecran Extensions).
+	if ( is_admin() && file_exists( HTSFREE_PATH . 'includes/class-hts-desactivation.php' ) ) {
+		require_once HTSFREE_PATH . 'includes/class-hts-desactivation.php';
 	}
 
 	htsfree_init_modules();
@@ -1519,6 +1525,24 @@ function htsfree_onboarding_handle() {
 		$hts_onb_applied['social'] = true;
 	}
 
+	// v1.1.19 : les deux cases de fin de formulaire. Une case COCHEE allume ; une
+	// case decochee ne touche a rien (elle n'eteint pas un reglage fait ailleurs).
+	if ( ! empty( $_POST['htsfree_onb_report'] ) && class_exists( 'HTSFree_Weekly_Report' ) && ! HTSFree_Weekly_Report::admin_abonne() ) {
+		update_option( 'htsfree_wr_enabled', '1' );
+		$hts_onb_applied['report'] = true;
+	}
+	if ( ! empty( $_POST['htsfree_onb_ai_buttons'] ) && class_exists( 'HTSFree_AI_Explore' ) && false === get_option( HTSFree_AI_Explore::OPTION ) ) {
+		$hts_onb_aiexp         = HTSFree_AI_Explore::settings();
+		$hts_onb_aiexp['auto'] = '1';
+		update_option( HTSFree_AI_Explore::OPTION, $hts_onb_aiexp );
+		$hts_onb_applied['ai_buttons'] = true;
+	}
+	// Troisieme case : les conseils GEO par e-mail. Un seul chemin d'inscription,
+	// celui de l'encart du guide (consentement enregistre, double confirmation Klaviyo).
+	if ( ! empty( $_POST['htsfree_onb_conseils'] ) && class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'inscrire_depuis_assistant' ) ) {
+		$hts_onb_applied['conseils'] = HTSFree_Optin::inscrire_depuis_assistant( (string) wp_get_current_user()->user_email ) ? 'ok' : 'erreur';
+	}
+
 	// Récapitulatif stocké hors URL : il ne peut pas être forgé à la main.
 	set_transient( 'htsfree_onb_applied_' . get_current_user_id(), $hts_onb_applied, 15 * MINUTE_IN_SECONDS );
 
@@ -1970,6 +1994,33 @@ function htsfree_migrer_prefixe_options() {
 	 */
 	$hts_garder = function_exists( 'htsfree_paid_is_installed' ) && htsfree_paid_is_installed();
 
+	/*
+	 * v1.1.19 — plus de reprise SILENCIEUSE de reglages sensibles (retrait de prefixe, robots,
+	 * robots.txt, noindex d'archives, canoniques, hreflang, cohabitation). Mesure avant ce
+	 * correctif : un site qui servait /product-category/snap/ sous le gratuit est passe a /snap/
+	 * (et l'ancienne adresse en 301) a la mise a jour, sans rien afficher, parce qu'un reglage de
+	 * la version Pro etait reste en base.
+	 *  - Les cles hts_* viennent de la version Pro quand elle a laisse sa marque hts_light_version.
+	 *    Elles ne sont alors JAMAIS effacees (elles sont a elle, meme si elle n'est plus installee).
+	 *  - Un reglage sensible de la version Pro n'est repris d'office que si la Pro etait active
+	 *    juste avant (ses valeurs etaient celles servies en ligne) ET que le gratuit ne tournait pas
+	 *    deja sur ce site. Sinon il est PROPOSE : liste dans un avis, repris sur clic.
+	 *  - Tout ce qui est repris est trace (htsfree_reglages_repris) et affiche au client.
+	 */
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- lecture unique au moment de la migration ; get_option() passerait par les filtres.
+	$hts_donnees_pro = null !== $wpdb->get_var( $wpdb->prepare( "SELECT option_name FROM {$wpdb->options} WHERE option_name = %s LIMIT 1", 'hts_light_version' ) );
+	$hts_recent      = (array) get_option( 'recently_activated', array() );
+	$hts_pro_quand   = (int) ( $hts_recent['hacktheseo/hack-the-seo-light.php'] ?? 0 );
+	$hts_pro_en_ligne = $hts_pro_quand > 0 && $hts_pro_quand >= time() - 2 * DAY_IN_SECONDS;
+	$hts_rejeu       = '' !== $hts_verrou;
+	if ( $hts_donnees_pro ) {
+		$hts_garder = true;
+	}
+	$hts_sensibles = htsfree_reglages_sensibles();
+	$hts_reprises  = array();
+	$hts_proposees = array();
+
 	$hts_paires = array(
 		'hts_activity_logs' => 'htsfree_activity_logs',
 		'hts_migration_notice_dismissed' => 'htsfree_migration_notice_dismissed',
@@ -2067,6 +2118,7 @@ function htsfree_migrer_prefixe_options() {
 		'hts_toc_style' => 'htsfree_toc_style',
 		'hts_twitter_handle' => 'htsfree_twitter_handle',
 		'hts_woo_strip_category_base' => 'htsfree_woo_strip_category_base',
+		'hts_woo_strip_product_base' => 'htsfree_woo_strip_product_base',
 	);
 
 	foreach ( $hts_paires as $hts_ancien => $hts_neuf ) {
@@ -2075,14 +2127,35 @@ function htsfree_migrer_prefixe_options() {
 			continue;
 		}
 		if ( null === get_option( $hts_neuf, null ) ) {
+			// v1.1.19 : reglage sensible de la version Pro, ni en ligne ni attendu : propose seulement.
+			if ( $hts_donnees_pro && in_array( $hts_neuf, $hts_sensibles, true ) && ( $hts_rejeu || ! $hts_pro_en_ligne ) ) {
+				$hts_proposees[ $hts_neuf ] = $hts_val;
+				continue;
+			}
 			// Reporter l'autoload de la ligne d'origine : le forcer a false
 			// sortait du cache d'options des cles lues a chaque requete, et
 			// ajoutait une requete SQL par cle et par page.
 			update_option( $hts_neuf, $hts_val, htsfree_option_autoload( $hts_ancien ) );
+			$hts_reprises[ $hts_neuf ] = $hts_val;
 		}
 		if ( ! $hts_garder ) {
 			delete_option( $hts_ancien );
 		}
+	}
+
+	// v1.1.19 : trace visible, lue par l'avis et l'ecran des reglages (seulement quand les reglages
+	// viennent de la version Pro : la migration des anciennes cles du gratuit lui-meme n'est pas une reprise).
+	if ( $hts_donnees_pro && ( $hts_reprises || $hts_proposees ) ) {
+		update_option(
+			'htsfree_reglages_repris',
+			array(
+				'date'      => current_time( 'mysql' ),
+				'reprises'  => $hts_reprises,
+				'proposees' => $hts_proposees,
+				'vu'        => 0,
+			),
+			true
+		);
 	}
 
 	if ( $hts_garder ) {
@@ -2133,6 +2206,210 @@ function htsfree_migrer_prefixe_options() {
 	// v1.1.18 : autoload, ce verrou est lu a chaque requete.
 	update_option( 'htsfree_prefixe_migre', HTSFREE_VERSION, true );
 }
+
+/**
+ * v1.1.19 — Options dont un changement modifie les ADRESSES du site : les caches qui publient des
+ * adresses (llms.txt, llms-full.txt, plan de site) sont vides quand l'une d'elles change.
+ * Pas « rewrite_rules » : certaines extensions la reecrivent a chaque visite, et les caches
+ * seraient alors recalcules sans arret.
+ *
+ * @return string[]
+ */
+function htsfree_options_adresses() {
+	return array(
+		'permalink_structure', 'category_base', 'tag_base', 'woocommerce_permalinks',
+		'htsfree_strip_category_base', 'htsfree_strip_tag_base', 'htsfree_woo_strip_category_base',
+		'htsfree_woo_strip_product_base',
+	);
+}
+
+/**
+ * v1.1.19 — Reglages SENSIBLES (cles du gratuit) : ils changent les adresses, ce que Google indexe,
+ * ou qui ecrit les balises. Jamais repris en silence depuis la version Pro (voir la migration).
+ *
+ * @return string[]
+ */
+function htsfree_reglages_sensibles() {
+	return array(
+		'htsfree_strip_category_base', 'htsfree_strip_tag_base', 'htsfree_woo_strip_category_base',
+		'htsfree_woo_strip_product_base', 'htsfree_robots_global', 'htsfree_robotstxt_custom', 'htsfree_noindex_empty_archives',
+		'htsfree_canonical_settings', 'htsfree_hreflang', 'htsfree_compat_settings',
+		'htsfree_coexistence', 'htsfree_coexistence_reviewed',
+	);
+}
+
+/**
+ * v1.1.19 — Libelle client d'un reglage repris.
+ *
+ * @param string $cle Cle htsfree_*.
+ * @return string
+ */
+function htsfree_reglage_libelle( $cle ) {
+	$l = array(
+		'htsfree_strip_category_base'     => __( 'Remove /category/ from category URLs', 'hack-the-seo' ),
+		'htsfree_strip_tag_base'          => __( 'Remove /tag/ from tag URLs', 'hack-the-seo' ),
+		'htsfree_woo_strip_category_base' => __( 'Remove the base from product category URLs', 'hack-the-seo' ),
+		'htsfree_woo_strip_product_base'  => __( 'Remove the base from product URLs', 'hack-the-seo' ),
+		'htsfree_robots_global'           => __( 'Archive indexing (robots)', 'hack-the-seo' ),
+		'htsfree_robotstxt_custom'        => __( 'Custom robots.txt file', 'hack-the-seo' ),
+		'htsfree_noindex_empty_archives'  => __( 'Empty archives set to noindex', 'hack-the-seo' ),
+		'htsfree_canonical_settings'      => __( 'Canonical URL settings', 'hack-the-seo' ),
+		'htsfree_hreflang'                => __( 'Language tags (hreflang)', 'hack-the-seo' ),
+		'htsfree_compat_settings'         => __( 'Coexistence with another SEO plugin', 'hack-the-seo' ),
+		'htsfree_coexistence'             => __( 'Coexistence with another SEO plugin', 'hack-the-seo' ),
+		'htsfree_coexistence_reviewed'    => __( 'Coexistence choice already reviewed', 'hack-the-seo' ),
+	);
+	return isset( $l[ $cle ] ) ? $l[ $cle ] : $cle;
+}
+
+/**
+ * v1.1.19 — Valeur lisible.
+ *
+ * @param mixed $v Valeur.
+ * @return string
+ */
+function htsfree_reglage_valeur( $v ) {
+	if ( is_array( $v ) ) {
+		/* translators: %d: number of values in a detailed setting. */
+		return sprintf( __( 'detailed setting (%d values)', 'hack-the-seo' ), count( $v ) );
+	}
+	if ( '1' === (string) $v ) {
+		return __( 'on', 'hack-the-seo' );
+	}
+	if ( '0' === (string) $v || '' === (string) $v ) {
+		return __( 'off', 'hack-the-seo' );
+	}
+	return mb_substr( (string) $v, 0, 80 );
+}
+
+/**
+ * v1.1.19 — Bloc HTML (phrase + listes + boutons) des reglages repris de la version Pro.
+ *
+ * @return string HTML echappe, vide s'il n'y a rien a montrer.
+ */
+function htsfree_reglages_repris_html() {
+	$t = get_option( 'htsfree_reglages_repris', false );
+	if ( ! is_array( $t ) || ( empty( $t['reprises'] ) && empty( $t['proposees'] ) ) ) {
+		return '';
+	}
+	$sensibles = htsfree_reglages_sensibles();
+	$url       = admin_url( 'admin-post.php' );
+	$lien      = function ( $faire, $cle ) use ( $url ) {
+		return esc_url( wp_nonce_url( add_query_arg( array( 'action' => 'htsfree_reglages_repris', 'faire' => $faire, 'cle' => $cle ), $url ), 'htsfree_reglages_repris' ) );
+	};
+	$n_repris  = 0;
+	$repris    = '';
+	foreach ( (array) $t['reprises'] as $cle => $val ) {
+		if ( ! in_array( $cle, $sensibles, true ) ) {
+			++$n_repris;
+			continue;
+		}
+		$repris .= '<li><strong>' . esc_html( htsfree_reglage_libelle( $cle ) ) . '</strong>: ' . esc_html( htsfree_reglage_valeur( $val ) ) . '</li>';
+	}
+	$h = '<p>' . esc_html(
+		sprintf(
+			/* translators: 1: date, 2: number of settings taken over. */
+			__( 'On %1$s, %2$d setting(s) left by Hack The SEO Pro were taken over, so that your site keeps working as before.', 'hack-the-seo' ),
+			mysql2date( get_option( 'date_format' ), (string) $t['date'] ),
+			count( (array) $t['reprises'] )
+		)
+	) . '</p>';
+	if ( $repris ) {
+		$h .= '<p>' . esc_html__( 'Among them, these settings change your URLs or what Google indexes:', 'hack-the-seo' ) . '</p><ul style="list-style:disc;padding-left:20px">' . $repris . '</ul>';
+	}
+	if ( ! empty( $t['proposees'] ) ) {
+		$h .= '<p><strong>' . esc_html__( 'Not taken over, waiting for your decision:', 'hack-the-seo' ) . '</strong> ' . esc_html__( 'these settings change your URLs or what Google indexes, and Hack The SEO Pro was no longer active on this site.', 'hack-the-seo' ) . '</p><ul style="list-style:disc;padding-left:20px">';
+		foreach ( (array) $t['proposees'] as $cle => $val ) {
+			$h .= '<li><strong>' . esc_html( htsfree_reglage_libelle( $cle ) ) . '</strong>: ' . esc_html( htsfree_reglage_valeur( $val ) )
+				. ' <a class="button button-small button-primary" href="' . $lien( 'reprendre', $cle ) . '">' . esc_html__( 'Take over this setting', 'hack-the-seo' ) . '</a>'
+				. ' <a class="button button-small" href="' . $lien( 'ignorer', $cle ) . '">' . esc_html__( 'Do not take it over', 'hack-the-seo' ) . '</a></li>';
+		}
+		$h .= '</ul>';
+	}
+	if ( empty( $t['vu'] ) ) {
+		$h .= '<p><a class="button button-small" href="' . $lien( 'vu', '' ) . '">' . esc_html__( 'Got it, hide this message', 'hack-the-seo' ) . '</a></p>';
+	}
+	return $h;
+}
+
+/**
+ * v1.1.19 — Avis d'administration tant que la liste n'a pas ete vue ou qu'un reglage attend.
+ */
+function htsfree_reglages_repris_avis() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+	$t = get_option( 'htsfree_reglages_repris', false );
+	if ( ! is_array( $t ) || ( ! empty( $t['vu'] ) && empty( $t['proposees'] ) ) ) {
+		return;
+	}
+	$h = htsfree_reglages_repris_html();
+	if ( '' === $h ) {
+		return;
+	}
+	echo '<div class="notice notice-warning"><p><strong>Hack The SEO</strong></p>' . $h . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in htsfree_reglages_repris_html().
+}
+
+/**
+ * v1.1.19 — admin-post.php?action=htsfree_reglages_repris&faire=reprendre|ignorer|vu&cle=…
+ */
+function htsfree_reglages_repris_action() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'Access denied.', 'hack-the-seo' ) );
+	}
+	check_admin_referer( 'htsfree_reglages_repris' );
+	$t     = get_option( 'htsfree_reglages_repris', false );
+	$faire = isset( $_GET['faire'] ) ? sanitize_key( wp_unslash( $_GET['faire'] ) ) : '';
+	$cle   = isset( $_GET['cle'] ) ? sanitize_key( wp_unslash( $_GET['cle'] ) ) : '';
+	if ( is_array( $t ) ) {
+		if ( 'vu' === $faire ) {
+			$t['vu'] = 1;
+		} elseif ( isset( $t['proposees'][ $cle ] ) && in_array( $cle, htsfree_reglages_sensibles(), true ) ) {
+			if ( 'reprendre' === $faire ) {
+				update_option( $cle, $t['proposees'][ $cle ] );
+				$t['reprises'][ $cle ] = $t['proposees'][ $cle ];
+				if ( in_array( $cle, array( 'htsfree_strip_category_base', 'htsfree_strip_tag_base', 'htsfree_woo_strip_category_base', 'htsfree_woo_strip_product_base' ), true ) ) {
+					update_option( 'htsfree_permalinks_flush_needed', '1' );
+				}
+				// Fiches sans /product/ : releve des collisions et controle des fiches, avec retour arriere.
+				if ( 'htsfree_woo_strip_product_base' === $cle && '1' === (string) $t['proposees'][ $cle ] && class_exists( 'HTSFree_Permalinks' ) ) {
+					HTSFree_Permalinks::verifier_fiches_courtes( true );
+				}
+				if ( function_exists( 'htsfree_add_log' ) ) {
+					htsfree_add_log( 'Setting taken over from Hack The SEO Pro at the site owner request: ' . $cle, 'success', 'core' );
+				}
+			}
+			unset( $t['proposees'][ $cle ] );
+		}
+		update_option( 'htsfree_reglages_repris', $t, true );
+	}
+	wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() );
+	exit;
+}
+
+if ( is_admin() ) {
+	add_action( 'admin_notices', 'htsfree_reglages_repris_avis' );
+	add_action( 'admin_post_htsfree_reglages_repris', 'htsfree_reglages_repris_action' );
+}
+
+/**
+ * v1.1.19 — Reparation automatique des valeurs abimees par un ancien import : planifiee une seule fois
+ * (marque autoloadee, aucune requete une fois posee), depuis l'administration seulement.
+ */
+function htsfree_planifier_reparation_import() {
+	if ( is_admin() && false === get_option( 'htsfree_import_repair_auto', false ) && ! wp_next_scheduled( 'htsfree_import_repair_auto' ) ) {
+		wp_schedule_single_event( time() + 120, 'htsfree_import_repair_auto' );
+	}
+}
+add_action( 'admin_init', 'htsfree_planifier_reparation_import' );
+add_action(
+	'htsfree_import_repair_auto',
+	function () {
+		if ( class_exists( 'HTSFree_Migration_Wizard' ) && method_exists( 'HTSFree_Migration_Wizard', 'reparation_automatique' ) ) {
+			HTSFree_Migration_Wizard::reparation_automatique();
+		}
+	}
+);
 
 function htsfree_maybe_upgrade() {
 

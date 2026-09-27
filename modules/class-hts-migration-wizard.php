@@ -37,33 +37,33 @@ class HTSFree_Migration_Wizard {
     private static $meta_map = array(
         'rank_math' => array(
             'robots'      => array( 'source' => 'rank_math_robots',           'target' => '_hts_robots_meta',       'type' => 'robots' ),
-            'canonical'   => array( 'source' => 'rank_math_canonical_url',    'target' => '_hts_canonical_url',     'type' => 'string' ),
+            'canonical'   => array( 'source' => 'rank_math_canonical_url',    'target' => '_hts_canonical_url',     'type' => 'url' ),
             'focus_kw'    => array( 'source' => 'rank_math_focus_keyword',    'target' => '_hts_focus_keyword',     'type' => 'string' ),
             'pillar'      => array( 'source' => 'rank_math_pillar_content',   'target' => '_hts_pillar',            'type' => 'bool' ),
             'meta_title'  => array( 'source' => 'rank_math_title',            'target' => '_hts_meta_title',        'type' => 'string' ),
             'meta_desc'   => array( 'source' => 'rank_math_description',      'target' => '_hts_meta_description',  'type' => 'string' ),
             'og_title'    => array( 'source' => 'rank_math_facebook_title',   'target' => '_hts_og_title',          'type' => 'string' ),
             'og_desc'     => array( 'source' => 'rank_math_facebook_description', 'target' => '_hts_og_description','type' => 'string' ),
-            'og_image'    => array( 'source' => 'rank_math_facebook_image',   'target' => '_hts_og_image',          'type' => 'string' ),
+            'og_image'    => array( 'source' => 'rank_math_facebook_image',   'target' => '_hts_og_image',          'type' => 'url' ),
             'tw_title'    => array( 'source' => 'rank_math_twitter_title',    'target' => '_hts_twitter_title',     'type' => 'string' ),
             'tw_desc'     => array( 'source' => 'rank_math_twitter_description','target' => '_hts_twitter_description','type' => 'string' ),
         ),
         'yoast' => array(
             'robots_noindex'  => array( 'source' => '_yoast_wpseo_meta-robots-noindex',  'target' => '_hts_robots_meta',       'type' => 'yoast_robots' ),
             'robots_nofollow' => array( 'source' => '_yoast_wpseo_meta-robots-nofollow', 'target' => '_hts_robots_meta',       'type' => 'yoast_robots' ),
-            'canonical'       => array( 'source' => '_yoast_wpseo_canonical',            'target' => '_hts_canonical_url',     'type' => 'string' ),
+            'canonical'       => array( 'source' => '_yoast_wpseo_canonical',            'target' => '_hts_canonical_url',     'type' => 'url' ),
             'focus_kw'        => array( 'source' => '_yoast_wpseo_focuskw',              'target' => '_hts_focus_keyword',     'type' => 'string' ),
             'pillar'          => array( 'source' => '_yoast_wpseo_is_cornerstone',       'target' => '_hts_pillar',            'type' => 'bool' ),
             'meta_title'      => array( 'source' => '_yoast_wpseo_title',                'target' => '_hts_meta_title',        'type' => 'string' ),
             'meta_desc'       => array( 'source' => '_yoast_wpseo_metadesc',             'target' => '_hts_meta_description',  'type' => 'string' ),
             'og_title'        => array( 'source' => '_yoast_wpseo_opengraph-title',      'target' => '_hts_og_title',          'type' => 'string' ),
             'og_desc'         => array( 'source' => '_yoast_wpseo_opengraph-description','target' => '_hts_og_description',    'type' => 'string' ),
-            'og_image'        => array( 'source' => '_yoast_wpseo_opengraph-image',      'target' => '_hts_og_image',          'type' => 'string' ),
+            'og_image'        => array( 'source' => '_yoast_wpseo_opengraph-image',      'target' => '_hts_og_image',          'type' => 'url' ),
             'tw_title'        => array( 'source' => '_yoast_wpseo_twitter-title',        'target' => '_hts_twitter_title',     'type' => 'string' ),
             'tw_desc'         => array( 'source' => '_yoast_wpseo_twitter-description',  'target' => '_hts_twitter_description','type' => 'string' ),
         ),
         'aioseo' => array(
-            'canonical'  => array( 'source' => '_aioseo_canonical_url',   'target' => '_hts_canonical_url',     'type' => 'string' ),
+            'canonical'  => array( 'source' => '_aioseo_canonical_url',   'target' => '_hts_canonical_url',     'type' => 'url' ),
             'focus_kw'   => array( 'source' => '_aioseo_keywords',        'target' => '_hts_focus_keyword',     'type' => 'string' ),
             'pillar'     => array( 'source' => '_aioseo_pillar_content',  'target' => '_hts_pillar',            'type' => 'bool' ),
             'meta_title' => array( 'source' => '_aioseo_title',           'target' => '_hts_meta_title',        'type' => 'string' ),
@@ -72,13 +72,13 @@ class HTSFree_Migration_Wizard {
             'og_desc'    => array( 'source' => '_aioseo_og_description',  'target' => '_hts_og_description',    'type' => 'string' ),
         ),
         'seopress' => array(
-            'canonical'  => array( 'source' => '_seopress_robots_canonical',    'target' => '_hts_canonical_url',     'type' => 'string' ),
+            'canonical'  => array( 'source' => '_seopress_robots_canonical',    'target' => '_hts_canonical_url',     'type' => 'url' ),
             'focus_kw'   => array( 'source' => '_seopress_analysis_target_kw',  'target' => '_hts_focus_keyword',     'type' => 'string' ),
             'meta_title' => array( 'source' => '_seopress_titles_title',        'target' => '_hts_meta_title',        'type' => 'string' ),
             'meta_desc'  => array( 'source' => '_seopress_titles_desc',         'target' => '_hts_meta_description',  'type' => 'string' ),
             'og_title'   => array( 'source' => '_seopress_social_fb_title',     'target' => '_hts_og_title',          'type' => 'string' ),
             'og_desc'    => array( 'source' => '_seopress_social_fb_desc',      'target' => '_hts_og_description',    'type' => 'string' ),
-            'og_image'   => array( 'source' => '_seopress_social_fb_img',       'target' => '_hts_og_image',          'type' => 'string' ),
+            'og_image'   => array( 'source' => '_seopress_social_fb_img',       'target' => '_hts_og_image',          'type' => 'url' ),
         ),
     );
 
@@ -101,6 +101,9 @@ class HTSFree_Migration_Wizard {
         add_action( 'wp_ajax_htsfree_wizard_import_schema',    array( $this, 'ajax_import_schema' ) );
         add_action( 'wp_ajax_htsfree_wizard_deactivate',       array( $this, 'ajax_deactivate_competitor' ) );
         add_action( 'wp_ajax_htsfree_wizard_rollback',         array( $this, 'ajax_rollback' ) );
+        // v1.1.19 (report du payant 4.1.314) — reparation, sur clic, des valeurs abimees par un ancien import.
+        add_action( 'wp_ajax_htsfree_wizard_repair_imported',  array( $this, 'ajax_repair_imported' ) );
+        add_action( 'wp_ajax_htsfree_wizard_repair_undo',      array( $this, 'ajax_repair_undo' ) );
 
         // Show notice if competitor detected + no migration done
         add_action( 'admin_notices', array( $this, 'maybe_show_notice' ) );
@@ -410,7 +413,7 @@ class HTSFree_Migration_Wizard {
                 continue;
             }
 
-            update_post_meta( $post_id, $target_key, $hts_value );
+            update_post_meta( $post_id, $target_key, wp_slash( $hts_value ) ); // v1.1.19 : update_post_meta retire un niveau d'antislash
             $imported++;
         }
 
@@ -773,10 +776,249 @@ class HTSFree_Migration_Wizard {
         return array( 'valid' => true, 'reason' => '' );
     }
 
+    /**
+     * v1.1.19 (report du payant 4.1.314) — Texte repris d'une autre extension SEO : le meme nettoyage
+     * que sanitize_text_field() (UTF-8 valide, balises retirees, sauts de ligne et espaces resserres),
+     * SAUF la suppression des sequences « %xx ». sanitize_text_field() les efface, ce qui detruisait
+     * les variables des titres : « %%category%% » devenait « %tegory%% », « %date% » devenait « te% ».
+     * La sortie reste echappee a l'affichage, garder les « % » est sans risque.
+     */
+    public static function texte_importe( $value ) {
+        $filtre = wp_check_invalid_utf8( (string) $value );
+        if ( strpos( $filtre, '<' ) !== false ) {
+            $filtre = wp_pre_kses_less_than( $filtre );
+            $filtre = wp_strip_all_tags( $filtre, false );
+            $filtre = str_replace( "<\n", "&lt;\n", $filtre );
+        }
+        $filtre = preg_replace( '/[\r\n\t ]+/', ' ', $filtre );
+        return trim( (string) $filtre );
+    }
+
+    /**
+     * v1.1.19 (report du payant 4.1.314) — Adresse reprise (canonique, image de partage) :
+     * esc_url_raw(), qui garde les « %C3%A9 » d'une adresse accentuee (« /caf%C3%A9/ » devenait « /caf/ »).
+     */
+    public static function adresse_importee( $value ) {
+        return esc_url_raw( trim( (string) $value ) );
+    }
+
+    /**
+     * v1.1.19 (report du payant 4.1.314) — Repare les valeurs abimees par un import d'avant la 1.1.19,
+     * SANS rien deviner : une valeur n'est corrigee que si elle est EXACTEMENT la forme abimee
+     * (sanitize_text_field) de la valeur de l'autre extension encore en base, et que cette forme
+     * differe de la bonne. Une valeur retouchee depuis l'import ne correspond plus : pas touchee.
+     *
+     * @param bool $appliquer false = liste seulement (aucune ecriture), true = corrige.
+     * @return array { total, corriges, lignes[] (200 premieres) }
+     */
+    public static function reparer_valeurs_importees( $appliquer = false ) {
+        global $wpdb;
+        $lignes   = array();
+        $total    = 0;
+        $corriges = 0;
+        $sauve    = array();
+        $voir     = function ( $objet, $cle, $source, $avant, $apres ) use ( &$lignes, &$total ) {
+            $total++;
+            if ( count( $lignes ) < 200 ) {
+                $lignes[] = array( 'objet' => $objet, 'cle' => $cle, 'source' => $source, 'avant' => $avant, 'apres' => $apres );
+            }
+        };
+        $bonne = function ( $valeur, $type ) {
+            return 'url' === $type ? self::adresse_importee( $valeur ) : self::texte_importe( $valeur );
+        };
+        $pourcent = '%' . $wpdb->esc_like( '%' ) . '%';
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- One-off repair scan on core postmeta and the AIOSEO table; the table names come from $wpdb and fixed column names, every value is bound via $wpdb->prepare().
+        // 1. Metas de contenu.
+        $vus = array();
+        foreach ( self::$meta_map as $map ) {
+            foreach ( $map as $m ) {
+                if ( ! in_array( $m['type'], array( 'string', 'url' ), true ) ) {
+                    continue;
+                }
+                $k = $m['source'] . '>' . $m['target'];
+                if ( isset( $vus[ $k ] ) ) {
+                    continue;
+                }
+                $vus[ $k ] = true;
+                $rows = $wpdb->get_results( $wpdb->prepare(
+                    "SELECT h.post_id, h.meta_value AS hts, s.meta_value AS src
+                     FROM {$wpdb->postmeta} h
+                     JOIN {$wpdb->postmeta} s ON s.post_id = h.post_id AND s.meta_key = %s
+                     WHERE h.meta_key = %s AND s.meta_value LIKE %s
+                     LIMIT 5000",
+                    $m['source'], $m['target'], $pourcent
+                ) );
+                foreach ( (array) $rows as $r ) {
+                    $abimee = sanitize_text_field( (string) $r->src );
+                    $juste  = $bonne( (string) $r->src, $m['type'] );
+                    if ( (string) $r->hts !== $abimee || $abimee === $juste || '' === $juste ) {
+                        continue;
+                    }
+                    $voir( '#' . (int) $r->post_id, $m['target'], $m['source'], (string) $r->hts, $juste );
+                    if ( $appliquer && update_post_meta( (int) $r->post_id, $m['target'], wp_slash( $juste ), wp_slash( (string) $r->hts ) )
+                        && (string) get_post_meta( (int) $r->post_id, $m['target'], true ) === $juste ) {
+                        $corriges++;
+                        $sauve[] = array( (int) $r->post_id, $m['target'], (string) $r->hts, $juste );
+                    }
+                }
+            }
+        }
+
+        // 2. AIOSEO 4 : table wp_aioseo_posts.
+        $at = $wpdb->prefix . 'aioseo_posts';
+        if ( self::table_existe( $at ) ) {
+            $colonnes = array(
+                'title'         => array( '_hts_meta_title', 'string' ),
+                'description'   => array( '_hts_meta_description', 'string' ),
+                'canonical_url' => array( '_hts_canonical_url', 'url' ),
+            );
+            foreach ( $colonnes as $col => $cible ) {
+                // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- $col is one of the three fixed AIOSEO column names listed just above, never user input.
+                $rows = $wpdb->get_results( $wpdb->prepare(
+                    "SELECT a.post_id, a.{$col} AS src, h.meta_value AS hts FROM {$at} a
+                     JOIN {$wpdb->postmeta} h ON h.post_id = a.post_id AND h.meta_key = %s
+                     WHERE a.{$col} LIKE %s LIMIT 5000",
+                    $cible[0], $pourcent
+                ) );
+                foreach ( (array) $rows as $r ) {
+                    $abimee = sanitize_text_field( (string) $r->src );
+                    $juste  = $bonne( (string) $r->src, $cible[1] );
+                    if ( (string) $r->hts !== $abimee || $abimee === $juste || '' === $juste ) {
+                        continue;
+                    }
+                    $voir( '#' . (int) $r->post_id, $cible[0], 'aioseo_posts.' . $col, (string) $r->hts, $juste );
+                    if ( $appliquer && update_post_meta( (int) $r->post_id, $cible[0], wp_slash( $juste ), wp_slash( (string) $r->hts ) )
+                        && (string) get_post_meta( (int) $r->post_id, $cible[0], true ) === $juste ) {
+                        $corriges++;
+                        $sauve[] = array( (int) $r->post_id, $cible[0], (string) $r->hts, $juste );
+                    }
+                }
+            }
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+        // 3. Titre et description de l'accueil.
+        $rm     = (array) get_option( 'rank-math-options-titles', array() );
+        $yo     = (array) get_option( 'wpseo_titles', array() );
+        $sp     = (array) get_option( 'seopress_titles_option_name', array() );
+        $ai_raw = get_option( 'aioseo_options', '' );
+        $ai     = is_string( $ai_raw ) ? (array) json_decode( $ai_raw, true ) : (array) $ai_raw;
+        $sources = array(
+            'htsfree_home_title'       => array(
+                'rank-math homepage_title'      => $rm['homepage_title'] ?? '',
+                'wpseo_titles title-home-wpseo' => $yo['title-home-wpseo'] ?? '',
+                'seopress home_site_title'      => $sp['seopress_titles_home_site_title'] ?? '',
+                'aioseo siteTitle'              => $ai['searchAppearance']['global']['siteTitle'] ?? '',
+            ),
+            'htsfree_home_description' => array(
+                'rank-math homepage_description'   => $rm['homepage_description'] ?? '',
+                'wpseo_titles metadesc-home-wpseo' => $yo['metadesc-home-wpseo'] ?? '',
+            ),
+        );
+        foreach ( $sources as $option => $candidates ) {
+            $actuelle = (string) get_option( $option, '' );
+            if ( '' === $actuelle ) {
+                continue;
+            }
+            foreach ( $candidates as $nom => $src ) {
+                if ( ! is_string( $src ) || false === strpos( $src, '%' ) ) {
+                    continue;
+                }
+                $abimee = sanitize_text_field( $src );
+                $juste  = self::texte_importe( $src );
+                if ( $actuelle !== $abimee || $abimee === $juste || '' === $juste ) {
+                    continue;
+                }
+                $voir( '-', $option, $nom, $actuelle, $juste );
+                if ( $appliquer ) {
+                    update_option( $option, $juste );
+                    if ( (string) get_option( $option, '' ) === $juste ) {
+                        $corriges++;
+                        $sauve[] = array( 0, $option, $actuelle, $juste );
+                    }
+                }
+                break;
+            }
+        }
+
+        if ( $appliquer && $corriges ) {
+            $trace   = (array) get_option( 'htsfree_import_repair_backup', array() );
+            $trace[] = array( 'date' => current_time( 'mysql' ), 'valeurs' => array_slice( $sauve, 0, 2000 ) );
+            update_option( 'htsfree_import_repair_backup', array_slice( $trace, -5 ), false );
+            if ( function_exists( 'htsfree_add_log' ) ) {
+                htsfree_add_log( sprintf( 'SEO import: %d value(s) damaged by an earlier import repaired (title variables, accented URLs)', $corriges ), 'success', 'migration' );
+            }
+        }
+        return array( 'total' => $total, 'corriges' => $corriges, 'lignes' => $lignes );
+    }
+
+    /** v1.1.19 — marque de la reparation automatique (une seule passe par site, autoloadee : zero requete ensuite). */
+    const REPARATION_AUTO = 'htsfree_import_repair_auto';
+
+    /**
+     * v1.1.19 (report du payant 4.1.315) — Reparation AUTOMATIQUE, une fois par site, par une tache
+     * planifiee. Sure parce qu'elle ne devine rien (voir reparer_valeurs_importees()). La marque est
+     * posee AVANT de reparer : jamais de seconde passe. Anciennes valeurs gardees, retour arriere
+     * depuis l'assistant d'import.
+     */
+    public static function reparation_automatique() {
+        if ( false !== get_option( self::REPARATION_AUTO, false ) ) {
+            return;
+        }
+        add_option( self::REPARATION_AUTO, array( 'date' => current_time( 'mysql' ), 'etat' => 'en_cours' ), '', 'yes' );
+        $r = self::reparer_valeurs_importees( true );
+        update_option( self::REPARATION_AUTO, array( 'date' => current_time( 'mysql' ), 'etat' => 'fait', 'total' => (int) $r['total'], 'corriges' => (int) $r['corriges'] ), true );
+    }
+
+    /**
+     * v1.1.19 — Revient aux valeurs d'avant la derniere reparation. Une valeur n'est remise que si elle
+     * vaut encore la valeur reparee : une retouche faite depuis n'est jamais ecrasee.
+     *
+     * @return array { remises, gardees }
+     */
+    public static function annuler_derniere_reparation() {
+        $trace = (array) get_option( 'htsfree_import_repair_backup', array() );
+        if ( empty( $trace ) ) {
+            return array( 'remises' => 0, 'gardees' => 0 );
+        }
+        $i       = count( $trace ) - 1;
+        $remises = 0;
+        $gardees = 0;
+        foreach ( (array) $trace[ $i ]['valeurs'] as $v ) {
+            if ( ! isset( $v[3] ) ) {
+                ++$gardees;
+                continue;
+            }
+            list( $pid, $cle, $avant, $apres ) = $v;
+            if ( $pid > 0 ) {
+                $ok = (string) get_post_meta( (int) $pid, $cle, true ) === (string) $apres
+                    && update_post_meta( (int) $pid, $cle, wp_slash( (string) $avant ), wp_slash( (string) $apres ) );
+            } else {
+                $ok = 0 === strpos( $cle, 'htsfree_' ) && (string) get_option( $cle, '' ) === (string) $apres && update_option( $cle, $avant );
+            }
+            if ( $ok ) {
+                ++$remises;
+            } else {
+                ++$gardees;
+            }
+        }
+        $trace[ $i ]['annulee'] = current_time( 'mysql' );
+        update_option( 'htsfree_import_repair_backup', $trace, false );
+        if ( function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log( sprintf( 'SEO import: repair undone at the site owner request, %d value(s) restored, %d left (changed since)', $remises, $gardees ), 'info', 'migration' );
+        }
+        return array( 'remises' => $remises, 'gardees' => $gardees );
+    }
+
     private static function convert_meta_value( $value, $type, $plugin_slug ) {
         switch ( $type ) {
             case 'string':
-                return sanitize_text_field( $value );
+                return self::texte_importe( $value );
+
+            case 'url':
+                $url = self::adresse_importee( $value );
+                return '' === $url ? null : $url;
 
             case 'bool':
                 return ( $value === 'on' || $value === '1' || $value === 1 ) ? '1' : null;
@@ -801,7 +1043,7 @@ class HTSFree_Migration_Wizard {
                 return null;
 
             default:
-                return sanitize_text_field( $value );
+                return self::texte_importe( $value );
         }
     }
 
@@ -863,9 +1105,9 @@ class HTSFree_Migration_Wizard {
             $valeur = is_string( $row->valeur ) ? trim( $row->valeur ) : '';
             // Variables AIOSEO (« #post_title #separator_sa ») : non traduisibles ici, on saute.
             if ( '' === $valeur || preg_match( '/#[a-z]/i', $valeur ) ) { $skipped++; continue; }
-            $valeur = ( 'canonical' === $data_type ) ? esc_url_raw( $valeur ) : sanitize_text_field( $valeur );
+            $valeur = ( 'canonical' === $data_type ) ? esc_url_raw( $valeur ) : self::texte_importe( $valeur ); // v1.1.19 : garde les variables « %… »
             if ( '' === $valeur ) { $skipped++; continue; }
-            update_post_meta( $pid, $cible, $valeur );
+            update_post_meta( $pid, $cible, wp_slash( $valeur ) ); // v1.1.19 : wp_slash
             $imported++;
         }
         return array( 'imported' => $imported, 'skipped' => $skipped, 'done' => count( $rows ) < self::BATCH_SIZE );
@@ -1590,11 +1832,11 @@ class HTSFree_Migration_Wizard {
                 $opts = get_option( 'rank-math-options-titles', array() );
                 // Homepage
                 if ( ! empty( $opts['homepage_title'] ) && ! get_option( 'htsfree_home_title' ) ) {
-                    update_option( 'htsfree_home_title', sanitize_text_field( $opts['homepage_title'] ) );
+                    update_option( 'htsfree_home_title', self::texte_importe( $opts['homepage_title'] ) );
                     $imported[] = 'home_title';
                 } else { $skipped[] = 'home_title'; }
                 if ( ! empty( $opts['homepage_description'] ) && ! get_option( 'htsfree_home_description' ) ) {
-                    update_option( 'htsfree_home_description', sanitize_text_field( $opts['homepage_description'] ) );
+                    update_option( 'htsfree_home_description', self::texte_importe( $opts['homepage_description'] ) );
                     $imported[] = 'home_description';
                 } else { $skipped[] = 'home_description'; }
                 // Post title template
@@ -1643,11 +1885,11 @@ class HTSFree_Migration_Wizard {
                 // Yoast stocke le titre home dans `wpseo_titles.title-home-wpseo` (template) ou
                 // dans la page d'accueil statique. On lit le template si présent.
                 if ( ! empty( $titles['title-home-wpseo'] ) && ! get_option( 'htsfree_home_title' ) ) {
-                    update_option( 'htsfree_home_title', sanitize_text_field( $titles['title-home-wpseo'] ) );
+                    update_option( 'htsfree_home_title', self::texte_importe( $titles['title-home-wpseo'] ) );
                     $imported[] = 'home_title';
                 }
                 if ( ! empty( $titles['metadesc-home-wpseo'] ) && ! get_option( 'htsfree_home_description' ) ) {
-                    update_option( 'htsfree_home_description', sanitize_text_field( $titles['metadesc-home-wpseo'] ) );
+                    update_option( 'htsfree_home_description', self::texte_importe( $titles['metadesc-home-wpseo'] ) );
                     $imported[] = 'home_description';
                 }
                 // Yoast Facebook social URL
@@ -1696,7 +1938,7 @@ class HTSFree_Migration_Wizard {
                     $imported[] = 'separator';
                 }
                 if ( ! empty( $titles['seopress_titles_home_site_title'] ) && ! get_option( 'htsfree_home_title' ) ) {
-                    update_option( 'htsfree_home_title', sanitize_text_field( $titles['seopress_titles_home_site_title'] ) );
+                    update_option( 'htsfree_home_title', self::texte_importe( $titles['seopress_titles_home_site_title'] ) );
                     $imported[] = 'home_title';
                 }
                 $social = get_option( 'seopress_social_option_name', array() );
@@ -1718,7 +1960,7 @@ class HTSFree_Migration_Wizard {
                     }
                     $home_title = $opts['searchAppearance']['global']['siteTitle'] ?? '';
                     if ( $home_title && ! get_option( 'htsfree_home_title' ) ) {
-                        update_option( 'htsfree_home_title', sanitize_text_field( $home_title ) );
+                        update_option( 'htsfree_home_title', self::texte_importe( $home_title ) );
                         $imported[] = 'home_title';
                     }
                 }
@@ -2187,6 +2429,24 @@ class HTSFree_Migration_Wizard {
         }
 
         $plugin_files = HTSFree_Compat::get_plugin_files();
+        // v1.1.19 : extension connue mais INACTIVE (detectee par ses seules donnees en base) : il n'y a
+        // rien a desactiver. Avant, le client lisait « Unrecognized plugin: yoast » sur un site ou Yoast
+        // n'etait meme pas installe.
+        $connues = array(
+            'rank_math' => 'Rank Math',
+            'yoast'     => 'Yoast SEO',
+            'aioseo'    => 'All in One SEO',
+            'seopress'  => 'SEOPress',
+            'tsf'       => 'The SEO Framework',
+        );
+        if ( ! isset( $plugin_files[ $plugin_slug ] ) && isset( $connues[ $plugin_slug ] ) ) {
+            return array(
+                'success'          => true,
+                /* translators: %s: plugin name. */
+                'message'          => sprintf( __( '%s is not active on this site: there is nothing to deactivate.', 'hack-the-seo' ), $connues[ $plugin_slug ] ),
+                'already_inactive' => true,
+            );
+        }
         if ( ! isset( $plugin_files[ $plugin_slug ] ) ) {
             /* translators: %s: plugin slug. */
             return array( 'success' => false, 'error' => sprintf( __( 'Unrecognized plugin: %s', 'hack-the-seo' ), $plugin_slug ) );
@@ -2285,6 +2545,9 @@ class HTSFree_Migration_Wizard {
             }
 
             $data = array();
+            // v1.1.19 : une extension peut n'etre detectee que par ses DONNEES restees en base (repli
+            // ci-dessus). L'etape « desactiver » doit le savoir : on ne desactive pas ce qui ne tourne pas.
+            $actives = self::detect_plugins();
             foreach ( $plugins as $slug => $name ) {
                 // HTS_Compat détecte plus de plugins que le wizard ne sait
                 // importer (The SEO Framework n'a pas de table de
@@ -2294,6 +2557,7 @@ class HTSFree_Migration_Wizard {
                 $supported = isset( self::$meta_map[ $slug ] );
                 $data[ $slug ] = array(
                     'name'      => $name,
+                    'active'    => isset( $actives[ $slug ] ),
                     'supported' => $supported,
                     'counts'    => $supported
                         ? self::count_data( $slug )
@@ -2388,6 +2652,23 @@ class HTSFree_Migration_Wizard {
         update_option( self::OPTION_STATE, 'completed' );
 
         wp_send_json_success( $report );
+    }
+
+    /**
+     * v1.1.19 — appliquer=1 corrige ; sinon renvoie seulement la liste (aucune ecriture).
+     */
+    /**
+     * v1.1.19 — « Restore the previous values ».
+     */
+    public function ajax_repair_undo() {
+        $this->verify_ajax();
+        wp_send_json_success( self::annuler_derniere_reparation() );
+    }
+
+    public function ajax_repair_imported() {
+        $this->verify_ajax();
+        $appliquer = isset( $_POST['appliquer'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['appliquer'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified via verify_ajax() which calls check_ajax_referer() at the top of this handler.
+        wp_send_json_success( self::reparer_valeurs_importees( $appliquer ) );
     }
 
     public function ajax_rollback() {

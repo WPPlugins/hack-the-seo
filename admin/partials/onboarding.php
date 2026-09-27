@@ -364,7 +364,7 @@ htsfree_inline_css(
 .hts-onb-label{font-size:13px;font-weight:700;color:var(--hts-text);margin-bottom:4px}
 .hts-onb-note{font-size:12px;color:var(--hts-text-3);line-height:1.5;margin-bottom:10px}
 .hts-onb-choice{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--hts-text-2);line-height:1.5;padding:5px 0;cursor:pointer}
-.hts-onb-choice input{margin:2px 0 0}
+.hts-onb-choice input{margin:2px 0 0;flex:0 0 auto}
 .hts-onb-social{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
 .hts-onb-social__f{display:flex;flex-direction:column;gap:4px}
 .hts-onb-social__l{font-size:11px;font-weight:600;color:var(--hts-text-3)}
@@ -508,6 +508,69 @@ HTSFree_DS::out( HTSFree_DS::hero(
 				</div>
 			</div>
 
+			<?php
+			// BLOC E (v1.1.19). Deux cases COCHEES d'avance, lues avant d'enregistrer : un
+			// e-mail du site vers son propre administrateur, et des boutons affiches sous
+			// les articles. Rien ne part vers un tiers. Rendues seulement tant que le
+			// reglage n'a jamais ete fait, pour ne jamais rallumer ce qu'on a eteint.
+			$onb_offre_rapport  = class_exists( 'HTSFree_Weekly_Report' ) && ! HTSFree_Weekly_Report::admin_abonne();
+			$onb_offre_boutons  = class_exists( 'HTSFree_AI_Explore' ) && false === get_option( HTSFree_AI_Explore::OPTION );
+			// Troisieme case (v1.1.19) : les conseils GEO par e-mail (Klaviyo). DECOCHEE : c'est
+			// un consentement marketing, il ne se donne jamais par defaut.
+			$onb_offre_conseils = class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'case_assistant_proposable' ) && HTSFree_Optin::case_assistant_proposable();
+			$onb_moi            = (string) wp_get_current_user()->user_email;
+			?>
+			<?php if ( $onb_offre_rapport || $onb_offre_boutons || $onb_offre_conseils ) : ?>
+			<div class="hts-onb-block">
+				<div class="hts-onb-label"><?php esc_html_e( 'Your weekly report and your posts', 'hack-the-seo' ); ?></div>
+				<?php if ( $onb_offre_rapport ) : ?>
+				<label class="hts-onb-choice">
+					<input type="checkbox" name="htsfree_onb_report" value="1" checked>
+					<span>
+						<?php esc_html_e( 'Send me a weekly report by email: AI crawler visits, pages they read, broken links and score', 'hack-the-seo' ); ?>
+						<span style="display:block;font-size:12px;color:var(--hts-text-3);margin-top:2px">
+							<?php
+							printf(
+								/* translators: %s: site administrator email address. */
+								esc_html__( 'Sent by your own site to %s. One click to unsubscribe.', 'hack-the-seo' ),
+								esc_html( (string) get_option( 'admin_email' ) )
+							);
+							?>
+						</span>
+					</span>
+				</label>
+				<?php endif; ?>
+				<?php if ( $onb_offre_boutons ) : ?>
+				<label class="hts-onb-choice">
+					<input type="checkbox" name="htsfree_onb_ai_buttons" value="1" checked>
+					<span>
+						<?php esc_html_e( 'Show "Explore with AI" buttons under my posts', 'hack-the-seo' ); ?>
+						<span style="display:block;font-size:12px;color:var(--hts-text-3);margin-top:2px"><?php esc_html_e( 'Your readers get a summary in ChatGPT, Claude or Perplexity, with your site named as the source.', 'hack-the-seo' ); ?></span>
+					</span>
+				</label>
+				<?php endif; ?>
+				<?php if ( $onb_offre_conseils ) : ?>
+				<label class="hts-onb-choice">
+					<input type="checkbox" name="htsfree_onb_conseils" value="1">
+					<span>
+						<?php echo esc_html( HTSFree_Optin::libelle_assistant( $onb_moi ) ); ?>
+						<span style="display:block;font-size:12px;color:var(--hts-text-3);margin-top:2px">
+							<?php
+							printf(
+								'%1$s <a href="%2$s" target="_blank" rel="noopener noreferrer">%3$s<span class="screen-reader-text"> %4$s</span></a>',
+								esc_html__( 'Your address is handled by Hack The SEO and Klaviyo, our email tool.', 'hack-the-seo' ),
+								esc_url( HTSFree_Optin::PRIVACY_URL ),
+								esc_html__( 'Privacy policy', 'hack-the-seo' ),
+								esc_html__( '(opens in a new tab)', 'hack-the-seo' )
+							);
+							?>
+						</span>
+					</span>
+				</label>
+				<?php endif; ?>
+			</div>
+			<?php endif; ?>
+
 			<div class="hts-onb-actions">
 				<button type="submit" class="hts-ds-btn hts-ds-btn--primary"><?php esc_html_e( 'Save', 'hack-the-seo' ); ?></button>
 			</div>
@@ -545,6 +608,17 @@ HTSFree_DS::out( HTSFree_DS::hero(
 			}
 			if ( ! empty( $onb_applied_now['social'] ) ) {
 				$onb_recap_lines[] = __( 'Your social profiles are saved.', 'hack-the-seo' );
+			}
+			if ( ! empty( $onb_applied_now['report'] ) ) {
+				$onb_recap_lines[] = __( 'You will receive your weekly report by email.', 'hack-the-seo' );
+			}
+			if ( ! empty( $onb_applied_now['ai_buttons'] ) ) {
+				$onb_recap_lines[] = __( 'The "Explore with AI" buttons now appear under your posts.', 'hack-the-seo' );
+			}
+			if ( isset( $onb_applied_now['conseils'] ) ) {
+				$onb_recap_lines[] = 'ok' === $onb_applied_now['conseils']
+					? __( 'Check your inbox: confirm your subscription to receive the guide and the GEO tips.', 'hack-the-seo' )
+					: __( 'The subscription to GEO tips did not go through. You can try again with the card below.', 'hack-the-seo' );
 			}
 			foreach ( $onb_recap_lines as $onb_rl ) :
 				?>
@@ -675,13 +749,39 @@ HTSFree_DS::out( HTSFree_DS::hero(
  * aucune chaîne affichée n'est écrite ici, et il n'y a donc rien à traduire
  * dans ce fichier pour cet encart.
  */
+// v1.1.19 : quand le bloc E propose deja la case « conseils GEO », l'encart ferait
+// doublon sur la meme page. empty() couvre le cas ou le formulaire n'est pas rendu.
+// v1.1.19 : la sortie de l'encart est gardee pour savoir s'il s'est affiche : la carte de la
+// visio offerte, plus bas, ne s'empile jamais avec lui (un seul message a la fois).
+$onb_guide_html = '';
 if (
-	class_exists( 'HTSFree_Optin' )
+	empty( $onb_offre_conseils )
+	&& class_exists( 'HTSFree_Optin' )
 	&& method_exists( 'HTSFree_Optin', 'etape_wizard' )
 ) {
+	ob_start();
 	HTSFree_Optin::etape_wizard();
+	$onb_guide_html = (string) ob_get_clean();
+	echo $onb_guide_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML rendered and escaped by HTSFree_Optin::etape_wizard(), echoed unchanged.
 }
 ?>
+
+<?php
+// v1.1.19 : la visio offerte, au moment ou le site vient d'etre configure. Un simple
+// lien (rien ne part du site), affiche seulement apres l'enregistrement.
+$onb_visio = ( $onb_saved && '' === trim( $onb_guide_html ) && class_exists( 'HTSFree_Attribution' ) ) ? HTSFree_Attribution::demo_url( 'onboarding_call' ) : '';
+if ( '' !== $onb_visio ) :
+	?>
+<div class="hts-ds-card" id="hts-onb-visio" style="margin-top:16px">
+	<div class="hts-ds-card__body" style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+		<div style="flex:1;min-width:240px">
+			<div style="font-weight:600;font-size:14px;color:var(--hts-text)"><?php esc_html_e( 'A free call to go through your site together', 'hack-the-seo' ); ?></div>
+			<div style="font-size:13px;color:var(--hts-text-2);margin-top:4px"><?php esc_html_e( '20 minutes on video with Eric from Hack The SEO: what AI assistants see of your site, and what to do first. No commitment.', 'hack-the-seo' ); ?></div>
+		</div>
+		<a href="<?php echo esc_url( $onb_visio ); ?>" target="_blank" rel="noopener noreferrer" class="hts-ds-btn hts-ds-btn--primary hts-ds-btn--sm" style="text-decoration:none;flex-shrink:0"><?php esc_html_e( 'Book my free call', 'hack-the-seo' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'hack-the-seo' ); ?></span></a>
+	</div>
+</div>
+<?php endif; ?>
 
 <?php // ══ Sortie unique, après tout le contenu. Elle sort, elle ne félicite pas. ══ ?>
 <div class="hts-onb-exit">

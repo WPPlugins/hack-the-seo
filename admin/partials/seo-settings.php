@@ -328,9 +328,11 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 					foreach ( array( 'founding_date', 'slogan', 'legal_name', 'company_id', 'vat_id', 'wikidata' ) as $ss_ok ) {
 						$ss_org[ $ss_ok ] = sanitize_text_field( wp_unslash( $_POST[ 'org_' . $ss_ok ] ?? '' ) );
 					}
+					// phpcs:disable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- $ss_liste decoupe puis nettoie chaque element (voir plus haut) : nettoyer la chaine entiere effacerait les %XX des liens.
 					$ss_org['knows_about']     = $ss_liste( wp_unslash( $_POST['org_knows_about'] ?? '' ), 20 );
 					$ss_org['alternate_names'] = $ss_liste( wp_unslash( $_POST['org_alternate_names'] ?? '' ), 5 );
 					$ss_org['founders']        = $ss_liste( wp_unslash( $_POST['org_founders'] ?? '' ), 10 );
+					// phpcs:enable WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 					update_option( 'htsfree_schema_organization_advanced', $ss_org, false );
 				}
 			}

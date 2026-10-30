@@ -219,11 +219,9 @@ class HTSFree_Growth {
 
 		// B. Passages de crawlers IA enregistrés : le moment « ah, ChatGPT lit
 		// vraiment mon site ». Le meilleur instant pour demander un avis.
-		$crawls = $wpdb->prefix . 'hts_crawls';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$crawls} vaut $wpdb->prefix . 'hts_crawls' (littéral fixe) ; comptage ponctuel mis en cache 12 h par transient.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- comptage ponctuel mis en cache 12 h par transient ; la valeur comparée est liée par placeholder.
 		$ai_hits = (int) $wpdb->get_var(
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table littéral, aucune valeur utilisateur ; la valeur comparée est liée par placeholder.
-			$wpdb->prepare( "SELECT COUNT(*) FROM {$crawls} WHERE bot_category = %s", 'ai' )
+			$wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = %s", 'ai' )
 		);
 		if ( $ai_hits >= self::T_AI_VISITS ) {
 			return array(
@@ -255,9 +253,9 @@ class HTSFree_Growth {
 		// seulement pendant AI_FIRST_FRESH_DAYS apres celui-ci, et seulement
 		// apres les trois paliers chiffres : il ne peut donc pas les eclipser.
 		if ( $ai_hits > 0 ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- nom de table litteral ; valeur liee par placeholder ; resultat mis en cache 12 h avec le reste du palier.
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- valeur liee par placeholder ; resultat mis en cache 12 h avec le reste du palier.
 			$premier = (string) $wpdb->get_var(
-				$wpdb->prepare( "SELECT MIN(crawled_at) FROM {$crawls} WHERE bot_category = %s", 'ai' )
+				$wpdb->prepare( "SELECT MIN(crawled_at) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = %s", 'ai' )
 			);
 			if ( '' !== $premier ) {
 				$age = time() - (int) strtotime( $premier );
@@ -356,7 +354,7 @@ class HTSFree_Growth {
 		 */
 		$apercu = current_user_can( 'manage_options' )
 			&& isset( $_GET['htsfree_avis_apercu'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- affichage seul, aucune action, capacite deja verifiee.
-			&& '1' === (string) $_GET['htsfree_avis_apercu']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
+			&& '1' === sanitize_key( wp_unslash( $_GET['htsfree_avis_apercu'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
 
 		if ( ! $apercu && 'snoozed' === $state['status'] && time() < (int) $state['snooze_until'] ) {
 			return '';

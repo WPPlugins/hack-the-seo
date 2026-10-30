@@ -2,6 +2,13 @@
 
 Full version history for Hack The SEO. The readme.txt carries the most recent releases; this file is the complete record, back to 1.0.0.
 
+= 1.1.20 =
+* Security: hardened redirect rules. Updating is recommended.
+* Added: the AI connection screen now opens on a "Claude app" tab, for the Claude desktop app on Mac and Windows. Its button downloads the Hack The SEO extension for Claude, made for your site with its address already filled in: double-click it, click Install, and paste the key when Claude asks for it. Nothing else to install, no terminal, and it works with your usual Claude account.
+* Changed: features that need a recent WordPress (the MCP server needs 6.9) are now called through one guarded helper. Nothing changes on older WordPress versions, where those features stay off as before.
+* Changed: every database query and request parameter now follows the WordPress coding standards. Plugin Check, the official review tool, reports no error and no code warning.
+* Fix: the "Claude Desktop" tab is gone. The block it asked you to paste in Claude Desktop's configuration file was ignored by the app, which only accepts servers it starts itself, so the connection never appeared. The new Claude app tab replaces it.
+
 = 1.1.19 =
 * Added: the weekly report is now a real report. An HTML email with your key figures compared with the previous week, the AI crawlers that came, the pages they read the most and one tip for the week. It still comes from your own site, with a plain-text version and no remote image.
 * Added: send the weekly report to up to 5 more people, such as a client or a partner. Each one gets their own unsubscribe link and never sees your dashboard link. You can preview the report in your browser and send yourself a test from the settings.

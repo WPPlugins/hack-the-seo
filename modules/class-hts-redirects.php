@@ -1154,7 +1154,13 @@ HTSJS;
             if ( @preg_match( $pattern, $uri_clean, $matches ) ) {
                 // Support backreferences in target ($1, $2, etc.)
                 $target = preg_replace( $pattern, $rule['target_url'], $uri_clean );
-                $rule['target_url'] = self::keep_relative_target_local( $rule['target_url'], (string) $target );
+                // v1.1.20 — securite (report du payant 4.1.291 et 4.1.385) : la cible reste celle
+                // que l'administrateur a choisie, ou la regle ne s'applique pas.
+                $target = self::keep_relative_target_local( $rule['target_url'], (string) $target );
+                if ( null === $target ) {
+                    continue;
+                }
+                $rule['target_url'] = $target;
                 return $rule;
             }
         }
@@ -1167,19 +1173,32 @@ HTSJS;
      * apres substitution des $1, $2... : le resultat est ramene a un chemin simple
      * (une seule barre oblique en tete, ni schema ni hote).
      *
+     * v1.1.20 (report du payant 4.1.291 et 4.1.385) : la cible est bornee telle que
+     * wp_redirect() l'enverra. Cible absolue : l'hote du resultat doit etre celui ecrit dans la
+     * regle, sinon la regle ne s'applique pas (une migration de domaine « ^/(.*) » vers
+     * « https://nouveau.fr/$1 » fonctionne donc comme avant).
+     *
      * @param string $template Cible telle qu'enregistree dans la regle.
      * @param string $target   Cible apres substitution.
-     * @return string
+     * @return string|null Cible a servir, ou null si la regle ne doit pas s'appliquer.
      */
     private static function keep_relative_target_local( $template, $target ) {
-        $fixed = preg_replace( '/\$\{?\d+\}?|\\\d+/', '', (string) $template );
-        if ( '' !== (string) wp_parse_url( (string) $fixed, PHP_URL_HOST ) || preg_match( '#^[a-z][a-z0-9+.-]*:#i', (string) $fixed ) ) {
+        if ( function_exists( 'wp_sanitize_redirect' ) ) {
+            $target = wp_sanitize_redirect( (string) $target );
+        }
+        $fixed         = preg_replace( '/\$\{?\d+\}?|\\\\\d+/', '', (string) $template );
+        $template_host = (string) wp_parse_url( (string) $fixed, PHP_URL_HOST );
+        if ( '' !== $template_host || preg_match( '#^[a-z][a-z0-9+.-]*:#i', (string) $fixed ) ) {
+            $target_host = (string) wp_parse_url( $target, PHP_URL_HOST );
+            if ( '' !== $template_host && 0 !== strcasecmp( $template_host, $target_host ) ) {
+                return null;
+            }
             return $target; // cible absolue choisie par l'administrateur
         }
         if ( preg_match( '#^[a-z][a-z0-9+.-]*:#i', $target ) ) {
             $target = (string) wp_parse_url( $target, PHP_URL_PATH );
         }
-        return '/' . ltrim( $target, '/\\' );
+        return '/' . ltrim( $target, "/\\ \t" );
     }
 
     /**

@@ -1,22 +1,24 @@
-=== Hack The SEO – AI Bot Tracker, GEO Score, JSON-LD Schema & Cannibalization ===
+=== Hack The SEO – MCP Server for Claude, AI Bot Tracker, llms.txt, GEO Score & Cannibalization ===
 Contributors: hacktheseo
-Tags: json ld, cannibalization, geo, noindex, chatgpt
+Tags: aeo, robots txt, indexnow, hreflang, noindex
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.19
+Stable tag: 1.1.20
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-See which AI bots (GPTBot, ChatGPT, Claude) read your pages. GEO score, keyword cannibalization, JSON-LD schema. Free, runs next to your SEO plugin.
+Connect Claude to your site. See which AI crawlers (GPTBot, ClaudeBot, PerplexityBot) read your pages. Free, runs next to your SEO plugin.
 
 == Description ==
 
 **[Hack The SEO](https://hacktheseo.com/wordpress-seo-plugin/)** does three things, free.
 
-It shows you which AI crawlers read your pages, which pages they read, and when. No analytics tool can tell you that. It tells you what to fix so those pages are worth quoting. And it handles the whole technical SEO layer: schema, sitemaps, redirects, meta tags.
+**It connects Claude to your site.** A read-only **MCP server** (Model Context Protocol, the standard an AI client uses to read data from a tool) lets you ask Claude about your own pages instead of clicking through screens. In the Claude app for Mac and Windows, the Hack The SEO extension for Claude makes the connection: download it from your WordPress admin, install it, and paste a key, nothing else.
 
-It also ships a read-only **MCP server** — the Model Context Protocol, the standard an AI client uses to read data from a tool. You connect Claude and ask about your site instead of clicking through screens.
+**It shows you which AI crawlers read your pages**, which pages they read, and when. No analytics tool can tell you that.
+
+**It tells you what to fix** so those pages are worth quoting: a GEO score per page, an llms.txt file, and the whole technical SEO layer, from schema and sitemaps to redirects and meta tags.
 
 **You do not have to choose.** Hack The SEO runs next to **Yoast SEO, Rank Math, All in One SEO and SEOPress**. It detects the one you already have, then steps aside on everything that plugin already produces. Nothing is printed twice, and you configure nothing. What it adds is what none of them gives you: the AI crawler log, the GEO score, the cannibalization report.
 
@@ -57,17 +59,7 @@ It also ships a read-only **MCP server** — the Model Context Protocol, the sta
 * Human visits arriving from an AI chat are counted through the referrer, so you see the crawler and the click it eventually sent.
 * Only agents these companies really send. `Google-Extended` is a robots.txt token, not a crawler, so counting it would count nothing.
 
-Other plugins give you a switch to block AI crawlers. This one tells you whether they came.
-
-= How you know it works =
-
-You do not have to do anything. Activate the plugin and let it sit: the crawlers come on their own and the screen fills up on its own. On a new site that can take weeks, and an empty screen is an answer too.
-
-**If you have a terminal and want to check today**, ask your own server for a page while pretending to be GPTBot, then refresh the screen:
-
-`curl -A GPTBot https://your-site.tld/any-page/`
-
-Use a real post or page URL, not the home page: the detector only reads single pages. Everything here is built the same way: if we claim it, you can check it.
+Other plugins give you a switch to block AI crawlers. This one tells you whether they came. You configure nothing: the crawlers come on their own and the screen fills up on its own. The FAQ shows how to check it today, in ten seconds.
 
 = Find out which of your pages are worth quoting =
 
@@ -84,7 +76,7 @@ The rules are plain PHP in the plugin. Open the file and read them. No model dec
 
 = Ask your site directly, from Claude =
 
-The plugin ships a **read-only MCP server**. Connect Claude Code or Claude Desktop, and ask instead of clicking through screens:
+The plugin ships a **read-only MCP server**. Connect the Claude app (with the Hack The SEO extension for Claude), Claude Code, Cursor, Windsurf or the ChatGPT desktop app, and ask instead of clicking through screens:
 
 * Which published pages has no AI crawler read at all?
 * Why does this article score 38 out of 100?
@@ -223,7 +215,7 @@ If you would rather replace your current plugin than run both, the migration wiz
 
 Activate the plugin and open the AI visibility screen. Every request from GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Perplexity-User, Applebot, CCBot and eight more is recorded server-side, with the URL and the timestamp, in your own database. Nothing is sent anywhere.
 
-To prove it to yourself in ten seconds: `curl -A GPTBot https://your-site.tld/any-page/`, then refresh the screen. The row is there.
+To prove it to yourself in ten seconds: `curl -A GPTBot https://your-site.tld/any-page/`, then refresh the screen. The row is there. Use a real post or page URL, not the home page: the detector only reads single pages. On a new site, real crawlers can take weeks to come, and an empty screen is an answer too.
 
 A JavaScript analytics tool cannot do this. AI crawlers do not run JavaScript, so whatever your analytics says about GPTBot, it is guessing.
 
@@ -233,7 +225,12 @@ Your own site sends it, through WordPress, to the administrator email. Once a we
 
 = How do I connect Claude to my WordPress site? =
 
-Open the **AI connection** screen. One button creates a WordPress application password and prints the line to paste into your client. Paste it, and the client talks to `https://your-site.tld/wp-json/htsfree/v1/mcp`. No account, no OAuth relay, no companion plugin, nothing installed outside WordPress.
+Open the **AI connection** screen and create a connection key: one button, which creates a WordPress application password. Then pick your tool.
+
+* **The Claude app, on Mac or Windows**: the first tab downloads the Hack The SEO extension for Claude, made for your site with its address already filled in. Double-click it, click Install, and paste the key when Claude asks for it. No terminal and no configuration file.
+* **Claude Code, Cursor, Windsurf or the ChatGPT desktop app**: the screen prints the line or the block for your tool, with three numbered steps and how to tell it worked.
+
+Either way, your client talks to `https://your-site.tld/wp-json/htsfree/v1/mcp`. No account with us, no OAuth relay, no companion plugin on your site.
 
 Two things are required, and the screen tells you if either is missing: WordPress 6.9 or newer, because that is where the Abilities API entered core, and HTTPS, because WordPress only issues application passwords over a secure connection.
 
@@ -249,7 +246,7 @@ Every call is made by a signed-in WordPress user and checks a capability: admini
 
 The Model Context Protocol is the open standard an AI client uses to read data from a tool, instead of you copying and pasting it. WordPress 6.9 brought the Abilities API into core, and this plugin builds a read-only MCP server on top of it at `/wp-json/htsfree/v1/mcp`.
 
-Twelve abilities, and all twelve read. Point Claude Code or Claude Desktop at it and ask about your own site: which published pages no AI crawler has read, why an article scores 38 out of 100, which of your pages compete with each other. The connection is inbound, so your client calls your site and no third party is contacted. Below WordPress 6.9 the server simply does not register.
+Twelve abilities, and all twelve read. Connect the Claude app or Claude Code and ask about your own site: which published pages no AI crawler has read, why an article scores 38 out of 100, which of your pages compete with each other. The connection is inbound, so your client calls your site and no third party is contacted. Below WordPress 6.9 the server simply does not register.
 
 = Does the MCP server send my data to OpenAI or Anthropic? =
 
@@ -331,7 +328,7 @@ The weekly report is an email your own WordPress sends to you and to the people 
 
 Some features do load pages of *your own site* over HTTP, to verify that your sitemap answers and your schema is really in the rendered HTML. Those requests go to your domain, not to us.
 
-That is the whole story, and you can verify it: grep the plugin for `wp_remote_` and read the call sites yourself. There are ten. Two are IndexNow. Seven load a page of your own site, to read it back the way a crawler would: three in the health check, and one each for structured data, page builder detection, content extraction and redirect testing. The tenth is the opt-in, and it runs only when you ask for the guide or the GEO tips.
+That is the whole story, and you can verify it: grep the plugin for `wp_remote_` and read the call sites yourself. There are eleven. Two are IndexNow. Eight load a page of your own site, to read it back the way a crawler would: three in the health check, and one each for structured data, page builder detection, content extraction, redirect testing and the cleanup of the 404 log. The eleventh is the opt-in, and it runs only when you ask for the guide or the GEO tips.
 
 = Is it GDPR compliant? =
 
@@ -428,6 +425,13 @@ The free version is not a trial and does not expire. If you ever move to the com
 13. The twelve read-only tools, what each one returns, and the minimum WordPress role it requires. There is no write among them.
 
 == Changelog ==
+
+= 1.1.20 =
+* Security: hardened redirect rules. Updating is recommended.
+* Added: the AI connection screen now opens on a "Claude app" tab, for the Claude desktop app on Mac and Windows. Its button downloads the Hack The SEO extension for Claude, made for your site with its address already filled in: double-click it, click Install, and paste the key when Claude asks for it. Nothing else to install, no terminal, and it works with your usual Claude account.
+* Changed: features that need a recent WordPress (the MCP server needs 6.9) are now called through one guarded helper. Nothing changes on older WordPress versions, where those features stay off as before.
+* Changed: every database query and request parameter now follows the WordPress coding standards. Plugin Check, the official review tool, reports no error and no code warning.
+* Fix: the "Claude Desktop" tab is gone. The block it asked you to paste in Claude Desktop's configuration file was ignored by the app, which only accepts servers it starts itself, so the connection never appeared. The new Claude app tab replaces it.
 
 = 1.1.19 =
 * Added: the weekly report is now a real report. An HTML email with your key figures compared with the previous week, the AI crawlers that came, the pages they read the most and one tip for the week. It still comes from your own site, with a plain-text version and no remote image.
@@ -552,6 +556,9 @@ The free version is not a trial and does not expire. If you ever move to the com
 For the full version history, see changelog.txt.
 
 == Upgrade Notice ==
+
+= 1.1.20 =
+Security hardening of redirect rules, and a Claude app tab that connects the Claude desktop app in three minutes. Updating is recommended.
 
 = 1.1.19 =
 A real weekly report by email, which you can also send to a client, a simpler setup, and safer shop addresses.

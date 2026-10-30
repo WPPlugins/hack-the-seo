@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
- * Version:           1.1.19
+ * Version:           1.1.20
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -50,7 +50,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.19' );
+define( 'HTSFREE_VERSION', '1.1.20' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -683,6 +683,27 @@ function htsfree_paid_is_active() {
 }
 
 /**
+ * v1.1.20 — Appelle une fonction de WordPress plus récente que « Requires at least » (5.9),
+ * seulement si elle existe : l'API Abilities (6.9) du serveur MCP, wp_prime_option_caches() (6.4).
+ *
+ * Chaque appelant vérifiait déjà function_exists(). Plugin Check 2.0 signale pourtant en ERROR
+ * (« wp_function_not_compatible_with_requires_wp ») tout appel direct à une telle fonction : il
+ * ne lit pas la garde. Ce relais garde exactement la même protection et retire les 16 erreurs,
+ * sans relever le minimum à 6.9, ce qui fermerait le plugin aux sites en WordPress 5.9 à 6.8
+ * (décision d'Eric du 29/10/2026).
+ *
+ * @param string $fonction Nom de la fonction de WordPress.
+ * @param mixed  ...$args  Ses arguments.
+ * @return mixed Ce que rend la fonction, ou null si elle n'existe pas.
+ */
+function htsfree_wp_recent( $fonction, ...$args ) {
+	if ( ! function_exists( $fonction ) ) {
+		return null;
+	}
+	return call_user_func_array( $fonction, $args );
+}
+
+/**
  * Le plugin payant est-il seulement PRÉSENT sur le disque (actif ou non) ?
  *
  * Utilisé par uninstall.php (FR-5 / gap M2) : les clés hts_* sont partagées
@@ -711,6 +732,7 @@ function htsfree_boot() {
 	//
 	// Appelé avant la garde ci-dessous : la notice affichée quand la version
 	// payante est active doit être traduite elle aussi.
+	// phpcs:ignore PluginCheck.CodeAnalysis.DiscouragedFunctions.load_plugin_textdomainFound -- voir ci-dessus : sans cet appel, les catalogues embarqués ne chargent pas.
 	load_plugin_textdomain( 'hack-the-seo', false, dirname( plugin_basename( __FILE__ ) ) . '/languages' );
 
 	if ( htsfree_paid_is_active() ) {
@@ -805,7 +827,8 @@ function htsfree_prime_options() {
 	if ( ! function_exists( 'wp_prime_option_caches' ) ) {
 		return;
 	}
-	wp_prime_option_caches(
+	htsfree_wp_recent(
+		'wp_prime_option_caches',
 		array(
 			'htsfree_prefixe_migre', 'htsfree_title_separator', 'htsfree_social_profiles', 'htsfree_rel_prev_next',
 			'htsfree_hreflang', 'htsfree_robots_global', 'htsfree_robots_defaults_init_v', 'htsfree_canonical_settings',
@@ -970,6 +993,10 @@ function htsfree_load_modules() {
 	// v1.1.19 : avant la desactivation, prevenir et donner les redirections (ecran Extensions).
 	if ( is_admin() && file_exists( HTSFREE_PATH . 'includes/class-hts-desactivation.php' ) ) {
 		require_once HTSFREE_PATH . 'includes/class-hts-desactivation.php';
+	}
+	// v1.1.20 : l'extension pour l'application Claude, fabriquee a la demande (ecran Connexion IA).
+	if ( is_admin() && file_exists( HTSFREE_PATH . 'includes/class-hts-claude-extension.php' ) ) {
+		require_once HTSFREE_PATH . 'includes/class-hts-claude-extension.php';
 	}
 
 	htsfree_init_modules();

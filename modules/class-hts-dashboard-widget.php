@@ -112,16 +112,16 @@ class HTSFree_Dashboard_Widget {
 		$j7  = gmdate( 'Y-m-d H:i:s', strtotime( $maintenant ) - 7 * DAY_IN_SECONDS );
 		$j14 = gmdate( 'Y-m-d H:i:s', strtotime( $maintenant ) - 14 * DAY_IN_SECONDS );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- {$table} est $wpdb->prefix . 'hts_crawls' (litteral fixe) ; toutes les valeurs comparees sont liees par placeholder ; resultat mis en cache 1 h.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- table du plugin ; toutes les valeurs comparees sont liees par placeholder ; resultat mis en cache 1 h.
 		$cette = (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT COUNT(*) FROM {$table} WHERE bot_category = %s AND crawled_at >= %s",
+			"SELECT COUNT(*) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = %s AND crawled_at >= %s",
 			'ai',
 			$j7
 		) );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- meme justification.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- meme justification.
 		$avant = (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT COUNT(*) FROM {$table} WHERE bot_category = %s AND crawled_at >= %s AND crawled_at < %s",
+			"SELECT COUNT(*) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = %s AND crawled_at >= %s AND crawled_at < %s",
 			'ai',
 			$j14,
 			$j7
@@ -135,9 +135,9 @@ class HTSFree_Dashboard_Widget {
 		 * refus a la revue. Que la valeur soit ici une constante entiere de la
 		 * classe n'y change rien : c'est la FORME qui est jugee.
 		 */
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- {$table} est un litteral fixe ; toutes les valeurs sont liees.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- toutes les valeurs sont liees par placeholder.
 		$bots = $wpdb->get_results( $wpdb->prepare(
-			"SELECT bot_source, COUNT(*) AS n FROM {$table}
+			"SELECT bot_source, COUNT(*) AS n FROM {$wpdb->prefix}hts_crawls
 			 WHERE bot_category = %s AND crawled_at >= %s
 			 GROUP BY bot_source ORDER BY n DESC LIMIT %d",
 			'ai',
@@ -148,18 +148,18 @@ class HTSFree_Dashboard_Widget {
 		// Date du tout premier passage : sert a distinguer « le site est calme »
 		// de « l'extension vient d'etre installee ». Les deux affichent zero, et
 		// ce ne sont pas du tout les memes situations.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- meme justification.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- meme justification.
 		$depuis = (string) $wpdb->get_var( $wpdb->prepare(
-			"SELECT MIN(crawled_at) FROM {$table} WHERE bot_category = %s",
+			"SELECT MIN(crawled_at) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = %s",
 			'ai'
 		) );
 
 		// Date du DERNIER passage. Sans elle, un site qui a eu des robots mais
 		// aucun cette semaine affiche un « 0 » nu, impossible a distinguer d'une
 		// panne de journalisation. C'est le defaut que ce widget est cense fermer.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- meme justification.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- meme justification.
 		$dernier = (string) $wpdb->get_var( $wpdb->prepare(
-			"SELECT MAX(crawled_at) FROM {$table} WHERE bot_category = %s",
+			"SELECT MAX(crawled_at) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = %s",
 			'ai'
 		) );
 
@@ -169,9 +169,9 @@ class HTSFree_Dashboard_Widget {
 		 * de ligne en base, et un graphe a qui il manque des barres ment sur la
 		 * forme de la semaine.
 		 */
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- meme justification.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- meme justification.
 		$brut = $wpdb->get_results( $wpdb->prepare(
-			"SELECT DATE(crawled_at) AS j, COUNT(*) AS n FROM {$table}
+			"SELECT DATE(crawled_at) AS j, COUNT(*) AS n FROM {$wpdb->prefix}hts_crawls
 			 WHERE bot_category = %s AND crawled_at >= %s
 			 GROUP BY DATE(crawled_at)",
 			'ai',

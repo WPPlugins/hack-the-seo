@@ -222,14 +222,16 @@ class HTSFree_Abilities {
 		if ( ! function_exists( 'wp_register_ability_category' ) ) {
 			return;
 		}
-		wp_register_ability_category(
+		htsfree_wp_recent(
+			'wp_register_ability_category',
 			self::NS . '-crawl',
 			array(
 				'label'       => __( 'Hack The SEO — AI crawlers', 'hack-the-seo' ),
 				'description' => __( 'How AI and SEO robots actually crawled this site.', 'hack-the-seo' ),
 			)
 		);
-		wp_register_ability_category(
+		htsfree_wp_recent(
+			'wp_register_ability_category',
 			self::NS . '-analysis',
 			array(
 				'label'       => __( 'Hack The SEO — SEO analysis', 'hack-the-seo' ),
@@ -247,7 +249,8 @@ class HTSFree_Abilities {
 
 		/* --- Passages de robots (3) — donnée de site --------------------- */
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/ai-bots-summary',
 			array(
 				'label'               => __( 'AI crawler summary', 'hack-the-seo' ),
@@ -260,7 +263,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/ai-bots-by-page',
 			array(
 				'label'               => __( 'AI crawler hits per page', 'hack-the-seo' ),
@@ -273,7 +277,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/ai-bots-timeline',
 			array(
 				'label'               => __( 'AI crawler daily timeline', 'hack-the-seo' ),
@@ -288,7 +293,8 @@ class HTSFree_Abilities {
 
 		/* --- Scores (4) — analyse de contenu ----------------------------- */
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/page-geo-score',
 			array(
 				'label'               => __( 'GEO score for a page', 'hack-the-seo' ),
@@ -301,7 +307,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/page-scores',
 			array(
 				'label'               => __( 'On-page and meta scores for a page', 'hack-the-seo' ),
@@ -314,7 +321,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/site-global-score',
 			array(
 				'label'               => __( 'Site-wide global score', 'hack-the-seo' ),
@@ -329,7 +337,8 @@ class HTSFree_Abilities {
 
 		/* --- Structure (3) ----------------------------------------------- */
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/cannibalization-pairs',
 			array(
 				'label'               => __( 'Keyword cannibalization pairs', 'hack-the-seo' ),
@@ -342,7 +351,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/redirects-list',
 			array(
 				'label'               => __( 'Redirect rules', 'hack-the-seo' ),
@@ -355,7 +365,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/notfound-log',
 			array(
 				'label'               => __( '404 log', 'hack-the-seo' ),
@@ -370,7 +381,8 @@ class HTSFree_Abilities {
 
 		/* --- Fichiers pour agents (2) + santé (1) ------------------------ */
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/llmstxt-get',
 			array(
 				'label'               => __( 'llms.txt content', 'hack-the-seo' ),
@@ -383,7 +395,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/page-markdown',
 			array(
 				'label'               => __( 'Markdown version of a page', 'hack-the-seo' ),
@@ -396,7 +409,8 @@ class HTSFree_Abilities {
 			)
 		);
 
-		wp_register_ability(
+		htsfree_wp_recent(
+			'wp_register_ability',
 			self::NS . '/site-health',
 			array(
 				'label'               => __( 'Plugin health check', 'hack-the-seo' ),
@@ -520,14 +534,13 @@ class HTSFree_Abilities {
 			return $this->no_crawl_data();
 		}
 		$days   = $this->days_from( $input );
-		$table  = $this->crawl_table();
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT bot_source, bot_category, COUNT(*) AS hits
-				 FROM {$table} WHERE crawled_at >= %s
+				 FROM {$wpdb->prefix}hts_crawls WHERE crawled_at >= %s
 				 GROUP BY bot_source, bot_category
 				 ORDER BY hits DESC LIMIT 50",
 				$cutoff
@@ -536,10 +549,10 @@ class HTSFree_Abilities {
 
 		$c7  = gmdate( 'Y-m-d H:i:s', time() - ( 7 * DAY_IN_SECONDS ) );
 		$c14 = gmdate( 'Y-m-d H:i:s', time() - ( 14 * DAY_IN_SECONDS ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$last7 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE bot_category = 'ai' AND crawled_at >= %s", $c7 ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$prev7 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE bot_category = 'ai' AND crawled_at >= %s AND crawled_at < %s", $c14, $c7 ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$last7 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = 'ai' AND crawled_at >= %s", $c7 ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$prev7 = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}hts_crawls WHERE bot_category = 'ai' AND crawled_at >= %s AND crawled_at < %s", $c14, $c7 ) );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$by_bot  = array();
@@ -581,7 +594,7 @@ class HTSFree_Abilities {
 			$ua_rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT user_agent, COUNT(*) AS hits
-					 FROM {$table} WHERE bot_category = 'ai' AND crawled_at >= %s
+					 FROM {$wpdb->prefix}hts_crawls WHERE bot_category = 'ai' AND crawled_at >= %s
 					 GROUP BY user_agent ORDER BY hits DESC LIMIT 1000",
 					$cutoff
 				)
@@ -627,7 +640,6 @@ class HTSFree_Abilities {
 			return $this->no_crawl_data();
 		}
 		$days   = $this->days_from( $input );
-		$table  = $this->crawl_table();
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
 
 		/*
@@ -645,11 +657,11 @@ class HTSFree_Abilities {
 		 * liste de travail editoriale, tandis qu'ici restreindre le type ferait
 		 * disparaitre du rapport une fiche produit reellement parcourue.
 		 */
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT c.post_id, COUNT(*) AS hits
-				 FROM {$table} c
+				 FROM {$wpdb->prefix}hts_crawls c
 				 INNER JOIN {$wpdb->posts} p ON p.ID = c.post_id
 				 WHERE c.bot_category = 'ai' AND c.crawled_at >= %s AND c.post_id > 0
 				   AND p.post_status = 'publish'
@@ -680,7 +692,7 @@ class HTSFree_Abilities {
 		 * extension SEO gratuite ne sait repondre a ca.
 		 */
 		$jamais = array();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows_vides = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT p.ID, p.post_title, p.post_date
@@ -689,7 +701,7 @@ class HTSFree_Abilities {
 				   AND p.post_type IN ( 'post', 'page' )
 				   AND p.post_password = ''
 				   AND NOT EXISTS (
-					   SELECT 1 FROM {$table} c
+					   SELECT 1 FROM {$wpdb->prefix}hts_crawls c
 					   WHERE c.post_id = p.ID AND c.bot_category = 'ai' AND c.crawled_at >= %s
 				   )
 				 ORDER BY p.post_date DESC
@@ -729,13 +741,12 @@ class HTSFree_Abilities {
 			return $this->no_crawl_data();
 		}
 		$days   = $this->days_from( $input );
-		$table  = $this->crawl_table();
 		$cutoff = gmdate( 'Y-m-d H:i:s', time() - ( $days * DAY_IN_SECONDS ) );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT DATE(crawled_at) AS day, COUNT(*) AS hits FROM {$table}
+				"SELECT DATE(crawled_at) AS day, COUNT(*) AS hits FROM {$wpdb->prefix}hts_crawls
 				 WHERE bot_category = 'ai' AND crawled_at >= %s
 				 GROUP BY DATE(crawled_at) ORDER BY day ASC LIMIT 366",
 				$cutoff
@@ -745,8 +756,8 @@ class HTSFree_Abilities {
 		// pas du trafic IA. Prendre le premier passage « ai » ferait commencer
 		// la couverture au premier robot vu, et masquerait les jours où l'on
 		// mesurait sans en voir aucun — qui sont une information.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$first = (string) $wpdb->get_var( "SELECT DATE(MIN(crawled_at)) FROM {$table}" );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$first = (string) $wpdb->get_var( "SELECT DATE(MIN(crawled_at)) FROM {$wpdb->prefix}hts_crawls" );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$seen = array();
@@ -926,7 +937,7 @@ class HTSFree_Abilities {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			"SELECT source_url, target_url, redirect_type, is_regex, hit_count, enabled, last_hit
-			 FROM {$t} ORDER BY hit_count DESC LIMIT 200"
+			 FROM {$wpdb->prefix}hts_redirects ORDER BY hit_count DESC LIMIT 200"
 		);
 		$rules = array();
 		foreach ( (array) $rows as $r ) {
@@ -962,7 +973,7 @@ class HTSFree_Abilities {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
 			"SELECT url, hit_count, is_external, first_seen, last_seen
-			 FROM {$t} ORDER BY hit_count DESC LIMIT 100"
+			 FROM {$wpdb->prefix}hts_404_log ORDER BY hit_count DESC LIMIT 100"
 		);
 		$urls = array();
 		foreach ( (array) $rows as $r ) {

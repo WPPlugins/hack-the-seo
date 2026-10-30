@@ -308,7 +308,10 @@ class HTSFree_MCP_Server {
 
 		wp_send_json_success(
 			array(
-				'endpoint' => $endpoint,
+				'endpoint'     => $endpoint,
+				// Pour l'extension Claude (onglet « Claude (application) ») : la valeur
+				// exacte de l'en-tête, « Basic » compris, que le client colle telle quelle.
+				'basic_header' => 'Basic ' . $basic,
 				/*
 				 * --scope user N'EST PAS COSMETIQUE. Sans lui, « claude mcp add »
 				 * enregistre en portee « local » : le serveur n'existe que dans le

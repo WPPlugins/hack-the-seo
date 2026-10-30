@@ -526,7 +526,7 @@ class HTSFree_Optin {
 		 */
 		$apercu = current_user_can( 'manage_options' )
 			&& isset( $_GET['htsfree_optin_apercu'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- affichage seul, aucune action, capacite deja verifiee.
-			&& '1' === (string) $_GET['htsfree_optin_apercu']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
+			&& '1' === sanitize_key( wp_unslash( $_GET['htsfree_optin_apercu'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
 
 		$accueil = ( self::ECRAN_ACCUEIL === $this->ecran_courant_id() );
 
@@ -1191,7 +1191,7 @@ class HTSFree_Optin {
 		 * ces deux-la sont testes plus haut, avant d'arriver ici.
 		 */
 		$apercu = isset( $_GET['htsfree_optin_apercu'] ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- affichage seul, aucune action, capacite deja verifiee.
-			&& '1' === (string) $_GET['htsfree_optin_apercu']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
+			&& '1' === sanitize_key( wp_unslash( $_GET['htsfree_optin_apercu'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- idem.
 
 		if ( ! $apercu && 'dismissed' === $etat['status'] ) {
 			$fin = (int) $etat['time'] + ( self::REPORT_JOURS * DAY_IN_SECONDS );

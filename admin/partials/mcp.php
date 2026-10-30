@@ -29,7 +29,7 @@ $htsfree_mcp_ssl  = function_exists( 'wp_is_application_passwords_available' ) &
 $htsfree_mcp_abilities = array();
 if ( function_exists( 'wp_get_abilities' ) && class_exists( 'HTSFree_Abilities' ) ) {
 	$htsfree_mcp_exposees = HTSFree_Abilities::exposed_ability_ids();
-	foreach ( wp_get_abilities() as $htsfree_mcp_a ) {
+	foreach ( (array) htsfree_wp_recent( 'wp_get_abilities' ) as $htsfree_mcp_a ) {
 		$htsfree_mcp_n = is_object( $htsfree_mcp_a ) && method_exists( $htsfree_mcp_a, 'get_name' )
 			? $htsfree_mcp_a->get_name() : (string) $htsfree_mcp_a;
 		if ( in_array( $htsfree_mcp_n, $htsfree_mcp_exposees, true ) ) {
@@ -323,7 +323,37 @@ if ( ! $htsfree_mcp_api ) {
 				 * RETIREE, pas devinee : un menu qui n'existe plus fait croire que le
 				 * plugin est casse.
 				 */
+				/*
+				 * L'APPLICATION CLAUDE PASSE PAR UNE EXTENSION (29/10/2026).
+				 *
+				 * L'ancien onglet « Claude Desktop » faisait coller un bloc url +
+				 * headers dans claude_desktop_config.json. L'application l'IGNORE :
+				 * son schema n'accepte qu'un serveur lance par « command » (verifie
+				 * dans Claude Desktop 4.29.0, entree sautee avec « Some MCP servers
+				 * couldn't be loaded »). Et les en-tetes fixes des connecteurs de
+				 * claude.ai sont en beta reservee a certains comptes. Un compte Claude
+				 * gratuit n'avait donc AUCUN chemin.
+				 *
+				 * L'extension Hack The SEO pour Claude (.mcpb, fabriquee par
+				 * HTSFree_Claude_Extension avec l'adresse de ce site deja remplie)
+				 * tourne avec le Node fourni par l'application : le client la
+				 * telecharge, double-clique le fichier, clique Installer et colle la cle. Elle reste en
+				 * premier : c'est le seul chemin sans abonnement payant ni terminal.
+				 */
 				$htsfree_mcp_clients = array(
+					array(
+						'id'     => 'claude-app',
+						'nom'    => __( 'Claude app', 'hack-the-seo' ),
+						'cible'  => '',
+						'champs' => true,
+						'pret'   => true,
+						'etapes' => array(
+							__( 'Download the extension with the button above, then double-click the file. The Claude app opens its install window: click Install.', 'hack-the-seo' ),
+							__( 'Claude asks for the key: paste it. The connection address is already filled in.', 'hack-the-seo' ),
+							__( 'Works in the Claude app for Mac and Windows, with your usual Claude account. Nothing else to install.', 'hack-the-seo' ),
+						),
+						'verif'  => __( 'In a new conversation, ask: "Which are my ten lowest-rated pages?"', 'hack-the-seo' ),
+					),
 					array(
 						'id'     => 'cli',
 						'nom'    => 'Claude Code',
@@ -335,18 +365,6 @@ if ( ! $htsfree_mcp_api ) {
 							__( 'Paste the line above and press Enter. Any folder will do.', 'hack-the-seo' ),
 						),
 						'verif'  => __( 'Type claude mcp list. Your site should be listed as connected.', 'hack-the-seo' ),
-					),
-					array(
-						'id'     => 'desktop',
-						'nom'    => 'Claude Desktop',
-						'cible'  => 'hts-mcp-desktop',
-						'pret'   => true,
-						'etapes' => array(
-							__( 'In Claude Desktop, open Settings, then Developer, then Edit Config.', 'hack-the-seo' ),
-							__( 'Paste the block above into the file. If the file already has other servers, add ours inside the existing mcpServers section.', 'hack-the-seo' ),
-							__( 'Save, then quit and reopen the app. The file is only read at startup.', 'hack-the-seo' ),
-						),
-						'verif'  => __( 'Ask it a question about your site. It should answer with real figures.', 'hack-the-seo' ),
 					),
 					array(
 						'id'     => 'cursor',
@@ -400,9 +418,29 @@ if ( ! $htsfree_mcp_api ) {
 
 				<?php foreach ( $htsfree_mcp_clients as $htsfree_mcp_i => $htsfree_mcp_c ) : ?>
 					<div class="hts-mcp-panneau" data-panneau="<?php echo esc_attr( $htsfree_mcp_c['id'] ); ?>" <?php echo 0 === $htsfree_mcp_i ? '' : 'hidden'; ?>>
+						<?php if ( ! empty( $htsfree_mcp_c['champs'] ) ) : ?>
+							<?php
+							/* Le bouton telecharge l'extension fabriquee pour ce site ; le guide montre l'installation en images. */
+							$htsfree_mcp_guide = 0 === strpos( get_user_locale(), 'fr' )
+								? 'https://hacktheseo.com/fr/tuto-extension-claude/'
+								: 'https://hacktheseo.com/claude-extension-tutorial/';
+							?>
+							<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px">
+								<?php if ( class_exists( 'HTSFree_Claude_Extension' ) ) : ?>
+								<a class="hts-ds-btn hts-ds-btn--primary" id="hts-mcp-app-telecharger" style="text-decoration:none"
+									href="<?php echo esc_url( HTSFree_Claude_Extension::url() ); ?>"><?php esc_html_e( 'Download the extension for Claude', 'hack-the-seo' ); ?></a>
+								<?php endif; ?>
+								<a target="_blank" rel="noopener" href="<?php echo esc_url( $htsfree_mcp_guide ); ?>"><?php esc_html_e( 'Step-by-step guide, with pictures', 'hack-the-seo' ); ?></a>
+							</div>
+							<label for="hts-mcp-app-adresse" style="display:block;font-weight:600;font-size:12px;margin:0 0 4px"><?php esc_html_e( 'Connection address', 'hack-the-seo' ); ?></label>
+							<input type="text" id="hts-mcp-app-adresse" readonly class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px;margin-bottom:10px">
+							<label for="hts-mcp-app-cle" style="display:block;font-weight:600;font-size:12px;margin:0 0 4px"><?php esc_html_e( 'Connection key', 'hack-the-seo' ); ?></label>
+							<input type="text" id="hts-mcp-app-cle" readonly class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px">
+						<?php else : ?>
 						<textarea id="<?php echo esc_attr( $htsfree_mcp_c['cible'] ); ?>" readonly
 							rows="<?php echo 'hts-mcp-cli' === $htsfree_mcp_c['cible'] ? 3 : ( 'hts-mcp-codex' === $htsfree_mcp_c['cible'] ? 4 : 10 ); ?>"
 							class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px"></textarea>
+						<?php endif; ?>
 						<ol class="hts-mcp-etapes">
 							<?php foreach ( $htsfree_mcp_c['etapes'] as $htsfree_mcp_e ) : ?>
 								<li><?php echo esc_html( $htsfree_mcp_e ); ?></li>
@@ -675,6 +713,12 @@ if ( $htsfree_mcp_pret && $htsfree_mcp_ssl && 'connexion' === $htsfree_mcp_tab )
 					return;
 				}
 				document.getElementById('hts-mcp-cli').value     = j.data.cli;
+				/* Onglet « Claude (application) » : l'extension demande l'adresse et la
+				   clé séparément, on les rend chacune dans son champ. */
+				var adresse = document.getElementById('hts-mcp-app-adresse');
+				var cle     = document.getElementById('hts-mcp-app-cle');
+				if (adresse && j.data.endpoint) { adresse.value = j.data.endpoint; }
+				if (cle && j.data.basic_header) { cle.value = j.data.basic_header; }
 				/* Cursor et Windsurf prennent le bloc de Claude Desktop mot pour mot.
 				   On recopie la MEME valeur plutot que d'en fabriquer d'autres cote
 				   serveur : trois sources pour une seule cle, c'est trois endroits

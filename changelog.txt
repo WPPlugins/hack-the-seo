@@ -2,6 +2,12 @@
 
 Full version history for Hack The SEO. The readme.txt carries the most recent releases; this file is the complete record, back to 1.0.0.
 
+= 1.1.21 =
+* Fix: the Claude app tab now gives the install steps that work everywhere: in the Claude app, open Settings, then Extensions, and drag the downloaded file in. Double-clicking the file did not always open the app.
+* Fix: the "Step-by-step guide, with pictures" link pointed to an English page that no longer exists. It now opens the current guide.
+* Added: Copy buttons next to the connection address and the key, so the long key is copied in full.
+* Changed: each site now gets its own Claude extension, named after the site, for example "Hack The SEO (example.com)". Before, the extension of a second site replaced the first one in Claude. If you installed it before, remove the old "Hack The SEO" entry in Claude once the new one is in.
+
 = 1.1.20 =
 * Security: hardened redirect rules. Updating is recommended.
 * Added: the AI connection screen now opens on a "Claude app" tab, for the Claude desktop app on Mac and Windows. Its button downloads the Hack The SEO extension for Claude, made for your site with its address already filled in: double-click it, click Install, and paste the key when Claude asks for it. Nothing else to install, no terminal, and it works with your usual Claude account.

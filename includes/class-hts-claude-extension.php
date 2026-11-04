@@ -3,8 +3,9 @@
  * v1.1.20 — L'extension Hack The SEO pour l'application Claude, fabriquée par le plugin.
  *
  * Le bouton de l'onglet « Claude (application) » (écran Connexion IA) télécharge un fichier
- * .mcpb : une archive ZIP que l'application Claude pour Mac et Windows installe d'un
- * double-clic. Elle contient trois fichiers :
+ * .mcpb : une archive ZIP que l'application Claude pour Mac et Windows installe quand on la
+ * glisse dans Paramètres > Extensions (le double-clic ne l'ouvre pas toujours). Elle contient
+ * trois fichiers :
  *   - manifest.json, construit ici, avec l'adresse du serveur MCP de CE site déjà remplie ;
  *   - server/index.js, le relais entre Claude et le serveur MCP (assets/claude-extension/) ;
  *   - icon.png.
@@ -27,8 +28,11 @@ class HTSFree_Claude_Extension {
 
 	const ACTION = 'htsfree_claude_extension';
 
-	/** Version de l'extension, distincte de celle du plugin (relais bilingue du 30/10/2026). */
-	const VERSION = '1.1.0';
+	/**
+	 * Version de l'extension, distincte de celle du plugin. 1.1.0 : relais bilingue (30/10/2026).
+	 * 1.2.0 (plugin 1.1.21) : un nom par site, voir self::site().
+	 */
+	const VERSION = '1.2.0';
 
 	public static function init() {
 		add_action( 'admin_post_' . self::ACTION, array( __CLASS__, 'telecharger' ) );
@@ -106,8 +110,8 @@ class HTSFree_Claude_Extension {
 		}
 		return array(
 			'manifest_version' => '0.3',
-			'name'             => 'hack-the-seo',
-			'display_name'     => 'Hack The SEO',
+			'name'             => self::nom_technique( self::site() ),
+			'display_name'     => 'Hack The SEO (' . self::site() . ')',
 			'version'          => self::VERSION,
 			'description'      => $t(
 				'Branchez Claude sur votre site WordPress : il lit vos notes SEO, les visites des robots d\'IA et les pages qui se font concurrence. Lecture seule.',
@@ -167,6 +171,39 @@ class HTSFree_Claude_Extension {
 			'keywords'         => array( 'wordpress', 'seo', 'geo', 'hack the seo' ),
 			'license'          => 'GPL-2.0-or-later',
 		);
+	}
+
+	/**
+	 * Le site, tel que le client le reconnaît dans Claude : « monsite.fr », « monsite.fr/blog ».
+	 *
+	 * Claude range une extension sous « auteur + name » du manifest. Avec un name fixe
+	 * (« hack-the-seo » jusqu'à la 1.1.20), l'extension d'un deuxième site remplaçait celle du
+	 * premier : Claude n'en gardait qu'une. Le nom du site dans le name les sépare.
+	 *
+	 * @return string
+	 */
+	public static function site() {
+		$url  = wp_parse_url( home_url() );
+		$site = isset( $url['host'] ) ? strtolower( $url['host'] ) : '';
+		$site = preg_replace( '/^www\./', '', $site );
+		if ( isset( $url['port'] ) ) {
+			$site .= ':' . (int) $url['port'];
+		}
+		if ( ! empty( $url['path'] ) && '/' !== $url['path'] ) {
+			$site .= '/' . trim( $url['path'], '/' );
+		}
+		return '' !== $site ? $site : 'WordPress';
+	}
+
+	/**
+	 * Le name du manifest : « hack-the-seo-monsite-fr » (minuscules, chiffres et tirets).
+	 *
+	 * @param string $site Résultat de self::site().
+	 * @return string
+	 */
+	public static function nom_technique( $site ) {
+		$slug = trim( substr( (string) preg_replace( '/[^a-z0-9]+/', '-', strtolower( $site ) ), 0, 60 ), '-' );
+		return '' !== $slug ? 'hack-the-seo-' . $slug : 'hack-the-seo';
 	}
 
 	/**

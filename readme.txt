@@ -4,7 +4,7 @@ Tags: aeo, robots txt, indexnow, hreflang, noindex
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.20
+Stable tag: 1.1.21
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -227,7 +227,7 @@ Your own site sends it, through WordPress, to the administrator email. Once a we
 
 Open the **AI connection** screen and create a connection key: one button, which creates a WordPress application password. Then pick your tool.
 
-* **The Claude app, on Mac or Windows**: the first tab downloads the Hack The SEO extension for Claude, made for your site with its address already filled in. Double-click it, click Install, and paste the key when Claude asks for it. No terminal and no configuration file.
+* **The Claude app, on Mac or Windows**: the first tab downloads the Hack The SEO extension for Claude, made for your site with its address already filled in. In the Claude app, open Settings, then Extensions, drag the file in, click Install, and paste the key when Claude asks for it. No terminal and no configuration file.
 * **Claude Code, Cursor, Windsurf or the ChatGPT desktop app**: the screen prints the line or the block for your tool, with three numbered steps and how to tell it worked.
 
 Either way, your client talks to `https://your-site.tld/wp-json/htsfree/v1/mcp`. No account with us, no OAuth relay, no companion plugin on your site.
@@ -426,6 +426,12 @@ The free version is not a trial and does not expire. If you ever move to the com
 
 == Changelog ==
 
+= 1.1.21 =
+* Fix: the Claude app tab now gives the install steps that work everywhere: in the Claude app, open Settings, then Extensions, and drag the downloaded file in. Double-clicking the file did not always open the app.
+* Fix: the "Step-by-step guide, with pictures" link pointed to an English page that no longer exists. It now opens the current guide.
+* Added: Copy buttons next to the connection address and the key, so the long key is copied in full.
+* Changed: each site now gets its own Claude extension, named after the site, for example "Hack The SEO (example.com)". Before, the extension of a second site replaced the first one in Claude. If you installed it before, remove the old "Hack The SEO" entry in Claude once the new one is in.
+
 = 1.1.20 =
 * Security: hardened redirect rules. Updating is recommended.
 * Added: the AI connection screen now opens on a "Claude app" tab, for the Claude desktop app on Mac and Windows. Its button downloads the Hack The SEO extension for Claude, made for your site with its address already filled in: double-click it, click Install, and paste the key when Claude asks for it. Nothing else to install, no terminal, and it works with your usual Claude account.
@@ -556,6 +562,9 @@ The free version is not a trial and does not expire. If you ever move to the com
 For the full version history, see changelog.txt.
 
 == Upgrade Notice ==
+
+= 1.1.21 =
+Clearer install steps for the Claude app, Copy buttons for the key, and one Claude extension per site.
 
 = 1.1.20 =
 Security hardening of redirect rules, and a Claude app tab that connects the Claude desktop app in three minutes. Updating is recommended.

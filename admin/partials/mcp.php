@@ -337,7 +337,9 @@ if ( ! $htsfree_mcp_api ) {
 				 * L'extension Hack The SEO pour Claude (.mcpb, fabriquee par
 				 * HTSFree_Claude_Extension avec l'adresse de ce site deja remplie)
 				 * tourne avec le Node fourni par l'application : le client la
-				 * telecharge, double-clique le fichier, clique Installer et colle la cle. Elle reste en
+				 * telecharge, la glisse dans Claude (Parametres > Extensions), clique Installer et colle
+				 * la cle. Le double-clic n'ouvre pas toujours Claude (installation du 04/11/2026 avec une
+				 * cliente) : la consigne passe donc par la page Extensions, qui marche partout. Elle reste en
 				 * premier : c'est le seul chemin sans abonnement payant ni terminal.
 				 */
 				$htsfree_mcp_clients = array(
@@ -348,7 +350,8 @@ if ( ! $htsfree_mcp_api ) {
 						'champs' => true,
 						'pret'   => true,
 						'etapes' => array(
-							__( 'Download the extension with the button above, then double-click the file. The Claude app opens its install window: click Install.', 'hack-the-seo' ),
+							__( 'Download the extension with the button above. In the Claude app, open Settings (Cmd + comma on Mac, Ctrl + comma on Windows), then Extensions, under This computer.', 'hack-the-seo' ),
+							__( 'Drag the downloaded file onto the Extensions page, then click Install.', 'hack-the-seo' ),
 							__( 'Claude asks for the key: paste it. The connection address is already filled in.', 'hack-the-seo' ),
 							__( 'Works in the Claude app for Mac and Windows, with your usual Claude account. Nothing else to install.', 'hack-the-seo' ),
 						),
@@ -423,7 +426,7 @@ if ( ! $htsfree_mcp_api ) {
 							/* Le bouton telecharge l'extension fabriquee pour ce site ; le guide montre l'installation en images. */
 							$htsfree_mcp_guide = 0 === strpos( get_user_locale(), 'fr' )
 								? 'https://hacktheseo.com/fr/tuto-extension-claude/'
-								: 'https://hacktheseo.com/claude-extension-tutorial/';
+								: 'https://hacktheseo.com/connect-claude-to-your-wordpress-site-free-plugin/';
 							?>
 							<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px">
 								<?php if ( class_exists( 'HTSFree_Claude_Extension' ) ) : ?>
@@ -433,9 +436,16 @@ if ( ! $htsfree_mcp_api ) {
 								<a target="_blank" rel="noopener" href="<?php echo esc_url( $htsfree_mcp_guide ); ?>"><?php esc_html_e( 'Step-by-step guide, with pictures', 'hack-the-seo' ); ?></a>
 							</div>
 							<label for="hts-mcp-app-adresse" style="display:block;font-weight:600;font-size:12px;margin:0 0 4px"><?php esc_html_e( 'Connection address', 'hack-the-seo' ); ?></label>
-							<input type="text" id="hts-mcp-app-adresse" readonly class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px;margin-bottom:10px">
+							<?php /* 1.1.21 : un bouton Copier par champ. La cle est longue et ne s'affiche qu'une fois : la selectionner a la main en oubliait un bout. */ ?>
+							<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+								<input type="text" id="hts-mcp-app-adresse" readonly class="hts-ds-input" style="flex:1;min-width:0;font-family:monospace;font-size:12px">
+								<button type="button" class="hts-ds-btn hts-ds-btn--sm" data-hts-copier="hts-mcp-app-adresse"><?php esc_html_e( 'Copy', 'hack-the-seo' ); ?></button>
+							</div>
 							<label for="hts-mcp-app-cle" style="display:block;font-weight:600;font-size:12px;margin:0 0 4px"><?php esc_html_e( 'Connection key', 'hack-the-seo' ); ?></label>
-							<input type="text" id="hts-mcp-app-cle" readonly class="hts-ds-input" style="width:100%;font-family:monospace;font-size:12px">
+							<div style="display:flex;gap:8px;align-items:center">
+								<input type="text" id="hts-mcp-app-cle" readonly class="hts-ds-input" style="flex:1;min-width:0;font-family:monospace;font-size:12px">
+								<button type="button" class="hts-ds-btn hts-ds-btn--sm" data-hts-copier="hts-mcp-app-cle"><?php esc_html_e( 'Copy', 'hack-the-seo' ); ?></button>
+							</div>
 						<?php else : ?>
 						<textarea id="<?php echo esc_attr( $htsfree_mcp_c['cible'] ); ?>" readonly
 							rows="<?php echo 'hts-mcp-cli' === $htsfree_mcp_c['cible'] ? 3 : ( 'hts-mcp-codex' === $htsfree_mcp_c['cible'] ? 4 : 10 ); ?>"
@@ -696,7 +706,35 @@ if ( $htsfree_mcp_pret && $htsfree_mcp_ssl && 'connexion' === $htsfree_mcp_tab )
 	if ( ! bouton ) { return; }
 	var msg  = document.getElementById('hts-mcp-msg');
 	var zone = document.getElementById('hts-mcp-out');
-	var L = { creation: __T_CREATION__, pret: __T_PRET__, echec: __T_ECHEC__, reseau: __T_RESEAU__ };
+	var L = { creation: __T_CREATION__, pret: __T_PRET__, echec: __T_ECHEC__, reseau: __T_RESEAU__, copie: __T_COPIE__, copieEchec: __T_COPIE_ECHEC__ };
+	/* Boutons Copier de l'onglet Claude (application). Le presse-papiers moderne exige
+	   HTTPS ; sans lui (ou s'il refuse), on retombe sur la selection + execCommand. */
+	Array.prototype.forEach.call(document.querySelectorAll('[data-hts-copier]'), function(b){
+		var libelle = b.textContent;
+		b.addEventListener('click', function(){
+			var champ = document.getElementById(b.getAttribute('data-hts-copier'));
+			if ( ! champ || ! champ.value ) { return; }
+			var fini = function(ok){
+				if ( ok ) {
+					b.textContent = L.copie;
+					setTimeout(function(){ b.textContent = libelle; }, 2000);
+				} else {
+					msg.textContent = L.copieEchec;
+				}
+			};
+			var main = function(){
+				champ.focus(); champ.select();
+				var ok = false;
+				try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+				fini(ok);
+			};
+			if ( navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext ) {
+				navigator.clipboard.writeText(champ.value).then(function(){ fini(true); }, main);
+				return;
+			}
+			main();
+		});
+	});
 
 	bouton.addEventListener('click', function(){
 		bouton.disabled = true;
@@ -747,5 +785,7 @@ HTSMCPJS;
 		'__T_PRET__'     => wp_json_encode( __( 'Key created. Copy it now.', 'hack-the-seo' ) ),
 		'__T_ECHEC__'    => wp_json_encode( __( 'The key could not be created.', 'hack-the-seo' ) ),
 		'__T_RESEAU__'   => wp_json_encode( __( 'Network error.', 'hack-the-seo' ) ),
+		'__T_COPIE__'    => wp_json_encode( __( 'Copied', 'hack-the-seo' ) ),
+		'__T_COPIE_ECHEC__' => wp_json_encode( __( 'Copy failed. Select the text and copy it by hand.', 'hack-the-seo' ) ),
 	) ) );
 endif;

@@ -13,20 +13,20 @@
  *                                             répartition 80/50, delta 8 sem.,
  *                                             compteur réel de l'inbox locale)
  *   1b. Bandeau première analyse      RÉEL   (bulk score AJAX local)
- *   2a. Carte Google                  DÉMO   (badge « Pro » + label « Example »
- *                                             visible : chiffres d'illustration
- *                                             FLOUTÉS blur(6px), jamais réels)
- *   2b. Carte Visibilité IA           RÉEL   (HTS_Impact_Tracker::get_analytics_data)
+ *   2.  Carte Visibilité IA           RÉEL   (HTS_Impact_Tracker::get_analytics_data)
+ *                                             1.1.22 : la carte Google de démo
+ *                                             est retirée (connexion absente
+ *                                             du gratuit, jamais annoncée)
  *   3.  Inbox « To do »               RÉEL   (4 compteurs locaux cachés 300 s)
- *                                            + 1 item Pro flouté (aperçu)
+ *                                            + 1 item Ultra flouté (aperçu)
  *   4.  Groupes de contenus           APERÇU (vrais titres du site, chiffres
- *                                             démo floutés + voile premium Pro)
- *   5.  Mesure d'impact               PROMO  (auto-promo Pro au DS)
+ *                                             démo floutés + voile premium Ultra)
+ *   5.  Mesure d'impact               PROMO  (auto-promo Ultra au DS)
  *   6.  Activités récentes            RÉEL   (crawls IA + journal local, statique)
- *   7.  Détails techniques            RÉEL   (health local + tuiles Pro pointillées)
+ *   7.  Détails techniques            RÉEL   (health local + tuiles Ultra pointillées)
  *   8.  Footer DS
  *
- * Toutes les surfaces floutées portent un badge « Pro » et un label « Example »
+ * Toutes les surfaces floutées portent un badge « Ultra » et un label « Example »
  * visible ; aucune fausse donnée n'est présentée comme réelle (compliance G5).
  *
  * Compteurs : requêtes préparées BORNÉES (agrégats indexés) + transients
@@ -288,7 +288,7 @@ if ( ! is_array( $hts_inbox ) ) {
 $hts_actions_total = htsfree_actions_total();
 
 /* -------------------------------------------------------------------------
- * GROUPES DE CONTENUS (aperçu Pro) — VRAIS titres du site, cache 300 s :
+ * GROUPES DE CONTENUS (aperçu Ultra) — VRAIS titres du site, cache 300 s :
  * catégories les plus fournies → pages parentes → contenus récents.
  * Les CHIFFRES des lignes sont des exemples d'illustration, floutés blur(5px)
  * et aria-hidden : jamais présentés comme des mesures réelles.
@@ -356,7 +356,7 @@ if ( ! is_array( $hts_group_titles ) ) {
 
 	set_transient( 'htsfree_dash_groups_v1', $hts_group_titles, 300 );
 }
-// Site entièrement vide : gabarits génériques (zone floutée d'un aperçu Pro).
+// Site entièrement vide : gabarits génériques (zone floutée d'un aperçu Ultra).
 if ( empty( $hts_group_titles ) ) {
 	$hts_group_titles = array(
 		__( 'Your main topic', 'hack-the-seo' ),
@@ -485,7 +485,7 @@ $hts_dash_css = <<<'HTSCSS'
 	.hts-hero{flex-direction:column !important;text-align:center;padding:28px 20px 24px !important}
 	.hts-hero > div:last-child{margin-top:16px}
 }
-/* Flous « démo / aperçu Pro » : chiffres jamais présentés comme réels. */
+/* Flous « démo / aperçu Ultra » : chiffres jamais présentés comme réels. */
 .hts-free-blur6{filter:blur(6px);-webkit-user-select:none;user-select:none;pointer-events:none}
 .hts-free-blur5{filter:blur(5px);-webkit-user-select:none;user-select:none;pointer-events:none}
 HTSCSS;
@@ -655,51 +655,17 @@ htsfree_inline_css( $hts_dash_css );
 
 <?php // ── Checklist « Premières étapes » (RÉELLE, auto-détectée, se masque une fois validée) ── ?>
 <?php if ( class_exists( 'HTSFree_Setup_Checklist' ) ) { HTSFree_Setup_Checklist::render(); } ?>
+<?php // v1.1.24 : carte « Nouveautes » (une a la fois, au plus une tous les 30 jours, fermable). ?>
+<?php if ( class_exists( 'HTSFree_Nouveautes' ) ) { HTSFree_Nouveautes::render(); } ?>
 
-<?php // ═══ BLOC 2 : Carte Google (DÉMO « Coming soon », floutée) + Carte Visibilité IA (RÉELLE) ═══ ?>
-<div class="hts-dash-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0 20px">
-
-	<?php // ── 2a. Google — structure payante, chiffres DÉMO floutés blur(6px). ── ?>
-	<div class="hts-ds-card" style="padding:22px 24px 0;display:flex;flex-direction:column;overflow:hidden">
-		<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
-			<?php HTSFree_DS::out( htsfree_google_g( 20 ) ); ?>
-			<span style="font-size:14px;font-weight:700;color:var(--hts-text)"><?php esc_html_e( 'Google', 'hack-the-seo' ); ?></span>
-			<?php HTSFree_DS::out( HTSFree_DS::badge( __( 'Pro', 'hack-the-seo' ), 'geo' ) ); ?>
-			<span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--hts-surface);color:var(--hts-text-3);text-transform:uppercase;letter-spacing:.04em"><?php esc_html_e( 'Example', 'hack-the-seo' ); ?></span>
-		</div>
-		<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-			<?php
-			// Valeurs d'ILLUSTRATION uniquement (floutées + aria-hidden) : la
-			// connexion Search Console arrive dans une prochaine version.
-			$hts_gsc_demo = array(
-				array( __( 'Clicks', 'hack-the-seo' ), '194', 'var(--hts-accent)' ),
-				array( __( 'Impressions', 'hack-the-seo' ), '69 756', 'var(--hts-text)' ),
-				array( __( 'Avg. position', 'hack-the-seo' ), '27.4', 'var(--hts-success)' ),
-				array( __( 'Avg. CTR', 'hack-the-seo' ), '0.28%', 'var(--hts-text)' ),
-			);
-			foreach ( $hts_gsc_demo as $hts_g ) :
-				?>
-			<div style="padding:10px 12px;border-radius:var(--hts-radius-sm);background:var(--hts-surface)">
-				<div style="font-size:10px;color:var(--hts-text-3);margin-bottom:2px"><?php echo esc_html( $hts_g[0] ); ?></div>
-				<div style="font-size:20px;font-weight:800;color:<?php echo esc_attr( $hts_g[2] ); ?>;letter-spacing:-.03em"><span class="hts-free-blur6" aria-hidden="true"><?php echo esc_html( $hts_g[1] ); ?></span></div>
-			</div>
-			<?php endforeach; ?>
-		</div>
-		<div style="margin:0 0 16px">
-			<?php // Illustration : ces chiffres ne sont pas de vraies données Search Console. ?>
-			<div style="font-size:10px;color:var(--hts-text-3);margin-bottom:10px;font-style:italic"><?php esc_html_e( 'Example figures. Connect Search Console with the Pro plan to see your real clicks, impressions and positions.', 'hack-the-seo' ); ?></div>
-			<a href="<?php echo esc_url( htsfree_up_url( $hts_upgrade_base, 'gsc_card' ) ); ?>" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;border:1px solid var(--hts-border);background:var(--hts-surface);color:var(--hts-text-2);font-size:11px;font-weight:600;font-family:var(--hts-font);text-decoration:none">
-				<?php esc_html_e( 'See plans', 'hack-the-seo' ); ?>
-			</a>
-		</div>
-		<div style="flex:1"></div>
-		<?php
-		// Sparkline DÉMO statique (30 points plausibles) — courbe d'illustration,
-		// même moteur de rendu que le payant (hts_bleed_spark).
-		$hts_gsc_demo_spark = array( 4, 5, 3, 6, 8, 5, 3, 4, 7, 6, 9, 7, 5, 5, 7, 8, 11, 8, 6, 6, 9, 10, 8, 7, 9, 11, 13, 10, 8, 12 );
-		HTSFree_DS::out( htsfree_bleed_spark( $hts_gsc_demo_spark, 'var(--hts-accent)', 50 ) );
-		?>
-	</div>
+<?php
+// ═══ BLOC 2 : Carte Visibilité IA (RÉELLE). 1.1.22 : la carte Google de démo
+// (chiffres d'exemple floutés, « la connexion Search Console arrive dans une
+// prochaine version ») est retirée : le gratuit n'a pas cette connexion, et une
+// fonction qui n'existe pas ne s'annonce pas à l'écran. La grille passe à une
+// colonne. ═══
+?>
+<div class="hts-dash-grid-2" style="display:grid;grid-template-columns:1fr;gap:16px;margin:20px 0 20px">
 
 	<?php // ── 2b. Visibilité IA — RÉELLE (pipeline visites local, même code que le payant). ── ?>
 	<div class="hts-ds-card" data-hts-tour="ai" style="padding:22px 24px 0;background:linear-gradient(180deg,var(--hts-geo-soft),var(--hts-bg));border:1px solid var(--hts-geo-border);display:flex;flex-direction:column;overflow:hidden">
@@ -754,7 +720,7 @@ htsfree_inline_css( $hts_dash_css );
 	</div>
 </div>
 
-<?php // ═══ BLOC 3 + 4 : Inbox « To do » (RÉELLE + 1 item Pro flouté) + Groupes de contenus (aperçu Pro) ═══ ?>
+<?php // ═══ BLOC 3 + 4 : Inbox « To do » (RÉELLE + 1 item Ultra flouté) + Groupes de contenus (aperçu Ultra) ═══ ?>
 <div class="hts-dash-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:28px;align-items:stretch">
 
 	<?php // ── 3. Inbox locale réelle. ── ?>
@@ -836,7 +802,7 @@ htsfree_inline_css( $hts_dash_css );
 			<?php endforeach; ?>
 		<?php endif; ?>
 
-		<?php // ── 5e item : APERÇU Pro flouté (le chiffre est un exemple, jamais une mesure). ── ?>
+		<?php // ── 5e item : APERÇU Ultra flouté (le chiffre est un exemple, jamais une mesure). ── ?>
 		<div style="display:flex;align-items:flex-start;gap:14px;padding:16px 0;min-height:90px;border-top:1px solid var(--hts-border-sub);">
 			<div style="width:28px;height:28px;border-radius:8px;background:var(--hts-geo-soft);display:flex;align-items:center;justify-content:center;flex-shrink:0">
 				<?php HTSFree_DS::out( htsfree_lock_svg( 13, 'var(--hts-geo)' ) ); ?>
@@ -869,7 +835,7 @@ htsfree_inline_css( $hts_dash_css );
 		<?php endif; ?>
 	</div>
 
-	<?php // ── 4. Groupes de contenus : vrais titres, chiffres démo floutés, voile premium Pro. ── ?>
+	<?php // ── 4. Groupes de contenus : vrais titres, chiffres démo floutés, voile premium Ultra. ── ?>
 	<div class="hts-ds-card" style="padding:24px 26px;display:flex;flex-direction:column">
 		<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
 			<span style="display:inline-flex;align-items:center;gap:8px">
@@ -967,7 +933,7 @@ htsfree_inline_css( $hts_dash_css );
 						<?php HTSFree_DS::out( htsfree_lock_svg( 20, '#fff' ) ); ?>
 					</div>
 					<div style="font-size:15px;font-weight:800;color:var(--hts-text);line-height:1.3;margin-bottom:8px"><?php esc_html_e( 'Your semantic cocoons, built automatically', 'hack-the-seo' ); ?></div>
-					<div style="font-size:12px;color:var(--hts-text-2);line-height:1.5;margin-bottom:16px"><?php esc_html_e( 'Pro maps your pages into cocoons and plans them. Ultra creates the links between them and measures the clicks you gain, without touching your content.', 'hack-the-seo' ); ?></div>
+					<div style="font-size:12px;color:var(--hts-text-2);line-height:1.5;margin-bottom:16px"><?php esc_html_e( 'Ultra maps your pages into cocoons, plans them, creates the links between them and measures the clicks you gain, without touching your content.', 'hack-the-seo' ); ?></div>
 					<a href="<?php echo esc_url( htsfree_up_url( $hts_upgrade_base, 'groups_overlay' ) ); ?>" style="display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:10px;border:none;background:var(--hts-geo);color:#fff;font-size:12.5px;font-weight:700;text-decoration:none;font-family:var(--hts-font)"><?php esc_html_e( 'See plans', 'hack-the-seo' ); ?></a>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=htsfree-cocoons' ) ); ?>" style="display:block;margin-top:10px;font-size:11.5px;font-weight:600;color:var(--hts-geo);text-decoration:none"><?php esc_html_e( 'Discover cocoons', 'hack-the-seo' ); ?></a>
 				</div>
@@ -976,22 +942,22 @@ htsfree_inline_css( $hts_dash_css );
 	</div>
 </div>
 
-<?php // ═══ BLOC 5 + 6 : Mesure d'impact (auto-promo Pro) + Activités récentes (RÉELLES) ═══ ?>
+<?php // ═══ BLOC 5 + 6 : Mesure d'impact (auto-promo Ultra) + Activités récentes (RÉELLES) ═══ ?>
 <div class="hts-dash-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
 
 	<?php // ── 5. Auto-promo « Mesure d'impact » au DS (remplace « Résultats mesurés »). ── ?>
 	<div class="hts-ds-card" style="padding:24px 26px;display:flex;flex-direction:column">
 		<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
 			<span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--hts-text-3)"><?php esc_html_e( 'Impact measurement', 'hack-the-seo' ); ?></span>
-			<?php HTSFree_DS::out( HTSFree_DS::badge( __( 'Pro', 'hack-the-seo' ), 'geo' ) ); ?>
+			<?php HTSFree_DS::out( HTSFree_DS::badge( __( 'Ultra', 'hack-the-seo' ), 'geo' ) ); ?>
 		</div>
 		<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 8px">
 			<div style="width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#6366F1,#8B5CF6);display:flex;align-items:center;justify-content:center;margin-bottom:16px">
 				<?php HTSFree_DS::out( HTSFree_DS::icon( 'zap', 28, '#fff' ) ); ?>
 			</div>
-			<div style="font-size:18px;font-weight:800;color:var(--hts-text);letter-spacing:-.02em;margin-bottom:8px"><?php esc_html_e( 'Pro measures the impact of every action', 'hack-the-seo' ); ?></div>
+			<div style="font-size:18px;font-weight:800;color:var(--hts-text);letter-spacing:-.02em;margin-bottom:8px"><?php esc_html_e( 'Ultra measures the impact of every action', 'hack-the-seo' ); ?></div>
 			<div style="font-size:13px;color:var(--hts-text-2);line-height:1.6;max-width:320px;margin-bottom:20px"><?php esc_html_e( 'Before/after over 30 days for every optimization: Google clicks, positions, visits from AI chats. You see what really works.', 'hack-the-seo' ); ?></div>
-			<a href="<?php echo esc_url( htsfree_up_url( $hts_upgrade_base, 'impact_promo' ) ); ?>" style="display:inline-flex;align-items:center;gap:8px;padding:11px 26px;border-radius:12px;border:none;background:var(--hts-geo);color:#fff;font-size:13px;font-weight:700;text-decoration:none;font-family:var(--hts-font)"><?php esc_html_e( 'Go Pro', 'hack-the-seo' ); ?></a>
+			<a href="<?php echo esc_url( htsfree_up_url( $hts_upgrade_base, 'impact_promo' ) ); ?>" style="display:inline-flex;align-items:center;gap:8px;padding:11px 26px;border-radius:12px;border:none;background:var(--hts-geo);color:#fff;font-size:13px;font-weight:700;text-decoration:none;font-family:var(--hts-font)"><?php esc_html_e( 'See plans', 'hack-the-seo' ); ?></a>
 		</div>
 	</div>
 
@@ -1097,7 +1063,7 @@ htsfree_inline_css( $hts_dash_css );
 </div>
 <?php endif; ?>
 
-<?php // ═══ BLOC 7 : Détails techniques (repliable — RÉEL LOCAL + tuiles Pro pointillées) ═══ ?>
+<?php // ═══ BLOC 7 : Détails techniques (repliable — RÉEL LOCAL + tuiles Ultra pointillées) ═══ ?>
 <div class="hts-ds-card" style="overflow:hidden;margin-bottom:20px">
 	<button type="button" onclick="var b=document.getElementById('hts-dash-tech-body');b.style.display=b.style.display==='none'?'block':'none'" style="width:100%;display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border:none;background:none;cursor:pointer;font-family:var(--hts-font)">
 		<div style="display:flex;align-items:center;gap:10px">
@@ -1137,13 +1103,13 @@ htsfree_inline_css( $hts_dash_css );
 					<span style="font-size:14px;font-weight:700;color:var(--hts-text)"><?php echo esc_html( (int) $hts_inbox['n404'] > 0 ? number_format_i18n( (int) $hts_inbox['n404'] ) : __( 'OK', 'hack-the-seo' ) ); ?></span>
 				</div>
 			</div>
-			<?php // Tuiles Pro verrouillées (bord pointillé, cadenas, AUCUNE fausse valeur). ?>
+			<?php // Tuiles Ultra verrouillées (bord pointillé, cadenas, AUCUNE fausse valeur). ?>
 			<?php foreach ( array( __( 'Agents', 'hack-the-seo' ), __( 'Search Console', 'hack-the-seo' ) ) as $hts_tp ) : ?>
 			<div style="padding:14px 16px;border-radius:var(--hts-radius-sm);background:transparent;border:1px dashed var(--hts-border)">
 				<div style="font-size:10px;font-weight:600;color:var(--hts-text-3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px"><?php echo esc_html( $hts_tp ); ?></div>
 				<div style="display:flex;align-items:center;gap:6px">
 					<?php HTSFree_DS::out( htsfree_lock_svg( 13, 'var(--hts-geo)' ) ); ?>
-					<span style="font-size:13px;font-weight:700;color:var(--hts-geo)"><?php esc_html_e( 'Pro', 'hack-the-seo' ); ?></span>
+					<span style="font-size:13px;font-weight:700;color:var(--hts-geo)"><?php esc_html_e( 'Ultra', 'hack-the-seo' ); ?></span>
 				</div>
 			</div>
 			<?php endforeach; ?>

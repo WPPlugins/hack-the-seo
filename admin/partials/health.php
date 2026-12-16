@@ -40,7 +40,12 @@
  *   htsfree_health_run_single    → ajax_run_single()
  *   htsfree_health_repair        → ajax_repair()
  *   htsfree_health_reset_breaker → ajax_reset_breaker()
- *   htsfree_health_save_config   → ajax_save_config()
+ *
+ * 1.1.22 : la carte « Monitoring » (case « Recevoir les alertes par e-mail »)
+ * est retiree. Le gratuit n'a pas de tache planifiee : l'e-mail ne partait que
+ * pendant un diagnostic lance a la main depuis cet ecran, donc quand le client
+ * regardait deja le resultat. Une surveillance qui ne surveille pas ne
+ * s'annonce pas.
  *
  * @package HackTheSEO
  */
@@ -108,7 +113,6 @@ $hth_test_res = isset( $hth_results['results'] ) ? (array) $hth_results['results
 $hth_summary  = isset( $hth_results['summary'] ) ? (array) $hth_results['summary'] : array();
 $hth_history  = get_option( 'htsfree_health_history', array() );
 $hth_breaker  = get_option( HTSFree_Health_Check::OPTION_BREAKER, array() );
-$hth_config   = get_option( HTSFree_Health_Check::OPTION_CONFIG, array() );
 $hth_score    = HTSFree_Health_Check::get_health_score();
 $hth_last_run = isset( $hth_results['timestamp'] ) ? $hth_results['timestamp'] : null;
 
@@ -569,58 +573,6 @@ if ( class_exists( 'HTSFree_Compat' ) && method_exists( 'HTSFree_Compat', 'detec
 </div>
 <?php endif; ?>
 
-<?php // ── Configuration ── ?>
-<div class="hts-ds-card" style="margin-bottom:16px">
-	<div class="hts-ds-card__body">
-		<?php
-		HTSFree_DS::out( HTSFree_DS::section_title(
-			__( 'Monitoring', 'hack-the-seo' ),
-			__( 'Email alerts, disabled by default. The email is sent from your server, to your address.', 'hack-the-seo' )
-		) );
-		?>
-		<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end">
-			<?php
-			// Case opt-in : c'est la clé « email_alerts » que send_alert() lit avant
-			// d'envoyer quoi que ce soit. Sans elle, le champ « adresse » ci-dessous
-			// ne servait à rien : aucun e-mail ne pouvait jamais partir.
-			?>
-			<div>
-				<label for="hth-email-alerts" style="font-size:12px;font-weight:600;color:var(--hts-text);display:block;margin-bottom:8px"><?php esc_html_e( 'Receive alerts by email', 'hack-the-seo' ); ?></label>
-				<label class="hts-onb-toggle"><input type="checkbox" id="hth-email-alerts" <?php checked( ! empty( $hth_config['email_alerts'] ) ); ?>><span class="sl"></span></label>
-			</div>
-			<div style="flex:1;min-width:220px">
-				<label for="hth-alert-email" style="font-size:12px;font-weight:600;color:var(--hts-text);display:block;margin-bottom:4px"><?php esc_html_e( 'Alert address', 'hack-the-seo' ); ?></label>
-				<?php
-				HTSFree_DS::out( HTSFree_DS::input(
-					array(
-						'type'  => 'email',
-						'id'    => 'hth-alert-email',
-						'value' => esc_attr( isset( $hth_config['alert_email'] ) ? $hth_config['alert_email'] : get_option( 'admin_email' ) ),
-						'style' => 'width:100%',
-					)
-				) );
-				?>
-				<?php // Texte exact : le diagnostic n'a PAS de tâche planifiée dans la version gratuite. ?>
-				<div style="font-size:11px;color:var(--hts-text-3);margin-top:4px"><?php esc_html_e( 'If the box is checked, you get a message whenever a health check pauses a test. The health check runs from this screen, with the “Test everything” button.', 'hack-the-seo' ); ?></div>
-			</div>
-			<div>
-				<?php
-				HTSFree_DS::out( HTSFree_DS::button(
-					__( 'Save', 'hack-the-seo' ),
-					'primary',
-					'sm',
-					array(
-						'type'    => 'button',
-						'onclick' => 'hthSaveConfig()',
-					)
-				) );
-				?>
-			</div>
-		</div>
-		<div id="hth-config-msg" style="display:none;margin-top:8px;font-size:12px;font-weight:600"></div>
-	</div>
-</div>
-
 <?php // ── Diagnostic détaillé ── ?>
 <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--hts-text-3);margin:20px 0 8px"><?php esc_html_e( 'Detailed health check', 'hack-the-seo' ); ?></div>
 <div class="hts-ds-card" style="margin-bottom:16px;overflow:hidden">
@@ -796,20 +748,6 @@ $hth_health_js = <<<'HTSJS'
 		}).catch(function(){ btn.disabled = false; });
 	};
 
-	window.hthSaveConfig = function(){
-		var em  = document.getElementById('hth-alert-email').value;
-		/* email_alerts : clé EXACTE attendue par ajax_save_config() puis relue par
-		   send_alert(). L'écran envoyait « auto_repair » (jeté à la sauvegarde) et
-		   jamais « email_alerts » → l'opt-in ne pouvait jamais passer à 1. */
-		var ea  = document.getElementById('hth-email-alerts').checked ? '1' : '';
-		var msg = document.getElementById('hth-config-msg');
-		post('htsfree_health_save_config', { alert_email: em, email_alerts: ea }).then(function(j){
-			msg.textContent = j.success ? L.saved : L.error;
-			msg.style.color = j.success ? 'var(--hts-success)' : 'var(--hts-danger)';
-			msg.style.display = 'block';
-			setTimeout(function(){ msg.style.display = 'none'; }, 3000);
-		});
-	};
 })();
 HTSJS;
 

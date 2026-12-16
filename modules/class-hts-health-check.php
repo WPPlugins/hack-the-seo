@@ -17,7 +17,9 @@ defined( 'ABSPATH' ) || exit;
  *   - Aucun test IA / embeddings / moteur de décision / cocon : ces modules ne
  *     sont pas embarqués.
  *   - Aucun envoi de rapport au support (dépendait du tier d'abonnement).
- *   - Alerte email strictement opt-in (hts_health_config['email_alerts']).
+ *   - Aucun e-mail d'alerte (1.1.22) : sans tache planifiee, l'alerte ne partait
+ *     que pendant un diagnostic lance a la main. Le probleme reste visible a
+ *     l'ecran Sante et dans le journal.
  *
  * Le seul réseau sortant est un loopback vers le site lui-même (sitemap, schema,
  * empreintes HTML), avec vérification SSL déléguée au filtre WordPress (FR-66).
@@ -50,7 +52,6 @@ class HTSFree_Health_Check {
         add_action( 'wp_ajax_htsfree_health_get_status',    array( $this, 'ajax_get_status' ) );
         add_action( 'wp_ajax_htsfree_health_repair',        array( $this, 'ajax_repair' ) );
         add_action( 'wp_ajax_htsfree_health_reset_breaker', array( $this, 'ajax_reset_breaker' ) );
-        add_action( 'wp_ajax_htsfree_health_save_config',   array( $this, 'ajax_save_config' ) );
 
         // Initialise le circuit breaker si absent.
         if ( get_option( self::OPTION_BREAKER ) === false ) {
@@ -288,12 +289,22 @@ class HTSFree_Health_Check {
         }
 
         $code = wp_remote_retrieve_response_code( $response );
+        // v1.1.24 : site hidden from search engines (Settings > Reading): the sitemap is intentionally not served.
+        if ( $code !== 200 && '0' === (string) get_option( 'blog_public', '1' ) ) {
+            /* translators: %d: HTTP status code returned by the sitemap. */
+            return $this->result( 'warn', sprintf( __( 'Site hidden from search engines (Settings > Reading): the sitemap is intentionally not served (HTTP %d). It will be once "Discourage search engines from indexing this site" is unchecked.', 'hack-the-seo' ), $code ) );
+        }
         if ( $code !== 200 ) {
             /* translators: %d: HTTP status code returned by the sitemap. */
             return $this->result( 'fail', sprintf( __( 'The sitemap returns an HTTP %d error instead of 200.', 'hack-the-seo' ), $code ) );
         }
 
         $body = wp_remote_retrieve_body( $response );
+
+        // v1.1.24 : the PHP XML extension is not always installed: no fatal error on the health screen.
+        if ( ! function_exists( 'simplexml_load_string' ) || ! function_exists( 'libxml_use_internal_errors' ) ) {
+            return $this->result( 'warn', __( 'PHP XML extension missing on this server: the sitemap validity cannot be checked.', 'hack-the-seo' ) );
+        }
 
         // XML validity
         libxml_use_internal_errors( true );
@@ -376,15 +387,19 @@ class HTSFree_Health_Check {
 
             $body = wp_remote_retrieve_body( $response );
 
+            // v1.1.24 : JSON-LD blocks with or without quotes around the type (HTML minifiers remove them).
+            $nb_blocs = preg_match_all( '/<script\s+type=["\']?application\/ld\+json["\']?\s*>(.*?)<\/script>/si', $body, $m );
+
             // Check for HTS schema marker
-            if ( stripos( $body, 'Hack The SEO' ) === false && stripos( $body, 'HackTheSEO' ) === false ) {
+            // v1.1.24 : the marker is an HTML comment that minifiers strip; a served JSON-LD block is enough then.
+            if ( stripos( $body, 'Hack The SEO' ) === false && stripos( $body, 'HackTheSEO' ) === false && ! $nb_blocs ) {
                 /* translators: 1: post ID, 2: post title excerpt. */
                 $issues[] = sprintf( __( '#%1$d (%2$s...): Hack The SEO marker missing from the HTML', 'hack-the-seo' ), $p->ID, mb_substr( $p->post_title, 0, 40 ) );
                 continue;
             }
 
             // Validate JSON-LD
-            if ( preg_match_all( '/<script type="application\/ld\+json">(.*?)<\/script>/si', $body, $m ) ) {
+            if ( $nb_blocs ) {
                 foreach ( $m[1] as $json_str ) {
                     $decoded = json_decode( $json_str, true );
                     if ( $decoded === null && json_last_error() !== JSON_ERROR_NONE ) {
@@ -480,6 +495,11 @@ class HTSFree_Health_Check {
     // ── ROBOTS META ──
 
     private function test_robots_meta() {
+        // v1.1.24 : the site-wide switch first (Settings > Reading): when it is on, every page is noindex.
+        if ( '0' === (string) get_option( 'blog_public', '1' ) ) {
+            return $this->result( 'fail', __( 'Your site asks search engines not to index it: all your pages are noindex, whatever their own setting. Uncheck "Discourage search engines from indexing this site" in Settings, then Reading.', 'hack-the-seo' ) );
+        }
+
         if ( ! class_exists( 'HTSFree_Robots' ) ) {
             return $this->result( 'warn', __( 'Robots module not loaded.', 'hack-the-seo' ) );
         }
@@ -491,32 +511,65 @@ class HTSFree_Health_Check {
         $total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_type IN ({$placeholders})", $pt_types ) );
 
         // Count noindex pages (handles both array and string formats)
-        $rows = $wpdb->get_col( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_key = '_hts_robots_meta' AND meta_value != ''" );
+        // v1.1.24 : same population as $total (published content of the tracked types, once per content). Utility pages
+        // (legal notice, cart, thank-you...) hidden on purpose are removed from both sides of the ratio.
+        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT pm.post_id, pm.meta_value, p.post_name, p.post_type FROM {$wpdb->postmeta} pm INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id WHERE pm.meta_key = '_hts_robots_meta' AND pm.meta_value != '' AND p.post_status = 'publish' AND p.post_type IN ({$placeholders})", $pt_types ) );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders
-        $noindex_count = 0;
-        foreach ( $rows as $v ) {
-            $a = maybe_unserialize( $v );
-            if ( is_array( $a ) && in_array( 'noindex', $a, true ) ) { $noindex_count++; continue; }
-            if ( is_string( $v ) && strpos( $v, 'noindex' ) !== false ) $noindex_count++;
+        $noindex_ids = array();
+        $utiles_ids  = array();
+        foreach ( (array) $rows as $row ) {
+            $v  = $row->meta_value;
+            $a  = maybe_unserialize( $v );
+            $ni = ( is_array( $a ) && in_array( 'noindex', $a, true ) ) || ( is_string( $v ) && strpos( $v, 'noindex' ) !== false );
+            if ( ! $ni ) {
+                continue;
+            }
+            $pid   = (int) $row->post_id;
+            $slug  = (string) $row->post_name;
+            $utile = false;
+            if ( 'page' === (string) $row->post_type ) {
+                foreach ( HTSFree_Robots::UTILITY_SLUGS as $pat ) {
+                    if ( $slug === $pat || preg_match( '/^' . preg_quote( $pat, '/' ) . '-\d+$/', $slug ) ) {
+                        $utile = true;
+                        break;
+                    }
+                }
+            }
+            if ( $utile ) {
+                $utiles_ids[ $pid ] = true;
+            } else {
+                $noindex_ids[ $pid ] = true;
+            }
         }
+        $noindex_count = count( $noindex_ids );
+        $utiles_count  = count( $utiles_ids );
+        $utiles_txt    = $utiles_count > 0
+            /* translators: %d: number of utility pages (legal notice, cart, thank-you...) hidden from Google. */
+            ? ' ' . sprintf( __( 'Utility pages hidden from Google (legal notice, terms, cart, thank-you...): %d, not counted.', 'hack-the-seo' ), $utiles_count )
+            : '';
 
         if ( $total === 0 ) {
             return $this->result( 'warn', __( 'No published content.', 'hack-the-seo' ) );
+        }
+
+        $total = max( 0, $total - $utiles_count );
+        if ( 0 === $total ) {
+            return $this->result( 'ok', __( 'No content page set to noindex.', 'hack-the-seo' ) . $utiles_txt );
         }
 
         $pct = round( ( $noindex_count / $total ) * 100 );
 
         if ( $pct > 30 ) {
             /* translators: 1: number of noindex pages, 2: total pages, 3: percentage. */
-            return $this->result( 'fail', sprintf( __( '%1$d/%2$d pages are set to noindex (%3$d%%). That is too many: Google cannot see a large part of your site.', 'hack-the-seo' ), $noindex_count, $total, $pct ) );
+            return $this->result( 'fail', sprintf( __( '%1$d/%2$d pages are set to noindex (%3$d%%). That is too many: Google cannot see a large part of your site.', 'hack-the-seo' ), $noindex_count, $total, $pct ) . $utiles_txt );
         }
         if ( $pct > 15 ) {
             /* translators: 1: number of noindex pages, 2: total pages, 3: percentage. */
-            return $this->result( 'warn', sprintf( __( '%1$d/%2$d pages set to noindex (%3$d%%). Make sure this is intentional.', 'hack-the-seo' ), $noindex_count, $total, $pct ) );
+            return $this->result( 'warn', sprintf( __( '%1$d/%2$d pages set to noindex (%3$d%%). Make sure this is intentional.', 'hack-the-seo' ), $noindex_count, $total, $pct ) . $utiles_txt );
         }
 
         /* translators: 1: number of noindex pages, 2: total pages, 3: percentage. */
-        return $this->result( 'ok', sprintf( __( '%1$d page(s) set to noindex out of %2$d (%3$d%%).', 'hack-the-seo' ), $noindex_count, $total, $pct ) );
+        return $this->result( 'ok', sprintf( __( '%1$d page(s) set to noindex out of %2$d (%3$d%%).', 'hack-the-seo' ), $noindex_count, $total, $pct ) . $utiles_txt );
     }
 
     // ── CANONICAL ──
@@ -592,9 +645,35 @@ class HTSFree_Health_Check {
         if ( $desc_count > 1 ) $issues[] = sprintf( __( '%d meta descriptions (duplicate)', 'hack-the-seo' ), $desc_count );
 
         // Double title
-        $title_count = substr_count( strtolower( $head ), '<title' );
+        // v1.1.24 : counted in the whole served HTML (a theme can print a <title> before the doctype), <svg> icons removed
+        // first (they carry their own <title>). Only on a real page (HTTP 200); otherwise in the head only, as before.
+        $page_reelle = 200 === (int) wp_remote_retrieve_response_code( $response );
+        if ( $page_reelle ) {
+            $sans_svg    = preg_replace( '#<svg\b.*?</svg>#is', '', $html );
+            $title_count = (int) preg_match_all( '#<title[\s>]#i', is_string( $sans_svg ) ? $sans_svg : $html );
+        } else {
+            $title_count = substr_count( strtolower( $head ), '<title' );
+        }
         /* translators: %d: number of <title> tags found. */
         if ( $title_count > 1 ) $issues[] = sprintf( __( '%d <title> tags (duplicate)', 'hack-the-seo' ), $title_count );
+
+        // v1.1.24 : content printed before the doctype (spaces, BOM, HTML comments and an XML prologue do not count). Read only.
+        $pos_doctype = stripos( $html, '<!doctype' );
+        if ( $page_reelle && false !== $pos_doctype && $pos_doctype > 0 ) {
+            $avant = preg_replace( array( '#<!--.*?-->#s', '#<\?xml\b.*?\?>#is' ), '', substr( $html, 0, $pos_doctype ) );
+            $avant = trim( str_replace( "\xEF\xBB\xBF", '', (string) $avant ) );
+            if ( '' !== $avant ) $issues[] = __( 'Content is printed before the doctype (the theme probably outputs the page head twice)', 'hack-the-seo' );
+        }
+
+        // v1.1.24 : our description must be in the served page, when this plugin serves the meta tags and has one for this content.
+        if ( $page_reelle && '1' === (string) get_option( 'htsfree_module_meta_tags', '1' ) && class_exists( 'HTSFree_Meta_Tags' )
+            && ( ! method_exists( 'HTSFree_Meta_Tags', 'htsfree_owns' ) || HTSFree_Meta_Tags::htsfree_owns( 'meta_tags' ) )
+            && ! HTSFree_Meta_Tags::is_wc_system_page( (int) $post[0]->ID ) ) {
+            $desc_attendue = (string) ( new HTSFree_Meta_Tags() )->get_meta_description( (int) $post[0]->ID );
+            if ( '' !== trim( $desc_attendue ) && 0 === (int) preg_match_all( '/<meta[^>]+name=["\']description["\']/i', $html ) ) {
+                $issues[] = __( 'No meta description in the served page, although Hack The SEO has one for this content', 'hack-the-seo' );
+            }
+        }
 
         // Double OG
         $og_count = (int) preg_match_all( '/<meta[^>]+property=["\']og:title["\']/i', $head );
@@ -738,13 +817,33 @@ class HTSFree_Health_Check {
         // Check if a scan has been done
         $data = $cannibal->get_pairs();
         if ( empty( $data['scanned_at'] ) ) {
-            return $this->result( 'ok', __( 'No cannibalization scan performed. Run a scan to detect conflicts.', 'hack-the-seo' ) );
+            // v1.1.24 : jamais lance = rien n'a ete verifie, donc pas de vert. Sur un site de moins de
+            // 5 contenus publies, il n'y a pas grand-chose a comparer : le message reste informatif.
+            $publies = 0;
+            foreach ( array( 'post', 'page' ) as $pt ) {
+                $c = wp_count_posts( $pt );
+                $publies += isset( $c->publish ) ? (int) $c->publish : 0;
+            }
+            if ( $publies < 5 ) {
+                return $this->result( 'ok', __( 'No cannibalization scan performed. Run a scan to detect conflicts.', 'hack-the-seo' ) );
+            }
+            return $this->result( 'warn', __( 'Competing pages have never been checked: two of your pages may be fighting for the same Google search. Run the check (Hack The SEO > Competing pages, "Analyze my pages" button).', 'hack-the-seo' ) );
         }
 
+        // v1.1.24 : a scan older than 30 days is no longer reported as green (the pages have changed since).
         $critical = $data['critical'] ?? 0;
+        $ancien   = self::scan_trop_ancien( $data['scanned_at'] );
+        $relance  = $ancien ? sprintf(
+            /* translators: %s: date of the last scan (dd/mm/yyyy). */
+            __( 'The last check of competing pages dates from %s: run it again (Hack The SEO > Competing pages, "Analyze my pages" button).', 'hack-the-seo' ),
+            gmdate( 'd/m/Y', (int) strtotime( (string) $data['scanned_at'] ) )
+        ) : '';
         if ( $critical > 0 ) {
             /* translators: %d: number of critical cannibalization pairs. */
-            return $this->result( 'warn', sprintf( __( '%d critical cannibalization pair(s) detected. These pages compete with each other.', 'hack-the-seo' ), $critical ) );
+            return $this->result( 'warn', trim( sprintf( __( '%d critical cannibalization pair(s) detected. These pages compete with each other.', 'hack-the-seo' ), $critical ) . ' ' . $relance ) );
+        }
+        if ( $ancien ) {
+            return $this->result( 'warn', $relance );
         }
 
         return $this->result( 'ok', sprintf(
@@ -752,6 +851,31 @@ class HTSFree_Health_Check {
             __( 'Cannibalization detection operational: %1$d pair(s) detected, none critical. Last scan: %2$s.', 'hack-the-seo' ),
             $data['total'] ?? 0, $data['scanned_at']
         ) );
+    }
+
+    /** v1.1.24 : age beyond which the cannibalization scan is considered too old (days). */
+    const CANNIBAL_SCAN_MAX_JOURS = 30;
+
+    /**
+     * v1.1.24 : is the last cannibalization scan older than 30 days? Unreadable date: no (no alert on a doubt).
+     *
+     * @param string   $scanned_at Scan date ("Y-m-d H:i:s", site time).
+     * @param int|null $maintenant Reference timestamp (tests); default: site time.
+     * @return bool
+     */
+    public static function scan_trop_ancien( $scanned_at, $maintenant = null ) {
+        $t = strtotime( (string) $scanned_at );
+        if ( false === $t || $t <= 0 ) {
+            return false;
+        }
+        if ( null === $maintenant ) {
+            // scanned_at is written with current_time() (site time): same reference.
+            $maintenant = function_exists( 'current_time' ) ? (int) strtotime( (string) current_time( 'mysql' ) ) : time();
+            if ( $maintenant <= 0 ) {
+                $maintenant = time();
+            }
+        }
+        return ( (int) $maintenant - $t ) > self::CANNIBAL_SCAN_MAX_JOURS * 86400;
     }
 
     /* ══════════════════════════════════════════════════
@@ -851,7 +975,7 @@ class HTSFree_Health_Check {
             }
             if ( ( $r['status'] ?? '' ) === 'fail' ) {
                 $state['fail_count'] = ( $state['fail_count'] ?? 0 ) + 1;
-                // Alerte (si l'utilisateur les a acceptees, voir send_alert) une seule fois,
+                // Note au journal (voir log_alert) une seule fois,
                 // au seuil, avec un message vrai.
                 if ( self::BREAKER_THRESHOLD === (int) $state['fail_count'] ) {
                     /* translators: 1: test name, 2: number of consecutive failures, 3: last failure message. */
@@ -870,9 +994,9 @@ class HTSFree_Health_Check {
 
         update_option( self::OPTION_BREAKER, $breaker, false );
 
-        // Send alert if a test keeps failing
+        // Note au journal si un test continue d'echouer
         if ( ! empty( $alerts ) ) {
-            $this->send_alert( $alerts );
+            $this->log_alert( $alerts );
         }
     }
 
@@ -969,31 +1093,16 @@ class HTSFree_Health_Check {
     }
 
     /* ══════════════════════════════════════════════════
-     *  ALERTS (opt-in strict)
+     *  ALERTS (journal seulement)
      * ══════════════════════════════════════════════════ */
 
     /**
-     * Aucun email automatique par défaut : opt-in explicite via
-     * hts_health_config['email_alerts']. L'état santé reste visible dans l'admin.
+     * 1.1.22 : plus d'e-mail. Le probleme est note au journal du plugin et
+     * reste visible a l'ecran Sante.
+     *
+     * @param string[] $messages Tests qui echouent.
      */
-    private function send_alert( $messages ) {
-        $config = get_option( self::OPTION_CONFIG, array() );
-        if ( empty( $config['email_alerts'] ) ) return;
-
-        $email   = ! empty( $config['alert_email'] ) ? $config['alert_email'] : get_option( 'admin_email' );
-        /* translators: %s: site name. */
-        $subject = sprintf( __( '[Hack The SEO] Plugin health alert: %s', 'hack-the-seo' ), get_bloginfo( 'name' ) );
-
-        $body = __( "The Hack The SEO diagnostic detected problems:\n\n", 'hack-the-seo' );
-        foreach ( $messages as $msg ) {
-            $body .= '• ' . $msg . "\n";
-        }
-        $body .= __( "\nCheck your plugin status at:\n", 'hack-the-seo' ) . admin_url( 'admin.php?page=htsfree-health' );
-
-        if ( $email ) {
-            wp_mail( $email, $subject, $body );
-        }
-
+    private function log_alert( $messages ) {
         if ( function_exists( 'htsfree_add_log' ) ) {
             /* translators: %d: number of problems detected. */
             htsfree_add_log( sprintf( __( 'Health Check: %d problem(s) detected', 'hack-the-seo' ), count( $messages ) ), 'error', 'health' );
@@ -1068,22 +1177,6 @@ class HTSFree_Health_Check {
         $tests = self::get_tests();
         /* translators: %s: test name. */
         wp_send_json_success( array( 'message' => sprintf( __( '%s re-enabled.', 'hack-the-seo' ), ( $tests[ $key ]['name'] ?? $key ) ) ) );
-    }
-
-    public function ajax_save_config() {
-        check_ajax_referer( 'htsfree_admin_nonce', 'nonce' );
-        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error();
-
-        // 'email_alerts' est la case opt-in lue par send_alert(). Le payant sauvait
-        // 'auto_repair' (consommé par le cron santé, retiré du free) et ne sauvait
-        // jamais 'email_alerts' : la case opt-in était donc inopérante.
-        $config = array(
-            'alert_email'  => sanitize_email( wp_unslash( $_POST['alert_email'] ?? '' ) ),
-            'email_alerts' => ! empty( $_POST['email_alerts'] ),
-        );
-
-        update_option( self::OPTION_CONFIG, $config, false );
-        wp_send_json_success( array( 'message' => __( 'Configuration saved.', 'hack-the-seo' ) ) );
     }
 
     /* ══════════════════════════════════════════════════

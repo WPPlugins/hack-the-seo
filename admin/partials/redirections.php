@@ -175,14 +175,14 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 				<div style="display:flex;align-items:center;gap:8px">
 					<?php HTSFree_DS::out( HTSFree_DS::icon( 'zap', 16, 'var(--hts-geo)' ) ); ?>
 					<span style="font-size:14px;font-weight:700;color:var(--hts-geo-text)"><?php esc_html_e( 'AI redirect suggestions', 'hack-the-seo' ); ?></span>
-					<?php HTSFree_DS::out( HTSFree_DS::pro_badge() ); ?>
+					<?php HTSFree_DS::out( HTSFree_DS::ultra_badge() ); ?>
 				</div>
 				<a href="<?php echo esc_url( $hts_upgrade_url ); ?>" style="display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-size:12px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(99,102,241,.3);white-space:nowrap">
 					<?php HTSFree_DS::out( HTSFree_DS::icon( 'zap', 13, '#fff' ) ); ?> <?php esc_html_e( 'See plans', 'hack-the-seo' ); ?>
 				</a>
 			</div>
 			<div style="font-size:12.5px;line-height:1.5;color:var(--hts-text-2);margin-bottom:16px;max-width:640px">
-				<?php esc_html_e( 'The Pro plan scans your 404 errors, suggests the best matching page for each one with a confidence score, and lets you approve them in bulk. Your data stays on your server.', 'hack-the-seo' ); ?>
+				<?php esc_html_e( 'Ultra scans your 404 errors, suggests the best matching page for each one with a confidence score, and lets you approve them in bulk. Your data stays on your server.', 'hack-the-seo' ); ?>
 			</div>
 			<div style="position:relative">
 				<div aria-hidden="true" style="filter:blur(3px);-webkit-filter:blur(3px);pointer-events:none;user-select:none;opacity:.85">
@@ -332,6 +332,7 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 		</div>
 
 		<div id="r-list"></div>
+		<button type="button" id="r-more" onclick="_chercherRegles((R.rq&&R.rq.page||0)+1)" style="display:none;margin:8px auto 0;padding:8px 16px;border-radius:10px;border:1px solid var(--hts-border);background:var(--hts-bg);font-size:12px;font-weight:600;color:var(--hts-text-2);cursor:pointer;font-family:var(--hts-font)"></button>
 		<div class="hts-hidden" id="r-empty" style="padding:30px 20px;text-align:center;color:var(--hts-text-3);font-size:13px"><?php esc_html_e( 'No redirects', 'hack-the-seo' ); ?></div>
 	</div>
 </div>
@@ -572,7 +573,7 @@ function load(append) {
 			if (existing) existing.remove();
 			var val = 0;
 			if (tabId === '404s') val = t404;
-			if (tabId === 'rules') val = (d.rules||[]).length;
+			if (tabId === 'rules') val = (d.rules_total!=null) ? (parseInt(d.rules_total,10)||0) : (d.rules||[]).length; /* v1.1.24 : real total */
 			if (val > 0) {
 				var badge = document.createElement('span');
 				badge.className = 'hts-tab-badge-ds';
@@ -585,7 +586,10 @@ function load(append) {
 
 		renderHome(d);
 		render404s(d);
+		R.rq = {q:'', page:0, total:(d.rules_total!=null)?(parseInt(d.rules_total,10)||0):(d.rules||[]).length};
 		renderRules(d);
+		/* v1.1.24 : a search in progress is replayed on the server after a reload. */
+		var _rs=document.getElementById('r-search'); if (_rs && _rs.value.trim() !== '') _chercherRegles(0);
 		_acBind();
 		if (!_initDone) {
 			_initDone = true;
@@ -852,10 +856,10 @@ function render404s(d) {
 }
 
 /* ═══ LISTE DES REDIRECTIONS ═══ */
-function renderRules(d) {
+function renderRules(d,ajout) {
 	var list=document.getElementById('r-list'),empty=document.getElementById('r-empty');
 	var rules=d.rules||[];
-	if(!rules.length){list.innerHTML='';empty.classList.remove('hts-hidden');return;}
+	if(!rules.length&&!ajout){list.innerHTML='';empty.classList.remove('hts-hidden');_majPlusRegles(0);return;}
 	empty.classList.add('hts-hidden');
 	var h='';
 	rules.forEach(function(r){
@@ -904,8 +908,31 @@ function renderRules(d) {
 			+'<button class="bn-i" style="width:28px;height:28px;border:1px solid var(--hts-danger-bg)" onclick="_delRule('+r.id+')" title="'+escA(RI18N.del)+'">'+SVG_X_DANGER+'</button>'
 			+'</div></div></div>';
 	});
-	list.innerHTML=h;
+	if(ajout)list.insertAdjacentHTML('beforeend',h);else list.innerHTML=h;
+	_majPlusRegles(list.querySelectorAll('.r-card').length);
 }
+/* v1.1.24 : rules arrive in pages of 100; « Show more » and the search ask the server, so every
+   rule can be seen, searched and edited. */
+function _majPlusRegles(n){
+	var b=document.getElementById('r-more');if(!b)return;
+	var tot=(R.rq&&R.rq.total!=null)?R.rq.total:n;
+	if(n<tot){b.style.display='block';b.textContent=RI18N.showMoreRules.replace('%1$s',n).replace('%2$s',tot);}
+	else{b.style.display='none';}
+}
+window._chercherRegles=function(page){
+	if((page||0)>0){if(R.rqOcc)return;R.rqOcc=true;}
+	var champ=document.getElementById('r-search');
+	var q=champ?(champ.value||'').trim():'';
+	var fd=new FormData();fd.append('action','htsfree_redirect_rules_page');fd.append('nonce',R.nonce);fd.append('recherche',q);fd.append('page',page||0);
+	fetch(R.ajax,{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(j){
+		if((page||0)>0)R.rqOcc=false;
+		if(!j.success||!j.data)return;
+		if(champ&&q!==(champ.value||'').trim())return;
+		R.rq={q:q,page:parseInt(j.data.page,10)||0,total:parseInt(j.data.total,10)||0};
+		renderRules({rules:j.data.rules||[]},(page||0)>0);
+	}).catch(function(e){if((page||0)>0)R.rqOcc=false;_toast(RI18N.networkError+' '+e.message,'error')});
+};
+var _rqMinuteur=null;
 
 /* ═══ AJAX — journal 404 (action : htsfree_404_action) ═══ */
 window.f404=function(sub,id,extra,cb){
@@ -1136,10 +1163,9 @@ window._editRule=function(id){
 	form.scrollIntoView({behavior:'smooth',block:'center'});
 };
 window._filterRules=function(){
-	var q=document.getElementById('r-search').value.toLowerCase();
-	document.querySelectorAll('#r-list .r-card').forEach(function(row){
-		row.style.display=row.textContent.toLowerCase().indexOf(q)>=0?'':'none';
-	});
+	/* v1.1.24 : the search covers all rules (server), not only the 100 displayed. */
+	clearTimeout(_rqMinuteur);
+	_rqMinuteur=setTimeout(function(){_chercherRegles(0)},300);
 };
 window._filter404s=function(){
 	var q=document.getElementById('f-search').value.toLowerCase();
@@ -1196,13 +1222,22 @@ document.getElementById('imp-file').addEventListener('change',function(){
 	if(!file)return;
 	msg.style.display='block';
 	msg.textContent=RI18N.importing;msg.style.color='var(--hts-accent)';
-	var fd=new FormData();fd.append('action','htsfree_redirect_import_csv');fd.append('nonce',R.nonce);fd.append('csv_file',file);
-	fetch(R.ajax,{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(j){
-		msg.textContent=j.success?RI18N.importedCount.replace('%s',j.data.imported||0)+(j.data.errors?' '+RI18N.importErrors.replace('%s',j.data.errors):''):RI18N.error+' '+(j.data||'');
-		msg.style.color=j.success?'var(--hts-success)':'var(--hts-danger)';
-		if(j.success)load();
-		setTimeout(function(){msg.style.display='none'},5000);
-	}).catch(function(){msg.textContent=RI18N.networkError;msg.style.color='var(--hts-danger)';});
+	/* v1.1.24 : import in batches of 2,000 lines, the same file is sent again from line « suite » until the end. */
+	var tot={imported:0,errors:0};
+	var lot=function(depart){
+		var fd=new FormData();fd.append('action','htsfree_redirect_import_csv');fd.append('nonce',R.nonce);fd.append('csv_file',file);fd.append('depart',depart);
+		fetch(R.ajax,{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(j){
+			if(j.success){tot.imported+=(parseInt(j.data.imported,10)||0);tot.errors+=(parseInt(j.data.errors,10)||0);}
+			var suite=j.success?(parseInt(j.data.suite,10)||0):0;
+			if(j.success&&suite>depart){lot(suite);return;}
+			var fait=RI18N.importedCount.replace('%s',tot.imported)+(tot.errors?' '+RI18N.importErrors.replace('%s',tot.errors):'');
+			msg.textContent=j.success?fait:(depart>0?fait+' ':'')+RI18N.error+' '+(j.data||'');
+			msg.style.color=j.success?'var(--hts-success)':'var(--hts-danger)';
+			if(j.success||depart>0)load();
+			setTimeout(function(){msg.style.display='none'},5000);
+		}).catch(function(){msg.textContent=RI18N.networkError;msg.style.color='var(--hts-danger)';});
+	};
+	lot(0);
 	this.value='';
 });
 window._export=function(){
@@ -1330,6 +1365,8 @@ $hts_rd_js = strtr(
 			'serverError'      => __( 'Server error', 'hack-the-seo' ),
 			'error'            => __( 'Error:', 'hack-the-seo' ),
 			'networkError'     => __( 'Network error:', 'hack-the-seo' ),
+			/* translators: 1: number of rules shown, 2: total number of rules. */
+			'showMoreRules'    => __( 'Show more (%1$s of %2$s)', 'hack-the-seo' ),
 			/* translators: %s: number of active redirect rules. */
 			'redirActive1'     => __( '%s active redirect', 'hack-the-seo' ),
 			/* translators: %s: number of active redirect rules. */

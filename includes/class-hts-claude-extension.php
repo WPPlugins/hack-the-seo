@@ -67,7 +67,8 @@ class HTSFree_Claude_Extension {
 		nocache_headers();
 		header( 'Content-Type: application/octet-stream' );
 		header( 'Content-Disposition: attachment; filename="hack-the-seo-claude.mcpb"' );
-		header( 'Content-Length: ' . strlen( $archive ) );
+		// v1.1.24 : pas de Content-Length. Un hebergeur qui compresse toutes les reponses (gzip) envoie
+		// moins d'octets que la taille annoncee : le navigateur attend la suite et le telechargement bloque.
 		echo $archive; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- archive binaire telechargee, pas du HTML.
 		exit;
 	}
@@ -100,6 +101,7 @@ class HTSFree_Claude_Extension {
 			'hack-the-seo-llmstxt-get'           => $t( 'Le fichier llms.txt servi aux IA.', 'The llms.txt file served to AI.' ),
 			'hack-the-seo-page-markdown'         => $t( 'Une page telle que les IA la lisent.', 'A page as AI reads it.' ),
 			'hack-the-seo-site-health'           => $t( 'Dernier bilan SEO du site : ce qui est réglé, ce qui manque.', 'Latest SEO check-up of the site: what is set, what is missing.' ),
+			'hack-the-seo-titles-to-review'      => $t( 'Pages dont le titre ou la description Google peut gagner des clics.', 'Pages whose Google title or description can win more clicks.' ),
 		);
 		$liste = array();
 		foreach ( $outils as $nom => $description ) {

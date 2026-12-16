@@ -1,7 +1,7 @@
 <?php
 defined( 'ABSPATH' ) || exit;
 /**
- * HTS MCP Server — expose les 12 abilities en lecture seule à un agent.
+ * HTS MCP Server — expose les 13 abilities en lecture seule à un agent.
  *
  * Les abilities de HTSFree_Abilities existent indépendamment de cette classe :
  * l'Abilities API est dans le cœur depuis WordPress 6.9. Mais le cœur
@@ -228,7 +228,7 @@ class HTSFree_MCP_Server {
 	}
 
 	/**
-	 * Crée le serveur, avec la LISTE BLANCHE explicite de nos 12 abilities.
+	 * Crée le serveur, avec la LISTE BLANCHE explicite de nos 13 abilities.
 	 *
 	 * @param object $adapter Instance de l'adaptateur.
 	 * @return void

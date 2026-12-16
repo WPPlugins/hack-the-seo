@@ -458,7 +458,7 @@ HTSFree_DS::out( HTSFree_DS::hero( // phpcs:ignore WordPress.Security.EscapeOutp
 </div>
 
 <?php
-// v1.1.19 (report du payant 4.1.315) — Reparation AUTOMATIQUE des valeurs abimees par un ancien import
+// v1.1.19 — Reparation AUTOMATIQUE des valeurs abimees par un ancien import
 // (HTSFree_Migration_Wizard::reparation_automatique()). La carte n'apparait que si des valeurs ont
 // reellement ete reparees sur ce site : la liste, et le retour aux valeurs d'avant.
 $hts_rep_trace = (array) get_option( 'htsfree_import_repair_backup', array() );
@@ -863,6 +863,8 @@ $hts_wizard_js = <<<'HTSJS'
 						var txt = sprintf(I18N.importedRules, parseInt(res.data.imported, 10) || 0);
 						/* Règle projet : jamais de tiret cadratin dans une chaîne client. */
 						if (res.data.errors > 0) { txt += ': ' + sprintf(I18N.withErrors, res.data.errors); }
+						// v1.1.24 : les règles impossibles à reprendre fidèlement sont annoncées.
+						if (parseInt(res.data.non_reprises, 10) > 0) { txt += '. ' + sprintf(I18N.notTaken, parseInt(res.data.non_reprises, 10)); }
 						setStatus(t.key, txt, 'is-done');
 						bump(n);
 					});
@@ -1231,6 +1233,8 @@ $hts_wizard_js = strtr(
 				'importedSet'   => __( '%d settings', 'hack-the-seo' ),
 				/* translators: %d: number of items that failed to import. */
 				'withErrors'    => __( '%d failed', 'hack-the-seo' ),
+				/* translators: %d: number of redirects. */
+				'notTaken'      => __( '%d not taken over (rule type not supported, to redo by hand on the Redirects screen)', 'hack-the-seo' ),
 				'takeoverError' => __( 'The settings could not be applied.', 'hack-the-seo' ),
 				'apply'         => __( 'Apply', 'hack-the-seo' ),
 				'applying'      => __( 'Applying…', 'hack-the-seo' ),

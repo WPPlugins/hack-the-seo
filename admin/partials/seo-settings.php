@@ -490,6 +490,7 @@ if ( isset( $_POST[ $ss_action ] ) ) {
 				// aucun effet visible avant expiration.
 				delete_transient( 'htsfree_llmstxt_cache' );
 				delete_transient( 'htsfree_llmstxt_full_cache' );
+				HTSFree_LLMs_Txt::jeter_copie(); // v1.1.24 : le reglage s'applique tout de suite
 			}
 
 			// HTS_Impact_Tracker lit DEUX clés : hts_free_visits_tracking (gate du
@@ -613,7 +614,7 @@ foreach ( array_keys( $ss_schema_types ) as $ss_sf ) {
 }
 $ss_schema_auto   = wp_parse_args( (array) get_option( 'htsfree_schema_auto_types', array() ), $ss_schema_defaults );
 $ss_local_subtype = (string) get_option( 'htsfree_schema_local_subtype', 'LocalBusiness' );
-$ss_local_subs    = class_exists( 'HTSFree_Schema_Markup' ) ? HTSFree_Schema_Markup::LOCAL_SUBTYPES : array( 'LocalBusiness' => __( 'Local business', 'hack-the-seo' ) );
+$ss_local_subs    = class_exists( 'HTSFree_Schema_Markup' ) ? HTSFree_Schema_Markup::local_subtype_labels() : array( 'LocalBusiness' => __( 'Local business', 'hack-the-seo' ) );
 $ss_local         = (array) get_option( 'htsfree_schema_local_business', array() );
 $ss_org           = wp_parse_args( (array) get_option( 'htsfree_schema_organization_advanced', array() ), array( 'founding_date' => '', 'slogan' => '', 'knows_about' => array(), 'legal_name' => '', 'alternate_names' => array(), 'company_id' => '', 'vat_id' => '', 'wikidata' => '', 'founders' => array() ) );
 
@@ -740,7 +741,7 @@ HTSFree_DS::out( HTSFree_DS::hero(
 	<div class="hts-ds-tabs">
 		<a href="<?php echo esc_url( $ss_upgrade_url ); ?>" class="hts-ds-tabs__item" style="text-decoration:none">
 			<?php HTSFree_DS::out( HTSFree_DS::icon( 'zap', 13, 'var(--hts-geo)', '1.8' ) ); ?>
-			<?php esc_html_e( 'Go Pro', 'hack-the-seo' ); ?>
+			<?php esc_html_e( 'See plans', 'hack-the-seo' ); ?>
 		</a>
 	</div>
 	<?php endif; ?>
@@ -776,7 +777,7 @@ if ( '' !== $ss_reprise_html ) :
 	<div style="margin-bottom:16px">
 		<?php
 		HTSFree_DS::out( HTSFree_DS::card_section( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML du DS, contenu echappe dans htsfree_reglages_repris_html().
-			__( 'Settings taken over from Hack The SEO Pro', 'hack-the-seo' ),
+			__( 'Settings taken over from the paid Hack The SEO plugin', 'hack-the-seo' ),
 			$ss_reprise_html
 		) );
 		?>
@@ -1828,10 +1829,10 @@ if ( '' !== $ss_reprise_html ) :
 					}
 					?>
 					<span style="font-size:14px;font-weight:700;color:var(--hts-text)"><?php esc_html_e( 'Google Search Console', 'hack-the-seo' ); ?></span>
-					<?php HTSFree_DS::out( HTSFree_DS::badge( __( 'Pro', 'hack-the-seo' ), 'geo' ) ); ?>
+					<?php HTSFree_DS::out( HTSFree_DS::badge( __( 'Ultra', 'hack-the-seo' ), 'geo' ) ); ?>
 				</div>
 				<div style="font-size:13px;color:var(--hts-text-2);line-height:1.6;max-width:560px">
-					<?php esc_html_e( 'Connect Google Search Console to see your real clicks, impressions and positions next to these settings. Available on the Pro plan.', 'hack-the-seo' ); ?>
+					<?php esc_html_e( 'Connect Google Search Console to see your real clicks, impressions and positions next to these settings. Available with Ultra.', 'hack-the-seo' ); ?>
 				</div>
 				<div style="margin-top:12px">
 					<a href="<?php echo esc_url( $ss_upgrade_url ); ?>" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;border:1px solid var(--hts-border);background:var(--hts-surface);color:var(--hts-text-2);font-size:11px;font-weight:600;font-family:var(--hts-font);text-decoration:none">

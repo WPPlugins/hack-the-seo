@@ -50,6 +50,7 @@ $htsfree_crons = array(
 	'htsfree_sitemap_cron',
 	'htsfree_sitemap_first_generation',
 	'htsfree_global_score_weekly_snapshot',
+	'htsfree_llmstxt_refabriquer', // v1.1.24
 );
 
 /*
@@ -75,6 +76,7 @@ $htsfree_options = array(
 	'hts_api_key',
 	'hts_shared_host_mode',
 	'htsfree_llmstxt_enabled',
+	'htsfree_llmstxt_copie_prete', // v1.1.24 : derniere version prete de llms.txt
 	'htsfree_indexnow_enabled',
 	'htsfree_module_meta_tags',
 	'htsfree_module_schema',
@@ -176,7 +178,8 @@ if ( ! function_exists( 'htsfree_uninstall_site' ) ) {
 		$wpdb->query( "DELETE FROM {$wpdb->options} WHERE option_name LIKE 'hts\_%' OR option_name LIKE 'htsfree\_%'" );
 
 		// Métadonnées de contenu produites par le plugin.
-		$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE '\_hts\_%'" );
+		// v1.1.24 : et les chiffres importes de la Search Console (_htsfree_sc).
+		$wpdb->query( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE '\_hts\_%' OR meta_key LIKE '\_htsfree\_%'" );
 
 		// Métadonnées d'auteur (profil SEO) : le module Author Schema écrit des
 		// clés usermeta NON préfixées underscore (hts_job_title, hts_linkedin,
@@ -264,7 +267,8 @@ function htsfree_uninstall_usermeta() {
 	$wpdb->query(
 		"DELETE FROM {$wpdb->usermeta}
 		 WHERE meta_key LIKE 'hts\\_%'
-		    OR meta_key LIKE '\\_hts\\_%'"
+		    OR meta_key LIKE '\\_hts\\_%'
+		    OR meta_key LIKE '\\_htsfree\\_%'"
 	);
 }
 

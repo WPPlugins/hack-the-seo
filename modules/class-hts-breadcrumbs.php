@@ -440,6 +440,25 @@ class HTSFree_Breadcrumbs {
 		if ( ! function_exists( 'htsfree_head_once' ) || ! htsfree_head_once( 'breadcrumbs' ) ) {
 			return;
 		}
+        // v1.1.24 : sur la boutique, WooCommerce ecrivait aussi son BreadcrumbList : deux fils
+        // sur la meme page. On garde le notre et on vide le sien.
+        if ( function_exists( 'is_woocommerce' ) && is_woocommerce() ) {
+            add_filter( 'woocommerce_structured_data_breadcrumblist', '__return_empty_array' );
+        }
+        // v1.1.24 : page des articles distincte de l'accueil : Accueil > Blog, et plus un fil
+        // reduit a l'accueil.
+        if ( is_home() && ! is_front_page() ) {
+            $blog_id  = (int) get_option( 'page_for_posts' );
+            $blog_nom = $blog_id ? trim( wp_strip_all_tags( (string) get_the_title( $blog_id ) ) ) : '';
+            if ( '' !== $blog_nom ) {
+                $bc_reglages = self::get_settings();
+                self::echo_breadcrumb_jsonld( array(
+                    array( 'label' => $bc_reglages['home_label'], 'url' => home_url( '/' ) ),
+                    array( 'label' => $blog_nom, 'url' => '' ),
+                ) );
+                return;
+            }
+        }
         // v2.10.59: Always output minimal breadcrumb on home (parity Yoast/RankMath)
         if ( is_front_page() || is_home() ) {
             $home_bc = array(

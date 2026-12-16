@@ -109,7 +109,8 @@ class HTSFree_Canonical {
     );
 
     public function __construct() {
-        if ( get_option( 'htsfree_module_canonical', '1' ) !== '1' ) return;
+        // v1.1.24 : comparaison en chaine (l'option peut revenir en entier 1 du cache objet).
+        if ( '1' !== (string) get_option( 'htsfree_module_canonical', '1' ) ) return;
         $this->init();
     }
 
@@ -236,7 +237,7 @@ class HTSFree_Canonical {
             $canonical = home_url( '/' );
         }
 
-        // v1.1.16 (report du payant 4.1.129) — chaque page paginee declare SA PROPRE
+        // v1.1.16 — chaque page paginee declare SA PROPRE
         // canonique. Pointer /categorie/page/2/ vers /categorie/ fait traiter la page 2
         // comme un doublon de la page 1 : Google la desindexe, avec tout ce qui n'est
         // liste QUE sur les pages 2 et suivantes. Google demande l'auto-canonique sur
@@ -309,11 +310,67 @@ class HTSFree_Canonical {
         if ( $page >= 2 && ! get_query_var( 'cpage' ) && get_option( 'permalink_structure' )
             && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === (int) $post_id
             && get_queried_object_id() === (int) $post_id ) {
+            // v1.1.24 : /page/2/ ou /page/999/ d'un accueil qui n'a qu'une page : la canonique
+            // revient a l'accueil (plus de pages en double).
+            if ( self::page_accueil_hors_limite( get_post( $post_id ), $page ) ) {
+                return home_url( '/' );
+            }
             global $wp_rewrite;
             $base = ( $wp_rewrite && ! empty( $wp_rewrite->pagination_base ) ) ? $wp_rewrite->pagination_base : 'page';
             $url  = trailingslashit( $permalien ) . user_trailingslashit( $base . '/' . $page, 'single_paged' );
         }
         return $url;
+    }
+
+    /**
+     * v1.1.24 : vrai quand la page N demandee sur l'accueil statique n'existe pas. L'accueil
+     * compte autant de pages que de <!--nextpage--> + 1. Une liste paginable (bloc de requete,
+     * code court de liste, constructeur actif, pagination Elementor) : on ne touche a rien.
+     *
+     * @param  WP_Post|int|null $post Accueil.
+     * @param  int              $page Numero de page demande.
+     * @return bool
+     */
+    public static function page_accueil_hors_limite( $post, $page ) {
+        $page = (int) $page;
+        if ( $page < 2 ) {
+            return false;
+        }
+        if ( is_numeric( $post ) ) {
+            $post = get_post( (int) $post );
+        }
+        if ( ! is_object( $post ) || empty( $post->ID ) ) {
+            return false;
+        }
+        if ( 'page' !== get_option( 'show_on_front' ) || (int) get_option( 'page_on_front' ) !== (int) $post->ID ) {
+            return false;
+        }
+        $contenu = isset( $post->post_content ) ? (string) $post->post_content : '';
+        $nb      = substr_count( $contenu, '<!--nextpage-->' ) + 1;
+        if ( $page <= $nb ) {
+            return false;
+        }
+        if ( function_exists( 'has_block' ) && ( has_block( 'core/query-pagination', $post ) || has_block( 'core/query', $post ) || has_block( 'woocommerce/product-collection', $post ) ) ) {
+            return false;
+        }
+        if ( preg_match( '/\[(?:et_pb_blog|et_pb_portfolio|et_pb_filterable_portfolio|et_pb_shop|fusion_blog|fusion_portfolio|fusion_woo_product_grid|products|recent_products|recent_posts|vc_[a-z_]+|ux_products|blog_posts)\b/i', $contenu ) ) {
+            return false;
+        }
+        $pid = (int) $post->ID;
+        if ( 'on' === get_post_meta( $pid, '_et_pb_use_builder', true )
+            || 'active' === get_post_meta( $pid, '_fusion_builder_status', true )
+            || 'true' === (string) get_post_meta( $pid, '_wpb_vc_js_status', true )
+            || get_post_meta( $pid, '_fl_builder_enabled', true ) ) {
+            return false;
+        }
+        $elementor = get_post_meta( $pid, '_elementor_data', true );
+        if ( is_array( $elementor ) ) {
+            $elementor = wp_json_encode( $elementor );
+        }
+        if ( is_string( $elementor ) && false !== strpos( $elementor, 'pagination_type' ) ) {
+            return false;
+        }
+        return true;
     }
 
     public static function is_canonical( $pid ) {

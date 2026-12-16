@@ -79,6 +79,9 @@ class HTSFree_Migration_Wizard {
             'og_title'   => array( 'source' => '_seopress_social_fb_title',     'target' => '_hts_og_title',          'type' => 'string' ),
             'og_desc'    => array( 'source' => '_seopress_social_fb_desc',      'target' => '_hts_og_description',    'type' => 'string' ),
             'og_image'   => array( 'source' => '_seopress_social_fb_img',       'target' => '_hts_og_image',          'type' => 'url' ),
+            // v1.1.24 : titre et description de la carte X (Twitter) saisis dans SEOPress.
+            'tw_title'   => array( 'source' => '_seopress_social_twitter_title', 'target' => '_hts_twitter_title',      'type' => 'string' ),
+            'tw_desc'    => array( 'source' => '_seopress_social_twitter_desc',  'target' => '_hts_twitter_description','type' => 'string' ),
         ),
     );
 
@@ -101,7 +104,7 @@ class HTSFree_Migration_Wizard {
         add_action( 'wp_ajax_htsfree_wizard_import_schema',    array( $this, 'ajax_import_schema' ) );
         add_action( 'wp_ajax_htsfree_wizard_deactivate',       array( $this, 'ajax_deactivate_competitor' ) );
         add_action( 'wp_ajax_htsfree_wizard_rollback',         array( $this, 'ajax_rollback' ) );
-        // v1.1.19 (report du payant 4.1.314) — reparation, sur clic, des valeurs abimees par un ancien import.
+        // v1.1.19 — reparation, sur clic, des valeurs abimees par un ancien import.
         add_action( 'wp_ajax_htsfree_wizard_repair_imported',  array( $this, 'ajax_repair_imported' ) );
         add_action( 'wp_ajax_htsfree_wizard_repair_undo',      array( $this, 'ajax_repair_undo' ) );
 
@@ -160,14 +163,20 @@ class HTSFree_Migration_Wizard {
             esc_html( $plugin_label )
         ) . '</strong></p>';
         echo '<p style="margin:6px 0;">' . wp_kses_post( $keys_html ) . '</p>';
-        echo '<p style="margin:6px 0 0;color:#475569;">' . wp_kses(
-            sprintf(
-                /* translators: %s: the source plugin name (e.g. Yoast SEO). */
-                __( 'You can safely uninstall <strong>%s</strong>: Hack The SEO now handles the indexing of your archives.', 'hack-the-seo' ),
-                esc_html( $plugin_label )
-            ),
-            array( 'strong' => array() )
-        ) . '</p>';
+        // v1.1.24 : no "safely" when deactivating would drop addresses.
+        $risque = self::risque_adresses( $plugin );
+        if ( '' !== $risque ) {
+            echo '<p style="margin:6px 0 0;color:#475569;">' . esc_html( $risque ) . '</p>';
+        } else {
+            echo '<p style="margin:6px 0 0;color:#475569;">' . wp_kses(
+                sprintf(
+                    /* translators: %s: the source plugin name (e.g. Yoast SEO). */
+                    __( 'You can safely uninstall <strong>%s</strong>: Hack The SEO now handles the indexing of your archives.', 'hack-the-seo' ),
+                    esc_html( $plugin_label )
+                ),
+                array( 'strong' => array() )
+            ) . '</p>';
+        }
         echo '</div>';
 
         delete_transient( 'htsfree_archive_robots_imported_notice' );
@@ -225,6 +234,10 @@ class HTSFree_Migration_Wizard {
                     $counts['redirections'] += (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$yt}" );
                 }
                 $counts['og_titles'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_yoast_wpseo_opengraph-title' AND meta_value != ''" );
+                // v1.1.24 : + category titles and descriptions typed in Yoast (option wpseo_taxonomy_meta).
+                $termes_yoast = self::import_yoast_termes( '', false );
+                $counts['meta_titles'] = (int) ( $counts['meta_titles'] ?? 0 ) + $termes_yoast['wpseo_title'];
+                $counts['meta_descs']  = (int) ( $counts['meta_descs'] ?? 0 ) + $termes_yoast['wpseo_desc'];
                 break;
 
             case 'aioseo':
@@ -234,8 +247,13 @@ class HTSFree_Migration_Wizard {
                 if ( $at_exists ) {
                     $counts['meta_titles']  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE title IS NOT NULL AND title != ''" );
                     $counts['meta_descs']   = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE description IS NOT NULL AND description != ''" );
-                    $counts['robots']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE robots_noindex = 1" );
+                    $counts['robots']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE robots_noindex = 1 AND robots_default = 0" ); // v1.1.24 : AIOSEO only reads robots_noindex when « use default settings » is unchecked
                     $counts['canonical']    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE canonical_url IS NOT NULL AND canonical_url != ''" );
+                    // v1.1.24 : AIOSEO 4 keeps the focus keyphrase, the pillar flag and the social fields in
+                    // its own table. Read only in post meta, they were counted as zero and never taken over.
+                    $counts['focus_kw']     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE keyphrases LIKE '%\"keyphrase\":\"_%'" );
+                    $counts['pillar']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE pillar_content = 1" );
+                    $counts['og_titles']    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$at} WHERE ( og_title IS NOT NULL AND og_title != '' ) OR ( og_description IS NOT NULL AND og_description != '' ) OR ( og_image_custom_url IS NOT NULL AND og_image_custom_url != '' ) OR ( twitter_title IS NOT NULL AND twitter_title != '' ) OR ( twitter_description IS NOT NULL AND twitter_description != '' )" );
                 } else {
                     // Fallback to postmeta
                     $counts['meta_titles']  = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_title' AND meta_value != ''" );
@@ -243,12 +261,16 @@ class HTSFree_Migration_Wizard {
                     $counts['robots']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_noindex' AND meta_value = '1'" );
                     $counts['canonical']    = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_canonical_url' AND meta_value != ''" );
                 }
-                $counts['focus_kw']     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_keywords' AND meta_value != ''" );
-                $counts['pillar']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_pillar_content' AND meta_value = '1'" );
+                if ( ! $at_exists ) {
+                    $counts['focus_kw']     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_keywords' AND meta_value != ''" );
+                    $counts['pillar']       = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_pillar_content' AND meta_value = '1'" );
+                }
                 $art = $wpdb->prefix . 'aioseo_redirects';
                 $art_exists = $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME = %s", DB_NAME, $art ) );
                 $counts['redirections'] = $art_exists ? (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$art}" ) : 0;
-                $counts['og_titles']    = 0;
+                if ( ! $at_exists ) {
+                    $counts['og_titles'] = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->postmeta} WHERE meta_key = '_aioseo_og_title' AND meta_value != ''" );
+                }
                 break;
 
             case 'seopress':
@@ -351,7 +373,7 @@ class HTSFree_Migration_Wizard {
          * Repli sur les metadonnees quand la table est absente, comme le compteur.
          */
         if ( $plugin_slug === 'aioseo'
-             && in_array( $data_type, array( 'meta_title', 'meta_desc', 'canonical' ), true )
+             && in_array( $data_type, array( 'meta_title', 'meta_desc', 'canonical', 'focus_kw', 'pillar', 'og_title', 'og_desc', 'og_image', 'tw_title', 'tw_desc' ), true )
              && self::table_existe( $wpdb->prefix . 'aioseo_posts' ) ) {
             return self::import_aioseo_table_batch( $data_type, $offset );
         }
@@ -372,6 +394,13 @@ class HTSFree_Migration_Wizard {
         $target_key = $mapping['target'];
         $type       = $mapping['type'];
 
+        // v1.1.24 : Yoast stores a category's title and description in the OPTION wpseo_taxonomy_meta
+        // (not in metas): taken over with the first batch, an existing value is never overwritten.
+        $termes = array( 'imported' => 0, 'skipped' => 0 );
+        if ( 'yoast' === $plugin_slug && 0 === (int) $offset && in_array( $map_key, array( 'meta_title', 'meta_desc' ), true ) ) {
+            $termes = self::import_yoast_termes( $map_key, true );
+        }
+
         // Get batch of post IDs that have this source meta
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct read on core postmeta for the migration batch; one-shot query, values bound via $wpdb->prepare(), object caching not applicable.
         $post_ids = $wpdb->get_col( $wpdb->prepare(
@@ -384,11 +413,11 @@ class HTSFree_Migration_Wizard {
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
         if ( empty( $post_ids ) ) {
-            return array( 'imported' => 0, 'skipped' => 0, 'done' => true );
+            return array( 'imported' => $termes['imported'], 'skipped' => $termes['skipped'], 'done' => true );
         }
 
-        $imported = 0;
-        $skipped  = 0;
+        $imported = $termes['imported'];
+        $skipped  = $termes['skipped'];
 
         foreach ( $post_ids as $post_id ) {
             $post_id = (int) $post_id;
@@ -420,6 +449,59 @@ class HTSFree_Migration_Wizard {
         $done = count( $post_ids ) < self::BATCH_SIZE;
 
         return array( 'imported' => $imported, 'skipped' => $skipped, 'done' => $done );
+    }
+
+    /**
+     * v1.1.24 : Yoast category titles/descriptions (option wpseo_taxonomy_meta). Without $ecrire: counts
+     * per field. With $ecrire: writes the term metas, never over an existing value.
+     *
+     * @param string $map_key 'meta_title' or 'meta_desc'.
+     * @param bool   $ecrire
+     * @return array
+     */
+    private static function import_yoast_termes( $map_key, $ecrire ) {
+        $yoast = get_option( 'wpseo_taxonomy_meta' );
+        if ( ! $ecrire ) {
+            $n = array( 'wpseo_title' => 0, 'wpseo_desc' => 0 );
+            if ( is_array( $yoast ) ) {
+                foreach ( $yoast as $termes ) {
+                    foreach ( (array) $termes as $donnees ) {
+                        foreach ( $n as $champ => $v ) {
+                            if ( is_array( $donnees ) && isset( $donnees[ $champ ] ) && is_string( $donnees[ $champ ] ) && '' !== trim( $donnees[ $champ ] ) ) {
+                                $n[ $champ ]++;
+                            }
+                        }
+                    }
+                }
+            }
+            return $n;
+        }
+        $res = array( 'imported' => 0, 'skipped' => 0 );
+        if ( ! is_array( $yoast ) || ! class_exists( 'HTSFree_Meta_Tags' ) || ! method_exists( 'HTSFree_Meta_Tags', 'valeur_yoast_terme' ) ) {
+            return $res;
+        }
+        $champ = 'meta_title' === $map_key ? 'wpseo_title' : 'wpseo_desc';
+        $cible = self::$meta_map['yoast'][ $map_key ]['target'];
+        foreach ( $yoast as $taxonomy => $termes ) {
+            foreach ( (array) $termes as $term_id => $donnees ) {
+                if ( ! is_array( $donnees ) || empty( $donnees[ $champ ] ) ) {
+                    continue;
+                }
+                $term = get_term( (int) $term_id, (string) $taxonomy );
+                if ( ! ( $term instanceof WP_Term ) || '' !== (string) get_term_meta( $term->term_id, $cible, true ) ) {
+                    $res['skipped']++;
+                    continue;
+                }
+                $valeur = self::texte_importe( HTSFree_Meta_Tags::valeur_yoast_terme( $term, $champ ) );
+                if ( '' === $valeur ) {
+                    $res['skipped']++;
+                    continue;
+                }
+                update_term_meta( $term->term_id, $cible, wp_slash( $valeur ) );
+                $res['imported']++;
+            }
+        }
+        return $res;
     }
 
     /**
@@ -571,7 +653,7 @@ class HTSFree_Migration_Wizard {
                 'rejected'         => 0,
                 'rejected_details' => array(),
                 'sample_valid'     => array(),
-                'message'          => __( 'Direct import from this source is not available yet. You can export your redirects as a CSV file, then use the CSV import on the Redirects screen.', 'hack-the-seo' ),
+                'message'          => __( 'Direct import from this source is not available. Export your redirects as a CSV file, then use the CSV import on the Redirects screen.', 'hack-the-seo' ),
             ) );
         }
 
@@ -773,11 +855,46 @@ class HTSFree_Migration_Wizard {
         if ( $source_clean === $target_clean ) {
             return array( 'valid' => false, 'reason' => 'source_equals_target' );
         }
+        // v1.1.24 : same comparison as the redirect engine (normalized path, site address, trailing
+        // slash): « /a » to « https://site/a/ » is a rule to itself.
+        if ( self::cible_meme_page_que_source( $source_clean, $target_clean ) ) {
+            return array( 'valid' => false, 'reason' => 'source_equals_target' );
+        }
         return array( 'valid' => true, 'reason' => '' );
     }
 
     /**
-     * v1.1.19 (report du payant 4.1.314) — Texte repris d'une autre extension SEO : le meme nettoyage
+     * v1.1.24 : does the target point to the same address as the source, on this site? Site host (up to
+     * « www. »), path normalized like the redirect engine. A regex pattern is not compared; a target on
+     * another site is never the same.
+     *
+     * @param string $source
+     * @param string $target
+     * @return bool
+     */
+    private static function cible_meme_page_que_source( $source, $target ) {
+        if ( preg_match( '/[\^\$\*\+\?\(\)\[\]\{\}\|\\\\]/', (string) $source ) ) return false;
+        $hote_cible = wp_parse_url( (string) $target, PHP_URL_HOST );
+        if ( ! empty( $hote_cible ) ) {
+            $hote_site = wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+            $sans_www  = function ( $h ) { return preg_replace( '#^www\.#', '', strtolower( (string) $h ) ); };
+            if ( empty( $hote_site ) || $sans_www( $hote_cible ) !== $sans_www( $hote_site ) ) return false;
+        }
+        $chemin_cible = wp_parse_url( (string) $target, PHP_URL_PATH );
+        if ( ! empty( $hote_cible ) && ( null === $chemin_cible || '' === $chemin_cible ) ) $chemin_cible = '/';
+        if ( null === $chemin_cible || false === $chemin_cible ) $chemin_cible = (string) $target;
+        if ( class_exists( 'HTSFree_Redirects' ) && method_exists( 'HTSFree_Redirects', 'normalize_url' ) ) {
+            return HTSFree_Redirects::normalize_url( $source ) === HTSFree_Redirects::normalize_url( $chemin_cible );
+        }
+        $n = function ( $u ) {
+            $p = wp_parse_url( (string) $u, PHP_URL_PATH );
+            return trailingslashit( strtolower( rawurldecode( (string) ( $p ? $p : $u ) ) ) );
+        };
+        return $n( $source ) === $n( $chemin_cible );
+    }
+
+    /**
+     * v1.1.19 — Texte repris d'une autre extension SEO : le meme nettoyage
      * que sanitize_text_field() (UTF-8 valide, balises retirees, sauts de ligne et espaces resserres),
      * SAUF la suppression des sequences « %xx ». sanitize_text_field() les efface, ce qui detruisait
      * les variables des titres : « %%category%% » devenait « %tegory%% », « %date% » devenait « te% ».
@@ -795,7 +912,7 @@ class HTSFree_Migration_Wizard {
     }
 
     /**
-     * v1.1.19 (report du payant 4.1.314) — Adresse reprise (canonique, image de partage) :
+     * v1.1.19 — Adresse reprise (canonique, image de partage) :
      * esc_url_raw(), qui garde les « %C3%A9 » d'une adresse accentuee (« /caf%C3%A9/ » devenait « /caf/ »).
      */
     public static function adresse_importee( $value ) {
@@ -803,7 +920,7 @@ class HTSFree_Migration_Wizard {
     }
 
     /**
-     * v1.1.19 (report du payant 4.1.314) — Repare les valeurs abimees par un import d'avant la 1.1.19,
+     * v1.1.19 — Repare les valeurs abimees par un import d'avant la 1.1.19,
      * SANS rien deviner : une valeur n'est corrigee que si elle est EXACTEMENT la forme abimee
      * (sanitize_text_field) de la valeur de l'autre extension encore en base, et que cette forme
      * differe de la bonne. Une valeur retouchee depuis l'import ne correspond plus : pas touchee.
@@ -957,7 +1074,7 @@ class HTSFree_Migration_Wizard {
     const REPARATION_AUTO = 'htsfree_import_repair_auto';
 
     /**
-     * v1.1.19 (report du payant 4.1.315) — Reparation AUTOMATIQUE, une fois par site, par une tache
+     * v1.1.19 — Reparation AUTOMATIQUE, une fois par site, par une tache
      * planifiee. Sure parce qu'elle ne devine rien (voir reparer_valeurs_importees()). La marque est
      * posee AVANT de reparer : jamais de seconde passe. Anciennes valeurs gardees, retour arriere
      * depuis l'assistant d'import.
@@ -1051,7 +1168,7 @@ class HTSFree_Migration_Wizard {
      * Yoast robots: 2 separate meta keys → 1 HTS meta
      */
     /**
-     * v1.1.18 (report du payant 4.1.267) : la table existe-t-elle ?
+     * v1.1.18 : la table existe-t-elle ?
      *
      * @param string $table Nom complet, prefixe compris.
      * @return bool
@@ -1077,6 +1194,15 @@ class HTSFree_Migration_Wizard {
             'meta_title' => array( 'title', '_hts_meta_title' ),
             'meta_desc'  => array( 'description', '_hts_meta_description' ),
             'canonical'  => array( 'canonical_url', '_hts_canonical_url' ),
+            // v1.1.24 : the table also carries these; they were read in post meta only, where AIOSEO 4
+            // does not always write them.
+            'focus_kw'   => array( 'keyphrases', '_hts_focus_keyword' ),
+            'pillar'     => array( 'pillar_content', '_hts_pillar' ),
+            'og_title'   => array( 'og_title', '_hts_og_title' ),
+            'og_desc'    => array( 'og_description', '_hts_og_description' ),
+            'og_image'   => array( 'og_image_custom_url', '_hts_og_image' ),
+            'tw_title'   => array( 'twitter_title', '_hts_twitter_title' ),
+            'tw_desc'    => array( 'twitter_description', '_hts_twitter_description' ),
         );
         if ( ! isset( $colonnes[ $data_type ] ) ) {
             return array( 'imported' => 0, 'skipped' => 0, 'done' => true );
@@ -1103,9 +1229,23 @@ class HTSFree_Migration_Wizard {
             // Jamais ecraser une valeur deja saisie dans ce plugin.
             if ( '' !== (string) get_post_meta( $pid, $cible, true ) ) { $skipped++; continue; }
             $valeur = is_string( $row->valeur ) ? trim( $row->valeur ) : '';
-            // Variables AIOSEO (« #post_title #separator_sa ») : non traduisibles ici, on saute.
-            if ( '' === $valeur || preg_match( '/#[a-z]/i', $valeur ) ) { $skipped++; continue; }
-            $valeur = ( 'canonical' === $data_type ) ? esc_url_raw( $valeur ) : self::texte_importe( $valeur ); // v1.1.19 : garde les variables « %… »
+            // v1.1.24 : AIOSEO tags (« #post_title #separator_sa #site_title ») are kept as typed. The
+            // title and description output has resolved them since 1.1.18; skipping them here left
+            // every title built with a tag (the usual case in AIOSEO) behind.
+            if ( '' === $valeur ) { $skipped++; continue; }
+            if ( 'focus_kw' === $data_type ) {
+                // {"focus":{"keyphrase":"…"},"additional":[…]}
+                $kp     = json_decode( $valeur, true );
+                $valeur = ( is_array( $kp ) && isset( $kp['focus']['keyphrase'] ) && is_string( $kp['focus']['keyphrase'] ) ) ? trim( $kp['focus']['keyphrase'] ) : '';
+                if ( '' === $valeur ) { $skipped++; continue; }
+            }
+            if ( 'pillar' === $data_type ) {
+                if ( '1' !== (string) $valeur ) { $skipped++; continue; }
+                update_post_meta( $pid, $cible, '1' );
+                $imported++;
+                continue;
+            }
+            $valeur = in_array( $data_type, array( 'canonical', 'og_image' ), true ) ? esc_url_raw( $valeur ) : self::texte_importe( $valeur ); // v1.1.19 : garde les variables « %… »
             if ( '' === $valeur ) { $skipped++; continue; }
             update_post_meta( $pid, $cible, wp_slash( $valeur ) ); // v1.1.19 : wp_slash
             $imported++;
@@ -1165,7 +1305,7 @@ class HTSFree_Migration_Wizard {
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- AIOSEO posts table name is an internal constant ($wpdb->prefix + hardcoded suffix), not user input; user values are bound via $wpdb->prepare(). One-shot migration read, no core API, object caching not applicable.
         $rows = $wpdb->get_results( $wpdb->prepare(
             "SELECT post_id, robots_noindex, robots_nofollow FROM {$at}
-             WHERE (robots_noindex = 1 OR robots_nofollow = 1)
+             WHERE (robots_noindex = 1 OR robots_nofollow = 1) AND robots_default = 0
              ORDER BY post_id ASC LIMIT %d OFFSET %d",
             self::BATCH_SIZE, $offset
         ) );
@@ -1321,8 +1461,22 @@ class HTSFree_Migration_Wizard {
             ) );
             if ( $ok ) { $i++; } else { $e++; }
         }
+        // v1.1.24 : SEOPress rules with a regular expression, or limited to logged-in (or logged-out)
+        // visitors, are not taken over. The screen now says how many.
+        $non_reprises = (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(DISTINCT p.ID) FROM {$wpdb->posts} p
+             INNER JOIN {$wpdb->postmeta} en ON en.post_id = p.ID AND en.meta_key = '_seopress_redirections_enabled' AND en.meta_value = 'yes'
+             INNER JOIN {$wpdb->postmeta} v  ON v.post_id  = p.ID AND v.meta_key  = '_seopress_redirections_value'  AND v.meta_value != ''
+             LEFT  JOIN {$wpdb->postmeta} rx ON rx.post_id = p.ID AND rx.meta_key = '_seopress_redirections_enabled_regex' AND rx.meta_value = 'yes'
+             LEFT  JOIN {$wpdb->postmeta} ls ON ls.post_id = p.ID AND ls.meta_key = '_seopress_redirections_logged_status' AND ls.meta_value IN ('only_logged_in','only_not_logged_in')
+             WHERE p.post_type = %s AND p.post_status = 'publish' AND ( rx.meta_id IS NOT NULL OR ls.meta_id IS NOT NULL )",
+            'seopress_404'
+        ) );
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
-        return array( 'imported' => $i, 'skipped' => $s, 'errors' => $e );
+        if ( $non_reprises && function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log( sprintf( 'SEOPress import: %d redirect(s) not taken over (rule type not supported, to redo by hand)', $non_reprises ), 'warning', 'migration' );
+        }
+        return array( 'imported' => $i, 'skipped' => $s, 'errors' => $e, 'non_reprises' => $non_reprises );
     }
 
     /**
@@ -1416,6 +1570,7 @@ class HTSFree_Migration_Wizard {
         $imported = 0;
         $skipped  = 0;
         $errors   = 0;
+        $non_reprises = 0; // v1.1.24 : rules that cannot be taken over faithfully, said on screen
 
         foreach ( $rows as $row ) {
             // Parse sources — Rank Math stores as JSON, but older versions used serialized PHP
@@ -1432,10 +1587,23 @@ class HTSFree_Migration_Wizard {
                 // v1.0.15 — le drapeau regex doit être connu AVANT le hash : un motif regex
                 // ne doit pas être normalisé (le front l'utilise tel quel dans preg_match).
                 $is_regex = isset( $source['comparison'] ) && $source['comparison'] === 'regex' ? 1 : 0;
+                // v1.1.24 : « contains », « starts with », « ends with » were taken over as an exact
+                // address. They become the equivalent pattern when it can be reproduced faithfully;
+                // otherwise the rule is not taken over, and the screen says so.
+                $rm_comparaison = isset( $source['comparison'] ) ? (string) $source['comparison'] : 'exact';
+                $motif_converti = false;
+                if ( ! $is_regex && 'exact' !== $rm_comparaison && '' !== $rm_comparaison ) {
+                    $source_url = self::rank_math_motif( $rm_comparaison, $source_url, (string) $row->url_to );
+                    if ( '' === $source_url ) { $non_reprises++; continue; }
+                    $is_regex       = 1;
+                    $motif_converti = true;
+                }
 
                 // Normalize
                 // v1.1.18 : un motif regex garde son ancre (voir regex_import_source()).
-                $source_url = $is_regex ? self::regex_import_source( $source_url ) : '/' . ltrim( $source_url, '/' );
+                if ( ! $motif_converti ) {
+                    $source_url = $is_regex ? self::regex_import_source( $source_url ) : '/' . ltrim( $source_url, '/' );
+                }
                 if ( ! $is_regex ) {
                     // v1.0.15 — clé canonique = celle que le front recalcule, sinon règle morte.
                     $source_url = self::canonical_import_source( $source_url );
@@ -1463,7 +1631,7 @@ class HTSFree_Migration_Wizard {
                     // v1.0.15 — code HTTP borné (451/0 → page blanche ou wp_die côté front).
                     $rm_code_u = self::sanitize_import_redirect_code( $row->header_code );
                     // v4.0.120 BUG-CRIT-21 — ne pas esc_url_raw une cible regex (cela la casserait).
-                    $target_url_u = $is_regex ? $row->url_to : esc_url_raw( $row->url_to );
+                    $target_url_u = ( $is_regex && ! $motif_converti ) ? $row->url_to : esc_url_raw( $row->url_to ); // v1.1.24 : converted pattern = plain target
                     // v1.0.15 — une cible vide sur un code 3xx = page BLANCHE en HTTP 200 :
                     // on ne remplace pas la règle existante par une règle cassée.
                     if ( 410 !== $rm_code_u && '' === trim( (string) $target_url_u ) ) {
@@ -1488,7 +1656,7 @@ class HTSFree_Migration_Wizard {
                 // Determine if regex : $is_regex a été calculé plus haut (avant le hash).
 
                 $target_url = $row->url_to;
-                if ( ! $is_regex ) {
+                if ( ! $is_regex || $motif_converti ) { // v1.1.24 : the target of a converted pattern is a plain address
                     $target_url = esc_url_raw( $target_url );
                 }
 
@@ -1527,7 +1695,42 @@ class HTSFree_Migration_Wizard {
         }
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors );
+        if ( $non_reprises && function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log( sprintf( 'Rank Math import: %d redirect(s) not taken over (rule type not supported, to redo by hand)', $non_reprises ), 'warning', 'migration' );
+        }
+        return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors, 'non_reprises' => $non_reprises );
+    }
+
+    /**
+     * v1.1.24 : Rank Math « starts with », « ends with », « contains » rule turned into the equivalent
+     * pattern, only when it is reproduced faithfully (lowercase, no leading slash, plain characters) and
+     * the target is not caught by the pattern. '' otherwise (rule not taken over).
+     *
+     * @param string $comparaison
+     * @param string $pattern
+     * @param string $cible
+     * @return string
+     */
+    private static function rank_math_motif( $comparaison, $pattern, $cible ) {
+        $p = rtrim( trim( (string) $pattern ), '/' );
+        if ( '' === $p || '/' === $p[0] || 1 !== preg_match( '/^[\p{Ll}\p{Lo}\p{Mn}\p{Nd}\-_.~\/]+$/u', $p ) ) return '';
+        if ( function_exists( 'mb_strtolower' ) ? mb_strtolower( $p, 'UTF-8' ) !== $p : strtolower( $p ) !== $p ) return '';
+        switch ( $comparaison ) {
+            case 'start':    $motif = '^/' . preg_quote( $p ) . '.*$'; break;
+            case 'end':      $motif = '^.*' . preg_quote( $p ) . '/?$'; break;
+            case 'contains': $motif = '^.*' . preg_quote( $p ) . '.*$'; break;
+            default:         return '';
+        }
+        $rx = '@' . str_replace( '@', '\\@', $motif ) . '@i';
+        if ( false === @preg_match( $rx, '' ) ) return ''; // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- validity test of a pattern.
+        $hote_cible = (string) wp_parse_url( (string) $cible, PHP_URL_HOST );
+        $hote_site  = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+        if ( '' === $hote_cible || 0 === strcasecmp( $hote_cible, $hote_site ) ) {
+            $chemin_cible = (string) wp_parse_url( (string) $cible, PHP_URL_PATH );
+            $chemin_cible = class_exists( 'HTSFree_Redirects' ) ? HTSFree_Redirects::normalize_url( '' !== $chemin_cible ? $chemin_cible : '/' ) : $chemin_cible;
+            if ( preg_match( $rx, $chemin_cible ) ) return '';
+        }
+        return $motif;
     }
 
     /**
@@ -1652,7 +1855,23 @@ class HTSFree_Migration_Wizard {
         }
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors );
+        // v1.1.24 : Yoast Premium regular-expression rules are not taken over. They were left out
+        // without a word; the screen now says how many, as it does for Rank Math and All in One SEO.
+        $non_reprises = 0;
+        $y_base       = get_option( 'wpseo-premium-redirects-base', array() );
+        foreach ( is_array( $y_base ) ? $y_base : array() as $y_regle ) {
+            if ( is_array( $y_regle ) && isset( $y_regle['format'] ) && 'regex' === $y_regle['format'] ) {
+                $non_reprises++;
+            }
+        }
+        if ( 0 === $non_reprises && empty( $y_base ) ) {
+            $y_regex      = get_option( 'wpseo-premium-redirects-export-regex', array() );
+            $non_reprises = is_array( $y_regex ) ? count( $y_regex ) : 0;
+        }
+        if ( $non_reprises && function_exists( 'htsfree_add_log' ) ) {
+            htsfree_add_log( sprintf( 'Yoast import: %d redirect(s) not taken over (rule type not supported, to redo by hand)', $non_reprises ), 'warning', 'migration' );
+        }
+        return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors, 'non_reprises' => $non_reprises );
     }
 
     private static function import_redirections_aioseo() {
@@ -1671,8 +1890,12 @@ class HTSFree_Migration_Wizard {
         $imported = 0;
         $skipped  = 0;
         $errors   = 0;
+        $non_reprises = 0;
 
         foreach ( $rows as $row ) {
+            // v1.1.24 : an AIOSEO regular-expression rule was taken over as an exact address (never
+            // triggered, counted as imported). It is not taken over, and the screen says so.
+            if ( ! empty( $row->regex ) ) { $non_reprises++; continue; }
             // v1.0.15 — clé canonique = celle que le front recalcule, sinon règle morte.
             $source_url = self::canonical_import_source( '/' . ltrim( $row->source_url ?? '', '/' ) );
             if ( '' === $source_url ) { $skipped++; continue; }
@@ -1704,7 +1927,7 @@ class HTSFree_Migration_Wizard {
         }
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
 
-        return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors );
+        return array( 'imported' => $imported, 'skipped' => $skipped, 'errors' => $errors, 'non_reprises' => $non_reprises );
     }
 
     /* ═══════════════════════════════════════════════════
@@ -1864,7 +2087,9 @@ class HTSFree_Migration_Wizard {
                     $skipped[] = 'noindex_empty_archives';
                 }
                 // Social profiles
-                $social = get_option( 'rank-math-options-general', array() );
+                // v1.1.24 : Rank Math keeps the social accounts with its title settings
+                // (rank-math-options-titles). Read in the general options, they were never found.
+                $social = array_merge( (array) get_option( 'rank-math-options-general', array() ), array_filter( array_intersect_key( (array) $opts, array( 'social_url_facebook' => 1, 'twitter_author_names' => 1 ) ) ) );
                 if ( ! empty( $social['social_url_facebook'] ) && empty( ( (array) get_option( 'htsfree_social_profiles', array() ) )['facebook'] ) ) {
                     // v1.1.18 : dans les profils sociaux reellement lus (htsfree_social_facebook n'etait lu par rien).
                     $hts_profils = (array) get_option( 'htsfree_social_profiles', array() );
@@ -1873,7 +2098,7 @@ class HTSFree_Migration_Wizard {
                     $imported[] = 'social_facebook';
                 }
                 if ( ! empty( $social['twitter_author_names'] ) && ! get_option( 'htsfree_twitter_handle' ) ) {
-                    update_option( 'htsfree_twitter_handle', sanitize_text_field( $social['twitter_author_names'] ) );
+                    update_option( 'htsfree_twitter_handle', '@' . ltrim( sanitize_text_field( $social['twitter_author_names'] ), '@' ) );
                     $imported[] = 'twitter_handle';
                 }
                 break;
@@ -1903,13 +2128,13 @@ class HTSFree_Migration_Wizard {
                 // Separator
                 if ( ! empty( $titles['separator'] ) && ! get_option( 'htsfree_title_separator' ) ) {
                     // Yoast uses codes like 'sc-dash', 'sc-pipe', etc.
+                    // v1.1.24 : same table as the one Yoast serves (its « sc-lt » shows « > » and « sc-gt » « < »).
                     $sep_map = array(
-                        'sc-dash' => '—', 'sc-ndash' => '–', 'sc-pipe' => '|',
-                        'sc-colon' => ':', 'sc-middot' => '·', 'sc-bull' => '•',
-                        'sc-star' => '*', 'sc-smstar' => '⋆', 'sc-laquo' => '«',
-                        'sc-raquo' => '»', 'sc-gt' => '›', 'sc-lt' => '‹',
+                        'sc-dash' => '-', 'sc-ndash' => '–', 'sc-mdash' => '—', 'sc-colon' => ':', 'sc-middot' => '·', 'sc-bull' => '•',
+                        'sc-star' => '*', 'sc-smstar' => '⋆', 'sc-pipe' => '|', 'sc-tilde' => '~', 'sc-laquo' => '«', 'sc-raquo' => '»',
+                        'sc-lt' => '>', 'sc-gt' => '<',
                     );
-                    $sep = isset( $sep_map[ $titles['separator'] ] ) ? $sep_map[ $titles['separator'] ] : '—';
+                    $sep = isset( $sep_map[ $titles['separator'] ] ) ? $sep_map[ $titles['separator'] ] : '-';
                     update_option( 'htsfree_title_separator', $sep );
                     $imported[] = 'separator';
                 } else { $skipped[] = 'separator'; }
@@ -1941,10 +2166,21 @@ class HTSFree_Migration_Wizard {
                     update_option( 'htsfree_home_title', self::texte_importe( $titles['seopress_titles_home_site_title'] ) );
                     $imported[] = 'home_title';
                 }
+                // v1.1.24 : the homepage description typed in SEOPress was left behind.
+                if ( ! empty( $titles['seopress_titles_home_site_desc'] ) && ! get_option( 'htsfree_home_description' ) ) {
+                    update_option( 'htsfree_home_description', self::texte_importe( $titles['seopress_titles_home_site_desc'] ) );
+                    $imported[] = 'home_description';
+                }
                 $social = get_option( 'seopress_social_option_name', array() );
                 if ( ! empty( $social['seopress_social_accounts_twitter'] ) && ! get_option( 'htsfree_twitter_handle' ) ) {
-                    update_option( 'htsfree_twitter_handle', sanitize_text_field( $social['seopress_social_accounts_twitter'] ) );
+                    update_option( 'htsfree_twitter_handle', '@' . ltrim( sanitize_text_field( $social['seopress_social_accounts_twitter'] ), '@' ) );
                     $imported[] = 'twitter_handle';
+                }
+                if ( ! empty( $social['seopress_social_accounts_facebook'] ) && empty( ( (array) get_option( 'htsfree_social_profiles', array() ) )['facebook'] ) ) {
+                    $hts_profils = (array) get_option( 'htsfree_social_profiles', array() );
+                    $hts_profils['facebook'] = esc_url_raw( $social['seopress_social_accounts_facebook'] );
+                    update_option( 'htsfree_social_profiles', $hts_profils );
+                    $imported[] = 'social_facebook';
                 }
                 break;
 
@@ -1962,6 +2198,19 @@ class HTSFree_Migration_Wizard {
                     if ( $home_title && ! get_option( 'htsfree_home_title' ) ) {
                         update_option( 'htsfree_home_title', self::texte_importe( $home_title ) );
                         $imported[] = 'home_title';
+                    }
+                    // v1.1.24 : homepage description and Facebook page typed in AIOSEO.
+                    $home_desc = $opts['searchAppearance']['global']['metaDescription'] ?? '';
+                    if ( is_string( $home_desc ) && '' !== trim( $home_desc ) && ! get_option( 'htsfree_home_description' ) ) {
+                        update_option( 'htsfree_home_description', self::texte_importe( $home_desc ) );
+                        $imported[] = 'home_description';
+                    }
+                    $aio_fb = $opts['social']['profiles']['urls']['facebookPageUrl'] ?? '';
+                    if ( is_string( $aio_fb ) && '' !== trim( $aio_fb ) && empty( ( (array) get_option( 'htsfree_social_profiles', array() ) )['facebook'] ) ) {
+                        $hts_profils = (array) get_option( 'htsfree_social_profiles', array() );
+                        $hts_profils['facebook'] = esc_url_raw( $aio_fb );
+                        update_option( 'htsfree_social_profiles', $hts_profils );
+                        $imported[] = 'social_facebook';
                     }
                 }
                 break;
@@ -1999,13 +2248,12 @@ class HTSFree_Migration_Wizard {
      *   1. Options propres du concurrent (Yoast `wpseo_titles` + `wpseo_local` ; RankMath `rank-math-options-titles`).
      *   2. Fallback parser le JSON-LD réel du <head> de la home AVANT désactivation
      *      (couvre les cas où le schema vient du thème / Elementor / Trustindex).
-     *   3. Détection plugin avis NON-concurrent (Trustindex, etc.) via
-     *      detect_active_reviews_plugin() : ne JAMAIS désactiver ces plugins et NE PAS
-     *      écrire d'aggregateRating HTS si un plugin avis est déjà actif (évite le
-     *      doublon — Trustindex continue d'injecter → 2 aggregateRating = rating spam).
+     *   3. 1.1.22 (décision 41) : la note d'avis de la home (aggregateRating de
+     *      l'entreprise) n'est plus reprise. Le balisage HTS ne met plus de note sur
+     *      l'entreprise : l'importer allumait une note que Google refuse.
      *
      * Idempotent : ne touche jamais une valeur HTS déjà saisie (`hts_schema_local_business`
-     * + `hts_schema_organization_advanced` + `hts_schema_aggregate_rating`).
+     * + `hts_schema_organization_advanced`).
      *
      * GARDE PERMALIENS (perma) : aucune écriture de structure URL ici.
      *
@@ -2013,47 +2261,6 @@ class HTSFree_Migration_Wizard {
      * @return array{imported: string[], skipped: string[], sources: array, has_local: bool,
      *               has_org: bool, faq_detected: int, concurrent_had_local: bool}
      */
-    /**
-     * Un plugin d'AVIS tiers est-il actif sur ce site ?
-     *
-     * Détection TIERCE DIRECTE (class_exists / defined / active_plugins), sans
-     * aucune dépendance à un module HTS non embarqué dans le gratuit.
-     *
-     * Ne liste QUE les extensions qui émettent elles-mêmes un aggregateRating au
-     * niveau SITE / page (celui que reprendrait l'Organization HTS). WooCommerce
-     * en est volontairement absent : ses avis produisent un aggregateRating de
-     * PRODUIT, sur les fiches produit — jamais sur l'Organization de la home. L'y
-     * inclure bloquerait l'import sur une énorme part de sites sans qu'aucun
-     * doublon ne soit possible.
-     *
-     * @return string|null Identifiant du plugin détecté, ou null si aucun.
-     */
-    private static function detect_active_reviews_plugin() {
-        // Trustindex expose une famille de plugins (google, facebook, tripadvisor…) :
-        // on teste le préfixe dans les extensions actives.
-        foreach ( (array) get_option( 'active_plugins', array() ) as $hts_plugin_file ) {
-            if ( false !== stripos( (string) $hts_plugin_file, 'trustindex' ) ) {
-                return 'trustindex';
-            }
-        }
-        if ( class_exists( 'GeminiLabs\\SiteReviews\\Application' ) || function_exists( 'glsr_create_review' ) ) {
-            return 'site-reviews';
-        }
-        if ( class_exists( 'WP_Review_Admin' ) ) {
-            return 'wp-review';
-        }
-        if ( class_exists( 'Saswp_Main_Function' ) ) {
-            return 'schema-structured-data';
-        }
-        if ( class_exists( 'SB_Reviews_Feed' ) ) {
-            return 'smash-balloon-reviews';
-        }
-        if ( function_exists( 'wpcr3_do_reviews' ) ) {
-            return 'wp-customer-reviews';
-        }
-        return null;
-    }
-
     public static function import_schema_settings( $plugin_slug ) {
         $imported = array();
         $skipped  = array();
@@ -2069,7 +2276,6 @@ class HTSFree_Migration_Wizard {
         $local_from_html = null;
         $org_from_html   = null;
         $faq_count       = 0;
-        $rating_from_html = null;
         if ( class_exists( 'HTSFree_JSONLD_Extractor' ) ) {
             $html = HTSFree_JSONLD_Extractor::fetch_html( home_url( '/' ) );
             if ( $html ) {
@@ -2081,9 +2287,6 @@ class HTSFree_Migration_Wizard {
                     if ( $lb_block ) {
                         $local_from_html = HTSFree_JSONLD_Extractor::map_local_business( $lb_block );
                         if ( $local_from_html ) $sources['local_from_jsonld'] = true;
-                        if ( ! empty( $local_from_html['aggregateRating'] ) ) {
-                            $rating_from_html = $local_from_html['aggregateRating'];
-                        }
                     }
                     $org_block = HTSFree_JSONLD_Extractor::find_by_type( $blocks, array( 'Organization' ) );
                     if ( $org_block ) {
@@ -2146,27 +2349,10 @@ class HTSFree_Migration_Wizard {
             }
         }
 
-        // ── 6. AggregateRating repris du JSON-LD ──
-        // GARDE ANTI-DOUBLON (obligatoire, pas cosmétique) : $rating_from_html est
-        // parsé dans le JSON-LD de la home. Si c'est un plugin d'avis (Trustindex &
-        // co) qui l'a produit, ce plugin CONTINUE de l'injecter après la migration —
-        // le reprendre dans l'Organization HTS ferait DEUX aggregateRating sur la
-        // même entité → rating spam → action manuelle Google sur tous les rich
-        // results du site. On n'écrit donc que si aucun plugin d'avis n'est actif.
-        $reviews_plugin = self::detect_active_reviews_plugin();
-
-        if ( $rating_from_html && ! get_option( 'htsfree_schema_aggregate_rating' ) && ! $reviews_plugin ) {
-            update_option( 'htsfree_schema_aggregate_rating', array(
-                'enabled'      => '1',
-                'rating_value' => (string) $rating_from_html['rating_value'],
-                'review_count' => (int)   $rating_from_html['review_count'],
-                'reviews'      => array(),
-            ), false );
-            $imported[] = 'aggregate_rating';
-        } elseif ( $rating_from_html && $reviews_plugin ) {
-            $sources['aggregate_rating_skipped_reviews_plugin'] = $reviews_plugin;
-            $skipped[] = 'aggregate_rating_skipped_reviews_plugin_active';
-        }
+        // ── 6. 1.1.22 (décision 41) : plus d'import de la note d'avis de l'entreprise.
+        // Avant, la note trouvée dans le JSON-LD de la home était écrite dans
+        // htsfree_schema_aggregate_rating avec enabled '1', ce qui l'allumait par
+        // défaut sur l'Organization. Cette note n'est plus émise, donc plus importée.
 
         // ── 7. FAQPage : pas d'écriture (HTS détecte auto via hts_schema_auto_types.faqpage) ──
         // On stocke juste l'info dans le log pour le récap UI.
@@ -2332,45 +2518,55 @@ class HTSFree_Migration_Wizard {
             case 'rank_math':
                 $opts = get_option( 'rank-math-options-titles', array() );
                 if ( ! is_array( $opts ) ) { $opts = array(); }
-                $rm_keys = array(
-                    'category'   => 'noindex_category',
-                    'post_tag'   => 'noindex_tag',
-                    'author'     => 'noindex_author',
-                    'date'       => 'noindex_date_archive',
-                    'search'     => 'noindex_search',
-                );
-                foreach ( $rm_keys as $hts_key => $rm_key ) {
-                    if ( array_key_exists( $rm_key, $opts ) ) {
-                        $is_noindex = ( $opts[ $rm_key ] === 'on' || $opts[ $rm_key ] === '1' || $opts[ $rm_key ] === true );
-                        $proposed[ $hts_key ] = $is_noindex ? array( 'noindex' ) : array();
-                    }
+                // v1.1.24 : the keys read here (noindex_category, noindex_author…) do not exist in
+                // Rank Math, so nothing was taken over and its « noindex » on author, date or tag
+                // archives was lost once it was deactivated. Rank Math: « X_custom_robots » on = the
+                // « X_robots » list applies, otherwise the global list (robots_global).
+                if ( ! empty( $opts ) ) {
+                    $rm_global = in_array( 'noindex', (array) ( $opts['robots_global'] ?? array() ), true );
+                    $rm_oui    = function ( $cle ) use ( $opts ) {
+                        return isset( $opts[ $cle ] ) && in_array( $opts[ $cle ], array( 'on', '1', 1, true ), true );
+                    };
+                    $rm_noindex = function ( $prefixe ) use ( $opts, $rm_global, $rm_oui ) {
+                        return $rm_oui( $prefixe . '_custom_robots' )
+                            ? in_array( 'noindex', (array) ( $opts[ $prefixe . '_robots' ] ?? array() ), true )
+                            : $rm_global;
+                    };
+                    $proposed['category'] = $rm_noindex( 'tax_category' ) ? array( 'noindex' ) : array();
+                    $proposed['post_tag'] = $rm_noindex( 'tax_post_tag' ) ? array( 'noindex' ) : array();
+                    $proposed['author']   = $rm_noindex( 'author' ) ? array( 'noindex' ) : array();
+                    $proposed['date']     = ( in_array( 'noindex', (array) ( $opts['date_archive_robots'] ?? array() ), true ) || $rm_oui( 'disable_date_archives' ) ) ? array( 'noindex' ) : array();
+                    $proposed['search']   = $rm_oui( 'noindex_search' ) ? array( 'noindex' ) : array();
                 }
                 break;
 
             case 'aioseo':
                 $raw = get_option( 'aioseo_options', '' );
                 $opts = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+                // v1.1.24 : AIOSEO 4 keeps the category and tag settings in a second option
+                // (aioseo_options_dynamic), and a « noindex » only applies when « use default settings »
+                // is off: with it on, the global setting decides.
+                $raw_dyn = get_option( 'aioseo_options_dynamic', '' );
+                $dyn     = is_string( $raw_dyn ) ? json_decode( $raw_dyn, true ) : $raw_dyn;
                 if ( is_array( $opts ) ) {
-                    // taxonomies.{cat,tag}.advanced.robotsMeta.noindex
-                    $tax_cat = $opts['searchAppearance']['taxonomies']['category']['advanced']['robotsMeta']['noindex'] ?? null;
-                    if ( $tax_cat !== null ) {
-                        $proposed['category'] = ! empty( $tax_cat ) ? array( 'noindex' ) : array();
-                    }
-                    $tax_tag = $opts['searchAppearance']['taxonomies']['post_tag']['advanced']['robotsMeta']['noindex'] ?? null;
-                    if ( $tax_tag !== null ) {
-                        $proposed['post_tag'] = ! empty( $tax_tag ) ? array( 'noindex' ) : array();
-                    }
-                    $auth = $opts['searchAppearance']['archives']['author']['advanced']['robotsMeta']['noindex'] ?? null;
-                    if ( $auth !== null ) {
-                        $proposed['author'] = ! empty( $auth ) ? array( 'noindex' ) : array();
-                    }
-                    $date = $opts['searchAppearance']['archives']['date']['advanced']['robotsMeta']['noindex'] ?? null;
-                    if ( $date !== null ) {
-                        $proposed['date'] = ! empty( $date ) ? array( 'noindex' ) : array();
-                    }
-                    $search = $opts['searchAppearance']['archives']['search']['advanced']['robotsMeta']['noindex'] ?? null;
-                    if ( $search !== null ) {
-                        $proposed['search'] = ! empty( $search ) ? array( 'noindex' ) : array();
+                    $aio_global = $opts['searchAppearance']['advanced']['globalRobotsMeta'] ?? array();
+                    $aio_global = ( is_array( $aio_global ) && empty( $aio_global['default'] ) && ! empty( $aio_global['noindex'] ) );
+                    $aio_noindex = function ( $robots ) use ( $aio_global ) {
+                        if ( ! is_array( $robots ) ) { return null; }
+                        return ( ! array_key_exists( 'default', $robots ) || empty( $robots['default'] ) ) ? ! empty( $robots['noindex'] ) : $aio_global;
+                    };
+                    $aio_lus = array(
+                        'category' => ( is_array( $dyn ) ? ( $dyn['searchAppearance']['taxonomies']['category']['advanced']['robotsMeta'] ?? null ) : null ) ?? ( $opts['searchAppearance']['taxonomies']['category']['advanced']['robotsMeta'] ?? null ),
+                        'post_tag' => ( is_array( $dyn ) ? ( $dyn['searchAppearance']['taxonomies']['post_tag']['advanced']['robotsMeta'] ?? null ) : null ) ?? ( $opts['searchAppearance']['taxonomies']['post_tag']['advanced']['robotsMeta'] ?? null ),
+                        'author'   => $opts['searchAppearance']['archives']['author']['advanced']['robotsMeta'] ?? null,
+                        'date'     => $opts['searchAppearance']['archives']['date']['advanced']['robotsMeta'] ?? null,
+                        'search'   => $opts['searchAppearance']['archives']['search']['advanced']['robotsMeta'] ?? null,
+                    );
+                    foreach ( $aio_lus as $hts_key => $robots ) {
+                        $aio_r = $aio_noindex( $robots );
+                        if ( null !== $aio_r ) {
+                            $proposed[ $hts_key ] = $aio_r ? array( 'noindex' ) : array();
+                        }
                     }
                 }
                 break;
@@ -2378,19 +2574,18 @@ class HTSFree_Migration_Wizard {
             case 'seopress':
                 $sp = get_option( 'seopress_titles_option_name', array() );
                 if ( ! is_array( $sp ) ) { $sp = array(); }
-                $tax = isset( $sp['seopress_titles_tax_titles'] ) && is_array( $sp['seopress_titles_tax_titles'] ) ? $sp['seopress_titles_tax_titles'] : array();
-                if ( isset( $tax['category']['seopress_titles_tax_noindex'] ) ) {
-                    $proposed['category'] = ! empty( $tax['category']['seopress_titles_tax_noindex'] ) ? array( 'noindex' ) : array();
-                }
-                if ( isset( $tax['post_tag']['seopress_titles_tax_noindex'] ) ) {
-                    $proposed['post_tag'] = ! empty( $tax['post_tag']['seopress_titles_tax_noindex'] ) ? array( 'noindex' ) : array();
-                }
-                $arch = isset( $sp['seopress_titles_archives'] ) && is_array( $sp['seopress_titles_archives'] ) ? $sp['seopress_titles_archives'] : array();
-                if ( isset( $arch['author']['seopress_titles_archives_author_noindex'] ) ) {
-                    $proposed['author'] = ! empty( $arch['author']['seopress_titles_archives_author_noindex'] ) ? array( 'noindex' ) : array();
-                }
-                if ( isset( $arch['date']['seopress_titles_archives_date_noindex'] ) ) {
-                    $proposed['date'] = ! empty( $arch['date']['seopress_titles_archives_date_noindex'] ) ? array( 'noindex' ) : array();
+                // v1.1.24 : SEOPress writes « noindex » under seopress_titles_tax_titles[taxonomy]['noindex']
+                // and, for authors and dates, in flat keys. The keys read until now matched neither, so
+                // its « noindex » on author, date or tag archives was lost once it was deactivated.
+                if ( ! empty( $sp ) ) {
+                    $tax = isset( $sp['seopress_titles_tax_titles'] ) && is_array( $sp['seopress_titles_tax_titles'] ) ? $sp['seopress_titles_tax_titles'] : array();
+                    foreach ( array( 'category', 'post_tag' ) as $sp_tax ) {
+                        $proposed[ $sp_tax ] = ( ! empty( $tax[ $sp_tax ]['noindex'] ) || ! empty( $tax[ $sp_tax ]['seopress_titles_tax_noindex'] ) ) ? array( 'noindex' ) : array();
+                    }
+                    $arch = isset( $sp['seopress_titles_archives'] ) && is_array( $sp['seopress_titles_archives'] ) ? $sp['seopress_titles_archives'] : array();
+                    $proposed['author'] = ( ! empty( $sp['seopress_titles_archives_author_noindex'] ) || ! empty( $arch['author']['seopress_titles_archives_author_noindex'] ) ) ? array( 'noindex' ) : array();
+                    $proposed['date']   = ( ! empty( $sp['seopress_titles_archives_date_noindex'] ) || ! empty( $arch['date']['seopress_titles_archives_date_noindex'] ) ) ? array( 'noindex' ) : array();
+                    $proposed['search'] = ! empty( $sp['seopress_titles_archives_search_title_noindex'] ) ? array( 'noindex' ) : array();
                 }
                 break;
         }
@@ -2423,6 +2618,84 @@ class HTSFree_Migration_Wizard {
      *  DEACTIVATE COMPETITOR — Guided plugin deactivation
      * ═══════════════════════════════════════════════════ */
 
+    /**
+     * v1.1.24 : addresses the other plugin shortens (no /category/, no product category or product
+     * prefix) and Hack The SEO does not: deactivating it would turn them into not-found pages.
+     * Read only. The matching Hack The SEO settings are never switched on by the import (they change
+     * addresses): the message says which one to switch on, and where.
+     *
+     * @param string $plugin_slug
+     * @return string '' when nothing changes; otherwise the sentence to show.
+     */
+    public static function risque_adresses( $plugin_slug ) {
+        $ext = array( 'categories' => false, 'categories_produits' => false, 'fiches' => false );
+        switch ( (string) $plugin_slug ) {
+            case 'rank_math':
+                $g = get_option( 'rank-math-options-general', array() );
+                $g = is_array( $g ) ? $g : array();
+                $ext['categories'] = 'on' === (string) ( $g['strip_category_base'] ?? '' );
+                if ( in_array( 'woocommerce', (array) get_option( 'rank_math_modules', array() ), true ) ) {
+                    $ext['categories_produits'] = 'on' === (string) ( $g['wc_remove_category_base'] ?? '' );
+                    $ext['fiches']              = 'on' === (string) ( $g['wc_remove_product_base'] ?? '' );
+                }
+                break;
+            case 'yoast':
+                $t = get_option( 'wpseo_titles', array() );
+                $ext['categories'] = is_array( $t ) && ! empty( $t['stripcategorybase'] );
+                break;
+            case 'seopress':
+                $tg = get_option( 'seopress_toggle', array() );
+                if ( is_array( $tg ) && '1' === (string) ( $tg['toggle-advanced'] ?? '' ) ) {
+                    $a = get_option( 'seopress_advanced_option_name', array() );
+                    $a = is_array( $a ) ? $a : array();
+                    $ext['categories']          = ! empty( $a['seopress_advanced_advanced_category_url'] );
+                    $ext['categories_produits'] = ! empty( $a['seopress_advanced_advanced_product_cat_url'] );
+                }
+                break;
+            case 'aioseo':
+                $raw = get_option( 'aioseo_options', '' );
+                $o   = is_string( $raw ) ? json_decode( $raw, true ) : $raw;
+                $ext['categories'] = is_array( $o ) && ! empty( $o['searchAppearance']['advanced']['removeCategoryBase'] );
+                break;
+        }
+        $woo     = class_exists( 'WooCommerce' );
+        $reglage = array(
+            'categories'          => array( 'htsfree_strip_category_base', __( 'your categories', 'hack-the-seo' ), __( 'Remove /category/ from category URLs', 'hack-the-seo' ) ),
+            'categories_produits' => array( 'htsfree_woo_strip_category_base', __( 'your product categories', 'hack-the-seo' ), __( 'Remove /product-category/ from WooCommerce categories', 'hack-the-seo' ) ),
+            'fiches'              => array( 'htsfree_woo_strip_product_base', __( 'your products', 'hack-the-seo' ), __( 'Remove the base from product URLs', 'hack-the-seo' ) ),
+        );
+        $quoi     = array();
+        $ou       = array();
+        $sans_hts = false;
+        foreach ( $ext as $k => $raccourcies ) {
+            if ( ! $raccourcies || ( 'categories' !== $k && ! $woo ) || '1' === (string) get_option( $reglage[ $k ][0], '0' ) ) {
+                continue;
+            }
+            $quoi[] = $reglage[ $k ][1];
+            $ou[]   = '"' . $reglage[ $k ][2] . '"';
+            if ( 'fiches' === $k && class_exists( 'HTSFree_Permalinks' ) && method_exists( 'HTSFree_Permalinks', 'base_fiche_simple' ) && '' === HTSFree_Permalinks::base_fiche_simple() ) {
+                $sans_hts = true;
+            }
+        }
+        if ( ! $quoi ) {
+            return '';
+        }
+        $connues = array( 'rank_math' => 'Rank Math', 'yoast' => 'Yoast SEO', 'aioseo' => 'All in One SEO', 'seopress' => 'SEOPress' );
+        $nom     = $connues[ (string) $plugin_slug ];
+        if ( $sans_hts ) {
+            return sprintf(
+                /* translators: 1: plugin name, 2: list of shortened address types. */
+                __( '%1$s shortens the addresses of %2$s. Deactivating it now would turn them into not-found pages in Google, and Hack The SEO cannot keep these addresses on your site yet. Keep it active.', 'hack-the-seo' ),
+                $nom, implode( ', ', $quoi )
+            );
+        }
+        return sprintf(
+            /* translators: 1: plugin name, 2: list of shortened address types, 3: list of setting names. */
+            __( '%1$s shortens the addresses of %2$s. Deactivating it now would turn them into not-found pages in Google. First switch on %3$s in Hack The SEO Settings: the addresses stay the same.', 'hack-the-seo' ),
+            $nom, implode( ', ', $quoi ), implode( ', ', $ou )
+        );
+    }
+
     public static function deactivate_competitor( $plugin_slug ) {
         if ( ! class_exists( 'HTSFree_Compat' ) ) {
             return array( 'success' => false, 'error' => __( 'The compatibility module is not loaded.', 'hack-the-seo' ) );
@@ -2450,6 +2723,13 @@ class HTSFree_Migration_Wizard {
         if ( ! isset( $plugin_files[ $plugin_slug ] ) ) {
             /* translators: %s: plugin slug. */
             return array( 'success' => false, 'error' => sprintf( __( 'Unrecognized plugin: %s', 'hack-the-seo' ), $plugin_slug ) );
+        }
+
+        // v1.1.24 : addresses shortened by the other plugin and not by Hack The SEO: refused here,
+        // server side, for every button that deactivates.
+        $adresses = self::risque_adresses( $plugin_slug );
+        if ( '' !== $adresses ) {
+            return array( 'success' => false, 'blocage' => true, 'error' => $adresses );
         }
 
         $plugin_name = $plugin_files[ $plugin_slug ]['name'];
@@ -2491,8 +2771,12 @@ class HTSFree_Migration_Wizard {
         // Verify
         $still_active = array_filter( $active, 'is_plugin_active' );
         if ( ! empty( $still_active ) ) {
-            /* translators: 1: plugin name, 2: comma-separated list of plugin files still active. */
-            return array( 'success' => false, 'error' => sprintf( __( 'Could not deactivate %1$s (%2$s)', 'hack-the-seo' ), $plugin_name, implode( ', ', $still_active ) ) );
+            // v1.1.24 : the screen shows the plugin name only; the file path goes to the log.
+            if ( function_exists( 'htsfree_add_log' ) ) {
+                htsfree_add_log( sprintf( 'Migration Wizard: %s still active after deactivation (%s)', $plugin_name, implode( ', ', $still_active ) ), 'warning', 'migration' );
+            }
+            /* translators: %s: plugin name. */
+            return array( 'success' => false, 'error' => sprintf( __( 'Could not deactivate %s. Try again from the WordPress Plugins page.', 'hack-the-seo' ), $plugin_name ) );
         }
 
         if ( function_exists( 'htsfree_add_log' ) ) {
@@ -2851,6 +3135,14 @@ class HTSFree_Migration_Wizard {
             $deact_nonce = wp_create_nonce( self::NONCE );
             $extensions_url = admin_url( 'plugins.php' );
             $wizard_url     = admin_url( 'admin.php?page=htsfree-migration-wizard' );
+
+            // v1.1.24 : addresses shortened by the other plugin and not by Hack The SEO: no button.
+            $risque = '' !== $slug ? self::risque_adresses( $slug ) : '';
+            if ( '' !== $risque ) {
+                echo '<div class="notice notice-warning is-dismissible" id="hts-onb-reassure-notice"><p><strong>Hack The SEO</strong>: ' . esc_html( $risque ) . '</p></div>';
+                self::fermeture_persistante( 'hts-onb-reassure-notice', 'reassure' );
+                return;
+            }
 
             if ( $unsafe_to_deactivate ) {
                 // BLOQUE le bouton — schema non migré, désactiver casserait LocalBusiness

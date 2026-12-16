@@ -331,22 +331,11 @@ class HTSFree_Content_Extractor {
      * ══════════════════════════════════════════════ */
 
     public static function is_elementor( $post_id ) {
-        // v3.28.0: Defense-in-depth — accept _elementor_data as evidence too.
-        // Some Elementor 4.x paths, templates, and conversions set _elementor_data
-        // without setting _elementor_edit_mode to 'builder'.
+        // v1.1.24 : cohérent avec la page : Elementor ne sert la page que si _elementor_edit_mode
+        // vaut « builder » et que l'extension est active. Des _elementor_data restées en base
+        // (page sortie d'Elementor, ou Elementor désactivé) : ce qui est affiché est post_content.
         $edit_mode = get_post_meta( $post_id, '_elementor_edit_mode', true );
-        if ( $edit_mode === 'builder' ) return true;
-
-        $data = get_post_meta( $post_id, '_elementor_data', true );
-        if ( empty( $data ) ) return false;
-        if ( is_string( $data ) ) {
-            $trimmed = trim( $data );
-            if ( $trimmed === '' || $trimmed === '[]' || $trimmed === 'null' ) return false;
-            return true;
-        }
-        if ( is_array( $data ) && count( $data ) > 0 ) return true;
-
-        return false;
+        return $edit_mode === 'builder' && ( defined( 'ELEMENTOR_VERSION' ) || class_exists( '\\Elementor\\Plugin', false ) );
     }
 
     public static function is_divi( $content ) {

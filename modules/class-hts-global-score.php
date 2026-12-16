@@ -294,15 +294,41 @@ class HTSFree_Global_Score {
         // 2. Schema JSON-LD configured (0 or 15)
         $schema_type = get_post_meta( $post_id, '_hts_schema_type', true );
         $has_schema  = ! empty( $schema_type ) && $schema_type !== 'none';
+        // v1.1.24 : in automatic mode (no type chosen), the types really served (noted by the Schema module at render) count.
+        // When another SEO plugin serves the structured data (Schema module off, or left to it), the page is not "without schema".
+        $hts_mod_schema = get_option( 'htsfree_module_schema', '1' );
+        $hts_schema_sert = ! ( '0' === $hts_mod_schema || 0 === $hts_mod_schema || false === $hts_mod_schema )
+            && ( ! class_exists( 'HTSFree_Meta_Tags' ) || ! method_exists( 'HTSFree_Meta_Tags', 'htsfree_owns' ) || HTSFree_Meta_Tags::htsfree_owns( 'schema' ) );
+        if ( empty( $schema_type ) && $hts_schema_sert ) {
+            $hts_rendus = get_post_meta( $post_id, '_hts_schemas_detected', true );
+            $hts_rendus = is_array( $hts_rendus ) ? array_values( array_unique( array_filter( $hts_rendus, 'is_string' ) ) ) : array();
+            if ( ! empty( $hts_rendus ) ) {
+                $has_schema  = true;
+                $schema_type = implode( ', ', $hts_rendus );
+            }
+        }
+        $schema_par = '';
+        if ( ! $has_schema && ! $hts_schema_sert && class_exists( 'HTSFree_Compat' ) ) {
+            foreach ( (array) HTSFree_Compat::detect() as $hts_slug => $hts_nom ) {
+                if ( in_array( $hts_slug, array( 'yoast', 'rank_math', 'aioseo', 'seopress' ), true ) ) {
+                    $has_schema = true;
+                    $schema_par = (string) $hts_nom;
+                    break;
+                }
+            }
+        }
         $pts = $has_schema ? 15 : 0;
         $checks[] = array(
             'id'     => 'schema',
             'label'  => __( 'JSON-LD schema', 'hack-the-seo' ),
             'status' => $has_schema ? 'ok' : 'warn',
-            'text'   => $has_schema
+            'text'   => '' !== $schema_par
+                /* translators: %s: name of the SEO plugin serving the structured data. */
+                ? sprintf( __( 'Structured data served by %s', 'hack-the-seo' ), esc_html( $schema_par ) )
+                : ( $has_schema
                 /* translators: %s: the configured schema type, e.g. "Article". */
                 ? sprintf( __( 'Schema configured: %s', 'hack-the-seo' ), esc_html( $schema_type ) )
-                : __( 'No JSON-LD schema — helps Google understand the content', 'hack-the-seo' ),
+                : __( 'No JSON-LD schema — helps Google understand the content', 'hack-the-seo' ) ),
             'points' => $pts,
             'max'    => 15,
         );
@@ -340,13 +366,15 @@ class HTSFree_Global_Score {
         $is_noindex  = ( class_exists( 'HTSFree_Robots' ) && HTSFree_Robots::is_noindex( $post_id ) );
         $accidental  = $is_noindex && $post->post_status === 'publish';
         $pts = $accidental ? 0 : 20;
+        // v1.1.24 : whole site hidden from search engines (Settings > Reading): never "Indexable by Google". Points unchanged.
+        $site_cache = '0' === (string) get_option( 'blog_public', '1' );
         $checks[] = array(
             'id'     => 'indexation',
             'label'  => __( 'Indexing', 'hack-the-seo' ),
-            'status' => $accidental ? 'fail' : 'ok',
+            'status' => $accidental ? 'fail' : ( $site_cache ? 'warn' : 'ok' ),
             'text'   => $accidental
                 ? __( 'Post is published but marked noindex — Google will not index it!', 'hack-the-seo' )
-                : ( $is_noindex ? __( 'Intentional noindex (draft/utility page)', 'hack-the-seo' ) : __( 'Indexable by Google', 'hack-the-seo' ) ),
+                : ( $is_noindex ? __( 'Intentional noindex (draft/utility page)', 'hack-the-seo' ) : ( $site_cache ? __( 'Site hidden from search engines (Settings > Reading): not indexed for now', 'hack-the-seo' ) : __( 'Indexable by Google', 'hack-the-seo' ) ) ),
             'points' => $pts,
             'max'    => 20,
         );

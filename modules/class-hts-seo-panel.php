@@ -212,6 +212,8 @@ class HTSFree_SEO_Panel {
             if ( ! $kw ) $kw = self::normalize_keyword( get_post_meta( $post_id, '_hts_api_keyword', true ) );
             if ( ! $kw ) $kw = self::normalize_keyword( get_post_meta( $post_id, 'rank_math_focus_keyword', true ) );
             if ( ! $kw ) $kw = self::normalize_keyword( get_post_meta( $post_id, '_yoast_wpseo_focuskw', true ) );
+            // v1.1.24 : SEOPress, puis requete principale importee de la Search Console.
+            if ( ! $kw && class_exists( 'HTSFree_Search_Data' ) ) $kw = self::normalize_keyword( HTSFree_Search_Data::reliable_keyword( $post_id ) );
             if ( ! $kw ) $kw = self::normalize_keyword( get_post_meta( $post_id, '_hts_gsc_top_query', true ) );
             $kw = mb_strtolower( $kw );
         }
@@ -1174,7 +1176,7 @@ HTSCSS;
                 <strong style="display:block;font-size:13px;color:#101828;margin-bottom:2px;"><?php esc_html_e( 'WooCommerce product', 'hack-the-seo' ); ?></strong>
                 <span style="font-size:12.5px;color:#475467;line-height:1.6;">
                     <?php esc_html_e( 'The editorial score (800 words, H1…) does not apply to a product page, so no score is displayed rather than a misleading one. The meta, preview and advanced tabs below are fully active.', 'hack-the-seo' ); ?>
-                    <?php esc_html_e( 'The dedicated WooCommerce product analysis is part of the Pro version.', 'hack-the-seo' ); ?>
+                    <?php esc_html_e( 'The dedicated WooCommerce product analysis is part of Ultra.', 'hack-the-seo' ); ?>
                 </span>
             </div>
             <?php else : ?>
@@ -1246,7 +1248,7 @@ HTSCSS;
                         var scans=cr.last_30d||0;
                         var catAi=(cr.cat_totals&&cr.cat_totals.ai)||0;
                         if(scans>0){
-                            b.textContent=scans+' scan'+(scans>1?'s':'')+(catAi>0?' \u00b7 '+catAi+' IA':'');
+                            b.textContent=(scans>1?'__HTS_TXT_SCANS__':'__HTS_TXT_SCAN__').replace('%s',scans)+(catAi>0?' \u00b7 '+'__HTS_TXT_AI__'.replace('%s',catAi):'');
                             b.style.display='inline-block';
                             if(catAi>0){b.style.background='#eff6ff';b.style.color='#2563eb';}
                             else{b.style.background='var(--c-surface,#f3f4f6)';b.style.color='var(--c-text3,#9da5b4)';}
@@ -1258,6 +1260,12 @@ HTSJS;
                 '__HTS_NONCE__'   => esc_js( wp_create_nonce( "htsfree_panel_score" ) ),
                 '__HTS_POSTID__'  => (string) (int)$post->ID,
                 '__HTS_AJAXURL__' => esc_url( admin_url("admin-ajax.php") ),
+                /* translators: %s: number of robot visits on this page in the last 30 days (one). */
+                '__HTS_TXT_SCAN__'  => esc_js( __( '%s scan', 'hack-the-seo' ) ),
+                /* translators: %s: number of robot visits on this page in the last 30 days (several). */
+                '__HTS_TXT_SCANS__' => esc_js( __( '%s scans', 'hack-the-seo' ) ),
+                /* translators: %s: number of those visits made by AI crawlers. */
+                '__HTS_TXT_AI__'    => esc_js( __( '%s AI', 'hack-the-seo' ) ),
             ) ) );
             ?>
 
@@ -1283,6 +1291,32 @@ HTSJS;
                 <div class="hp-f">
                     <label><?php esc_html_e( 'Focus keyword', 'hack-the-seo' ); ?></label>
                     <input type="text" name="hts_focus_keyword" id="hp-kw" value="<?php echo esc_attr( $d['focus_kw'] ); ?>" placeholder="<?php esc_attr_e( 'e.g. seo wordpress plugin', 'hack-the-seo' ); ?>" oninput="hpUpd()">
+                    <?php
+                    // v1.1.24 : chiffres de la Search Console importes (ecran Titres et descriptions), si presents.
+                    $hts_sc = class_exists( 'HTSFree_Search_Data' ) ? HTSFree_Search_Data::page_data( $post->ID ) : array();
+                    if ( ! empty( $hts_sc['impressions'] ) ) :
+                        ?>
+                        <div class="d" style="font-size:11px;color:#64748b;margin-top:6px;line-height:1.5">
+                            <?php
+                            echo esc_html(
+                                sprintf(
+                                    /* translators: 1: impressions, 2: clicks, 3: average position. */
+                                    __( 'Google (imported data): views %1$s, clicks %2$s, average position %3$s.', 'hack-the-seo' ),
+                                    number_format_i18n( (int) $hts_sc['impressions'] ),
+                                    number_format_i18n( (int) $hts_sc['clicks'] ),
+                                    number_format_i18n( (float) $hts_sc['position'], 1 )
+                                )
+                            );
+                            if ( ! empty( $hts_sc['queries'] ) ) {
+                                $hts_qs = array();
+                                foreach ( array_slice( (array) $hts_sc['queries'], 0, 3 ) as $hts_q ) {
+                                    $hts_qs[] = '« ' . $hts_q['q'] . ' »';
+                                }
+                                echo '<br>' . esc_html( __( 'Main searches:', 'hack-the-seo' ) . ' ' . implode( ', ', $hts_qs ) );
+                            }
+                            ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Contenu pilier — parité cornerstone Yoast / pillar content RankMath.
@@ -2042,7 +2076,7 @@ HTSJS;
     public function render_analysis( $analysis ) {
         // v1.0.12 : fiche produit exemptée — aucun check éditorial applicable, zéro faux échec.
         if ( ! empty( $analysis['exempt'] ) ) {
-            echo '<p style="font-size:12px;color:#64748b;margin:8px 0;">' . esc_html__( 'Editorial checks do not apply to WooCommerce products. The dedicated product analysis is part of the Pro version.', 'hack-the-seo' ) . '</p>';
+            echo '<p style="font-size:12px;color:#64748b;margin:8px 0;">' . esc_html__( 'Editorial checks do not apply to WooCommerce products. The dedicated product analysis is part of Ultra.', 'hack-the-seo' ) . '</p>';
             return;
         }
         foreach ( $analysis['groups'] as $g ) {
@@ -2403,7 +2437,8 @@ HTSJS;
                 ?: get_post_meta( $post->ID, '_hts_api_keyword', true )
                 ?: get_post_meta( $post->ID, 'rank_math_focus_keyword', true )
                 ?: get_post_meta( $post->ID, '_yoast_wpseo_focuskw', true )
-                ?: get_post_meta( $post->ID, '_hts_gsc_top_query', true ),
+                ?: get_post_meta( $post->ID, '_hts_gsc_top_query', true )
+                ?: ( class_exists( 'HTSFree_Search_Data' ) ? HTSFree_Search_Data::reliable_keyword( $post->ID ) : '' ),
             'pillar' => get_post_meta( $post->ID, '_hts_pillar', true ),
             'robots' => $this->get_robots_string( $post->ID ),
             'canonical' => get_post_meta( $post->ID, '_hts_canonical_url', true ),

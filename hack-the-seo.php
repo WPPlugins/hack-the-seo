@@ -4,7 +4,7 @@
  * Plugin Name:       Hack The SEO
  * Plugin URI:        https://hacktheseo.com/wordpress-seo-plugin/
  * Description:       Complete technical SEO, computed locally: meta tags, JSON-LD schema, XML sitemap, redirects and 404 log, breadcrumbs, robots, canonical, llms.txt. No account required.
- * Version:           1.1.21
+ * Version:           1.1.24
  * Author:            Hack The SEO
  * Author URI:        https://profiles.wordpress.org/hacktheseo/
  * License:           GPLv2 or later
@@ -13,7 +13,6 @@
  * Domain Path:       /languages
  * Requires PHP:      7.4
  * Requires at least: 5.9
- * Tested up to:      7.1
  *
  * Hack The SEO (version gratuite) — plugin d'acquisition wordpress.org.
  * Conforme au CDC v2.1 : FR-1 (loader), FR-1bis (contrat du loader), FR-2 (garde
@@ -50,7 +49,7 @@ unset( $htsfree_active_plugins );
  * FR-1 / FR-3 — Constantes. Aucun config/build-flags.php dans le free :
  * l'URL SaaS est une constante unique (logique prod, sans whitelist prep).
  * ---------------------------------------------------------------------- */
-define( 'HTSFREE_VERSION', '1.1.21' );
+define( 'HTSFREE_VERSION', '1.1.24' );
 define( 'HTSFREE_FILE', __FILE__ );
 define( 'HTSFREE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'HTSFREE_URL', plugin_dir_url( __FILE__ ) );
@@ -513,10 +512,12 @@ if ( ! function_exists( 'htsfree_site_closed' ) ) {
 	 * Mode), Under Construction, SeedProd, mode maintenance d'Elementor. Les autres
 	 * passent par le filtre « htsfree_site_closed ».
 	 *
+	 * @param  bool $pour_tous v1.1.24 : true = ferme aux visiteurs anonymes, quel que soit l'utilisateur.
 	 * @return bool
 	 */
-	function htsfree_site_closed() {
-		static $ferme = null;
+	function htsfree_site_closed( $pour_tous = false ) {
+		static $ferme  = null;
+		static $par_wc = false;
 		if ( null === $ferme ) {
 			$ferme = false;
 			if ( defined( 'MTNC_FILE' ) ) {
@@ -540,9 +541,162 @@ if ( ! function_exists( 'htsfree_site_closed' ) ) {
 				$ferme = in_array( (string) get_option( 'elementor_maintenance_mode_mode', '' ), array( 'maintenance', 'coming_soon' ), true )
 					&& (int) get_option( 'elementor_maintenance_mode_template_id', 0 ) > 0;
 			}
+			// v1.1.24 : site reserve aux personnes connectees ou ferme par une autre extension
+			// courante (Force Login, Password Protected). Comme pour la maintenance, la requete
+			// continue alors dans WordPress, et c'est l'extension qui decide.
+			if ( ! $ferme && function_exists( 'v_forcelogin' ) ) {
+				$hote    = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
+				$chemin  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+				$adresse = ( is_ssl() ? 'https://' : 'http://' ) . $hote . $chemin;
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filtres de Force Login, lus tels quels.
+				$ferme = ! apply_filters( 'v_forcelogin_bypass', in_array( $adresse, (array) apply_filters( 'v_forcelogin_whitelist', array() ), true ), $adresse );
+			}
+			if ( ! $ferme && class_exists( 'Password_Protected' ) ) {
+				$pp    = isset( $GLOBALS['Password_Protected'] ) ? $GLOBALS['Password_Protected'] : null;
+				$ferme = ( is_object( $pp ) && method_exists( $pp, 'is_active' ) ) ? (bool) $pp->is_active() : (bool) get_option( 'password_protected_status' );
+			}
+			// Mode « Bientot disponible » de WooCommerce pour TOUT le site (boutique seule : voir
+			// htsfree_store_coming_soon()), site prive de Members, Restricted Site Access, acces global
+			// d'Ultimate Member reserve aux personnes connectees.
+			if ( ! $ferme && defined( 'WC_VERSION' ) ) {
+				$ferme  = 'yes' === (string) get_option( 'woocommerce_coming_soon', '' ) && 'yes' !== (string) get_option( 'woocommerce_store_pages_only', '' );
+				$par_wc = $ferme;
+			}
+			if ( ! $ferme && function_exists( 'members_is_private_blog' ) ) {
+				$ferme = (bool) members_is_private_blog();
+			}
+			if ( ! $ferme && class_exists( 'Restricted_Site_Access' ) ) {
+				$ferme = 2 === (int) get_option( 'blog_public', 1 );
+			}
+			if ( ! $ferme && function_exists( 'UM' ) ) {
+				$um    = get_option( 'um_options' );
+				$ferme = is_array( $um ) && isset( $um['accessible'] ) && 2 === (int) $um['accessible'];
+			}
 			$ferme = (bool) apply_filters( 'htsfree_site_closed', $ferme );
 		}
-		return $ferme && ! current_user_can( 'edit_posts' );
+		// WooCommerce montre le site a cette requete (exclusion, lien de partage prive).
+		if ( $ferme && $par_wc && ! $pour_tous && htsfree_wc_coming_soon_exclu() ) {
+			return false;
+		}
+		return $ferme && ( $pour_tous || ! current_user_can( 'edit_posts' ) );
+	}
+}
+
+if ( ! function_exists( 'htsfree_wc_coming_soon_exclu' ) ) {
+	/**
+	 * v1.1.24 — cette requete est-elle exclue du « Bientot disponible »
+	 * de WooCommerce ? Memes exceptions que WooCommerce : le filtre woocommerce_coming_soon_exclude,
+	 * puis le lien de partage prive (cle woocommerce_share_key dans l'adresse ou le temoin woo-share).
+	 *
+	 * @return bool
+	 */
+	function htsfree_wc_coming_soon_exclu() {
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filtre de WooCommerce, lu tel quel.
+		if ( apply_filters( 'woocommerce_coming_soon_exclude', false ) ) {
+			return true;
+		}
+		if ( 'yes' !== (string) get_option( 'woocommerce_private_link', '' ) ) {
+			return false;
+		}
+		$cle = (string) get_option( 'woocommerce_share_key', '' );
+		if ( '' === $cle ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- lecture d'une cle de partage, aucune action.
+		$recu = isset( $_GET['woo-share'] ) ? sanitize_text_field( wp_unslash( $_GET['woo-share'] ) ) : ( isset( $_COOKIE['woo-share'] ) ? sanitize_text_field( wp_unslash( $_COOKIE['woo-share'] ) ) : '' );
+		return '' !== $recu && hash_equals( $cle, $recu );
+	}
+}
+
+if ( ! function_exists( 'htsfree_store_coming_soon' ) ) {
+	/**
+	 * v1.1.24 — mode « Bientot disponible » de WooCommerce limite a la
+	 * boutique (reglage par defaut d'une boutique neuve depuis WooCommerce 9.3) : le reste du site
+	 * est public, les pages de la boutique ne le sont pas.
+	 *
+	 * @param WP_Post|null $post      null : le mode est-il actif ? Sinon : cette page est-elle cachee ?
+	 * @param bool         $pour_tous true : sans tenir compte de l'utilisateur de la requete.
+	 * @return bool
+	 */
+	function htsfree_store_coming_soon( $post = null, $pour_tous = false ) {
+		if ( ! defined( 'WC_VERSION' ) || 'yes' !== (string) get_option( 'woocommerce_coming_soon', '' ) || 'yes' !== (string) get_option( 'woocommerce_store_pages_only', '' ) ) {
+			return false;
+		}
+		if ( ! $pour_tous && ( current_user_can( 'edit_posts' ) || htsfree_wc_coming_soon_exclu() ) ) {
+			return false;
+		}
+		if ( null === $post ) {
+			return true;
+		}
+		if ( ! ( $post instanceof WP_Post ) ) {
+			return false;
+		}
+		if ( 'product' === $post->post_type ) {
+			return true;
+		}
+		if ( 'page' !== $post->post_type || ! function_exists( 'wc_get_page_id' ) ) {
+			return false;
+		}
+		$pages = array(
+			'shop'        => wc_get_page_id( 'shop' ),
+			'cart'        => wc_get_page_id( 'cart' ),
+			'checkout'    => wc_get_page_id( 'checkout' ),
+			'terms'       => function_exists( 'wc_terms_and_conditions_page_id' ) ? wc_terms_and_conditions_page_id() : 0,
+			'coming_soon' => wc_get_page_id( 'coming_soon' ),
+		);
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- filtre de WooCommerce, lu tel quel.
+		$pages = (array) apply_filters( 'woocommerce_store_pages', $pages );
+		return in_array( (int) $post->ID, array_map( 'intval', $pages ), true );
+	}
+}
+
+if ( ! function_exists( 'htsfree_contenu_reserve' ) ) {
+	/**
+	 * v1.1.24 — ce contenu est-il reserve aux membres par une extension
+	 * d'adhesion ?
+	 *
+	 * Paid Memberships Pro, MemberPress, Restrict Content (Pro) et WooCommerce Memberships. Le
+	 * balisage, la description automatique et la page .md suivent la meme regle que la page.
+	 * Reponse pour un visiteur ANONYME, quel que soit l'utilisateur de la requete. Les autres extensions se declarent
+	 * par le filtre « htsfree_contenu_reserve ». Une erreur d'une extension ne casse jamais la page.
+	 *
+	 * @param WP_Post|int $post Contenu.
+	 * @return bool
+	 */
+	function htsfree_contenu_reserve( $post ) {
+		static $memo = array();
+		$post = get_post( $post );
+		if ( ! ( $post instanceof WP_Post ) ) {
+			return false;
+		}
+		// Reponse gardee le temps d'une page vue du site (lecture seule) ; jamais pendant une
+		// ecriture (administration, AJAX, REST, cron), ou la restriction peut changer.
+		$memo_ok = did_action( 'wp' ) && ! is_admin() && ! wp_doing_ajax() && ! wp_doing_cron() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST );
+		if ( $memo_ok && isset( $memo[ $post->ID ] ) ) {
+			return (bool) apply_filters( 'htsfree_contenu_reserve', $memo[ $post->ID ], $post );
+		}
+		$reserve = false;
+		try {
+			if ( function_exists( 'pmpro_has_membership_access' ) ) {
+				$acces   = pmpro_has_membership_access( $post->ID, null, true );
+				$reserve = is_array( $acces ) && ! empty( $acces[1] );
+			}
+			if ( ! $reserve && class_exists( 'MeprRule' ) && method_exists( 'MeprRule', 'get_rules' ) ) {
+				$reserve = (bool) array_filter( (array) MeprRule::get_rules( $post ) );
+			}
+			if ( ! $reserve && function_exists( 'rcp_is_restricted_content' ) ) {
+				$reserve = (bool) rcp_is_restricted_content( $post->ID );
+			}
+			if ( ! $reserve && function_exists( 'wc_memberships_is_post_content_restricted' ) ) {
+				$reserve = (bool) wc_memberships_is_post_content_restricted( $post->ID );
+			}
+		} catch ( \Throwable $e ) {
+			$reserve = false;
+		}
+		if ( $memo_ok ) {
+			$memo[ $post->ID ] = $reserve;
+		}
+		return (bool) apply_filters( 'htsfree_contenu_reserve', $reserve, $post );
 	}
 }
 
@@ -955,6 +1109,9 @@ function htsfree_load_modules() {
 		// Relance d'avis contextuelle, 100% locale (aucune requete sortante).
 		'modules/class-hts-growth.php',
 		'modules/class-hts-optin.php',
+		// v1.1.24 : partager ses chiffres de robots IA (liens et image dessinee dans le
+		// navigateur). 100 % local, aucune requete sortante.
+		'modules/class-hts-share.php',
 		// Visite guidee du tableau de bord (spotlight natif, aucune lib externe).
 		'modules/class-hts-tour.php',
 		// Widget de l'accueil de wp-admin. Le plugin n'existait que dans son
@@ -965,6 +1122,11 @@ function htsfree_load_modules() {
 		'modules/class-hts-freshness.php',
 		'modules/class-hts-seo-panel.php',
 		'modules/class-hts-meta-score.php',
+		// v1.1.24 : mot-cle honnete, import de la Search Console envoye par l'administrateur,
+		// liste des titres et descriptions a revoir. 100 % local, aucune requete sortante.
+		'modules/class-hts-search-data.php',
+		// v1.1.24 : carte « Nouveautes » du tableau de bord du plugin (liste fixe, embarquee).
+		'modules/class-hts-nouveautes.php',
 		'modules/class-hts-on-page-score.php',
 		'modules/class-hts-global-score.php',
 		'modules/class-hts-cannibalization.php',
@@ -1164,6 +1326,13 @@ function htsfree_init_analysis_modules() {
 			( new $class() )->init();
 		}
 	}
+	// v1.1.24 : accroches statiques (envoi du fichier, cache de la liste, carte Nouveautes).
+	if ( is_admin() && class_exists( 'HTSFree_Search_Data' ) ) {
+		HTSFree_Search_Data::init();
+	}
+	if ( is_admin() && class_exists( 'HTSFree_Nouveautes' ) ) {
+		HTSFree_Nouveautes::init();
+	}
 }
 
 /* -------------------------------------------------------------------------
@@ -1195,6 +1364,8 @@ function htsfree_admin_menu() {
 	// Les deux restent enregistrés en pages cachées (atteignables par URL).
 	$subpages = array(
 		'hack-the-seo'               => array( __( 'Dashboard', 'hack-the-seo' ), 'htsfree_render_dashboard' ),
+		// v1.1.24 : titres et descriptions a revoir (avec ou sans donnees de la Search Console).
+		'htsfree-titles'                 => array( __( 'Titles & descriptions', 'hack-the-seo' ), 'htsfree_render_titles' ),
 		'htsfree-redirections'           => array( __( 'Redirects', 'hack-the-seo' ), 'htsfree_render_redirections' ),
 		'htsfree-visites-ia'             => array( __( 'Analytics', 'hack-the-seo' ), 'htsfree_render_visites_ia' ),
 		'htsfree-cocoons'                => array( __( 'Content groups', 'hack-the-seo' ), 'htsfree_render_cocoons' ),
@@ -1202,7 +1373,9 @@ function htsfree_admin_menu() {
 		// Connexion IA : meme place que dans le Pro, juste avant les Reglages.
 		'htsfree-mcp'                    => array( __( 'AI connection', 'hack-the-seo' ), 'htsfree_render_mcp' ),
 		'htsfree-seo-settings'           => array( __( 'Settings', 'hack-the-seo' ), 'htsfree_render_seo_settings' ),
-		'htsfree-upgrade'                => array( __( 'Go Pro', 'hack-the-seo' ), 'htsfree_render_upgrade' ),
+		// v1.1.25 (demande d'Eric du 16/12) : « Plans » ne donnait pas envie de cliquer. Le menu dit
+		// maintenant ce que l'on y gagne. Le lien de l'ecran Extensions garde « Plans ».
+		'htsfree-upgrade'                => array( _x( 'Automate my SEO', 'admin menu entry of the plans screen', 'hack-the-seo' ), 'htsfree_render_upgrade' ),
 	);
 
 	foreach ( $subpages as $slug => $def ) {
@@ -1269,7 +1442,8 @@ function htsfree_admin_menu() {
 
 	foreach ( $hidden as $slug => $callback ) {
 		if ( htsfree_partial_exists( $slug ) ) {
-			$hts_hook = add_submenu_page( null, __( 'Hack The SEO', 'hack-the-seo' ), '', 'manage_options', $slug, $callback );
+			// v1.1.24 : '' et non null (meme ecran cache) : null declenchait « Passing null » en PHP 8.1+ sous WordPress 6.9.
+			$hts_hook = add_submenu_page( '', __( 'Hack The SEO', 'hack-the-seo' ), '', 'manage_options', $slug, $callback );
 			// v1.1.18 : une page sans parent n'a pas de titre pour WordPress (onglet vide, et
 			// « strip_tags(): Passing null » en PHP 8.1+ dans admin-header.php). On le pose.
 			if ( $hts_hook ) {
@@ -1639,6 +1813,7 @@ function htsfree_partial_exists( $slug ) {
 		'htsfree-onboarding'       => 'onboarding.php',
 		'htsfree-coexistence'      => 'coexistence.php',
 		'htsfree-mcp'              => 'mcp.php',
+		'htsfree-titles'           => 'titles.php',
 	);
 	if ( ! isset( $map[ $slug ] ) ) {
 		return false;
@@ -1666,6 +1841,9 @@ function htsfree_render_partial( $file ) {
 	echo '<div class="wrap"><p>' . esc_html__( 'This screen is not available.', 'hack-the-seo' ) . '</p></div>';
 }
 
+function htsfree_render_titles() {
+	htsfree_render_partial( 'titles.php' );
+}
 function htsfree_render_dashboard() {
 	htsfree_render_partial( 'dashboard.php' );
 }
@@ -1733,7 +1911,7 @@ function htsfree_action_links( $links ) {
 		 */
 		$own[] = '<a href="' . esc_url( HTSFree_Attribution::sortant(
 			'https://hacktheseo.com/pricing/', 'plugin_row', 'action_link'
-		) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Go Pro', 'hack-the-seo' ) . '</a>';
+		) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Plans', 'hack-the-seo' ) . '</a>';
 	}
 	return array_merge( $own, $links );
 }
@@ -1930,6 +2108,7 @@ function htsfree_cron_hooks() {
 		'htsfree_sitemap_first_generation',      // FR-12 — génération unique après activation.
 		'htsfree_global_score_weekly_snapshot',  // FR-25 — historique lu par le tableau de bord.
 		'htsfree_weekly_report',                 // Rapport hebdomadaire par e-mail.
+		'htsfree_llmstxt_refabriquer',           // v1.1.24 : llms.txt refabrique en arriere-plan.
 	);
 }
 
@@ -2336,7 +2515,7 @@ function htsfree_reglages_repris_html() {
 	$h = '<p>' . esc_html(
 		sprintf(
 			/* translators: 1: date, 2: number of settings taken over. */
-			__( 'On %1$s, %2$d setting(s) left by Hack The SEO Pro were taken over, so that your site keeps working as before.', 'hack-the-seo' ),
+			__( 'On %1$s, %2$d setting(s) left by the paid Hack The SEO plugin were taken over, so that your site keeps working as before.', 'hack-the-seo' ),
 			mysql2date( get_option( 'date_format' ), (string) $t['date'] ),
 			count( (array) $t['reprises'] )
 		)
@@ -2345,7 +2524,7 @@ function htsfree_reglages_repris_html() {
 		$h .= '<p>' . esc_html__( 'Among them, these settings change your URLs or what Google indexes:', 'hack-the-seo' ) . '</p><ul style="list-style:disc;padding-left:20px">' . $repris . '</ul>';
 	}
 	if ( ! empty( $t['proposees'] ) ) {
-		$h .= '<p><strong>' . esc_html__( 'Not taken over, waiting for your decision:', 'hack-the-seo' ) . '</strong> ' . esc_html__( 'these settings change your URLs or what Google indexes, and Hack The SEO Pro was no longer active on this site.', 'hack-the-seo' ) . '</p><ul style="list-style:disc;padding-left:20px">';
+		$h .= '<p><strong>' . esc_html__( 'Not taken over, waiting for your decision:', 'hack-the-seo' ) . '</strong> ' . esc_html__( 'these settings change your URLs or what Google indexes, and the paid Hack The SEO plugin was no longer active on this site.', 'hack-the-seo' ) . '</p><ul style="list-style:disc;padding-left:20px">';
 		foreach ( (array) $t['proposees'] as $cle => $val ) {
 			$h .= '<li><strong>' . esc_html( htsfree_reglage_libelle( $cle ) ) . '</strong>: ' . esc_html( htsfree_reglage_valeur( $val ) )
 				. ' <a class="button button-small button-primary" href="' . $lien( 'reprendre', $cle ) . '">' . esc_html__( 'Take over this setting', 'hack-the-seo' ) . '</a>'
@@ -2403,7 +2582,7 @@ function htsfree_reglages_repris_action() {
 					HTSFree_Permalinks::verifier_fiches_courtes( true );
 				}
 				if ( function_exists( 'htsfree_add_log' ) ) {
-					htsfree_add_log( 'Setting taken over from Hack The SEO Pro at the site owner request: ' . $cle, 'success', 'core' );
+					htsfree_add_log( 'Setting taken over from the paid Hack The SEO plugin at the site owner request: ' . $cle, 'success', 'core' );
 				}
 			}
 			unset( $t['proposees'][ $cle ] );
@@ -2501,3 +2680,25 @@ function htsfree_maybe_upgrade() {
 	}
 }
 add_action( 'init', 'htsfree_maybe_upgrade', 99 );
+
+/*
+ * v1.1.25 : l'entree « Automate my SEO » se distingue des autres dans le menu (couleur
+ * d'accent, graisse), sur tous les ecrans d'administration. Feuille du coeur « admin-menu » :
+ * chargee partout ou le menu s'affiche, rien a charger en plus.
+ */
+add_action(
+	'admin_enqueue_scripts',
+	function () {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		wp_add_inline_style(
+			'admin-menu',
+			// Deux identifiants dans le selecteur : la feuille du jeu de couleurs de l'utilisateur,
+			// chargee APRES celle-ci, l'emporterait sinon (verifie avec le jeu « Moderne »).
+			'#adminmenu #toplevel_page_hack-the-seo .wp-submenu a[href$="page=htsfree-upgrade"]{color:#a5b4fc;font-weight:600}'
+			. '#adminmenu #toplevel_page_hack-the-seo .wp-submenu a[href$="page=htsfree-upgrade"]:hover,#adminmenu #toplevel_page_hack-the-seo .wp-submenu a[href$="page=htsfree-upgrade"]:focus{color:#c7d2fe}'
+			. '#adminmenu #toplevel_page_hack-the-seo .wp-submenu li.current a[href$="page=htsfree-upgrade"]{color:#fff}'
+		);
+	}
+);

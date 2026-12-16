@@ -111,7 +111,8 @@ class HTSFree_Meta_Score {
             $cached = get_post_meta( $post_id, self::SCORE_DETAIL, true );
             if ( ! empty( $cached ) && is_array( $cached ) ) {
                 $age = time() - ( $cached['scored_at'] ?? 0 );
-                if ( $age < DAY_IN_SECONDS ) return $cached;
+                // v1.1.24 : un detail calcule avant la detection honnete du mot-cle est recalcule.
+                if ( $age < DAY_IN_SECONDS && ! empty( $cached['kw_v'] ) ) return $cached;
             }
         }
 
@@ -164,6 +165,7 @@ class HTSFree_Meta_Score {
             'title'       => $title,
             'description' => $desc,
             'keyword'     => $keyword,
+            'kw_v'        => 2,
             'scored_at'   => time(),
             'post_id'     => $post_id,
         );
@@ -250,15 +252,25 @@ class HTSFree_Meta_Score {
      */
     private function score_keyword_in_title( $title, $keyword ) {
         if ( ! $keyword ) {
+            // v1.1.24 : sans mot-cle fiable, le critere est mis de cote (max 0) au lieu d'etre
+            // juge sur un mot-cle invente : la note porte sur les autres criteres.
             return array(
                 'id' => 'kw_title', 'label' => __( 'Keyword in title', 'hack-the-seo' ), 'weight' => 20,
-                'score' => 7, 'max' => 20, 'detail' => __( 'No focus keyword set — neutral score', 'hack-the-seo' ),
+                'score' => 0, 'max' => 0, 'skipped' => true,
+                'detail' => __( 'No focus keyword yet: this check waits until you set one in the SEO panel (or import your Search Console data).', 'hack-the-seo' ),
             );
         }
 
         $title_lower = mb_strtolower( $title );
         $kw_lower    = mb_strtolower( $keyword );
         $pos = mb_strpos( $title_lower, $kw_lower );
+        // v1.1.24 : accents, ordre des mots et pluriels ignores. Tous les termes presents = present.
+        if ( false === $pos && class_exists( 'HTSFree_Search_Data' ) ) {
+            $hts_m = HTSFree_Search_Data::match_terms( $title, $keyword );
+            if ( $hts_m['total'] > 0 && $hts_m['found'] === $hts_m['total'] ) {
+                $pos = max( 0, $hts_m['first_pos'] );
+            }
+        }
 
         if ( $pos === false ) {
             // Partial match
@@ -316,9 +328,11 @@ class HTSFree_Meta_Score {
      */
     private function score_keyword_in_desc( $desc, $keyword ) {
         if ( ! $keyword ) {
+            // v1.1.24 : critere mis de cote sans mot-cle fiable (voir score_keyword_in_title()).
             return array(
                 'id' => 'kw_desc', 'label' => __( 'Keyword in description', 'hack-the-seo' ), 'weight' => 15,
-                'score' => 5, 'max' => 15, 'detail' => __( 'No focus keyword set', 'hack-the-seo' ),
+                'score' => 0, 'max' => 0, 'skipped' => true,
+                'detail' => __( 'No focus keyword yet: this check waits until you set one.', 'hack-the-seo' ),
             );
         }
 
@@ -332,6 +346,13 @@ class HTSFree_Meta_Score {
         $desc_lower = mb_strtolower( $desc );
         $kw_lower   = mb_strtolower( $keyword );
         $count      = mb_substr_count( $desc_lower, $kw_lower );
+        // v1.1.24 : accents, ordre des mots et pluriels ignores.
+        if ( 0 === $count && class_exists( 'HTSFree_Search_Data' ) ) {
+            $hts_m = HTSFree_Search_Data::match_terms( $desc, $keyword );
+            if ( $hts_m['total'] > 0 && $hts_m['found'] === $hts_m['total'] ) {
+                $count = 1;
+            }
+        }
 
         // Keyword stuffing
         if ( $count > 2 ) {
@@ -618,30 +639,28 @@ class HTSFree_Meta_Score {
         return get_post_meta( $post_id, '_hts_meta_description', true ) ?: '';
     }
 
+    /**
+     * Mot-cle principal FIABLE de la page, '' sinon.
+     *
+     * v1.1.24 : plus de mot-cle fabrique avec les premiers mots du titre (il etait ensuite
+     * « trouve » dans le titre, 20 points sur 100 offerts a chaque page). Sources : mot-cle
+     * declare (Hack The SEO, Rank Math, Yoast, SEOPress), puis requete principale importee de la
+     * Search Console. Voir HTSFree_Search_Data::resolve_keyword().
+     *
+     * @param int $post_id Page.
+     * @return string
+     */
     public function get_focus_keyword( $post_id ) {
-        $kw = get_post_meta( $post_id, '_hts_focus_keyword', true );
-        if ( ! $kw ) $kw = get_post_meta( $post_id, '_hts_api_keyword', true );
-        if ( ! $kw ) $kw = get_post_meta( $post_id, 'rank_math_focus_keyword', true );
-        if ( ! $kw ) $kw = get_post_meta( $post_id, '_yoast_wpseo_focuskw', true );
-        if ( $kw ) return $kw;
-
-        // GSC top query
-        $gsc_query = get_post_meta( $post_id, '_hts_gsc_top_query', true );
-        if ( $gsc_query ) return $gsc_query;
-
-        // Fallback: extract from title
-        $title = get_the_title( $post_id );
-        if ( ! $title ) return '';
-
-        $stops = function_exists( 'htsfree_get_stopwords' ) ? htsfree_get_stopwords() : array();
-
-        $clean = mb_strtolower( preg_replace( '/[^\p{L}\p{N}\s]/u', ' ', $title ) );
-        $words = array_filter( explode( ' ', $clean ), function( $w ) use ( $stops ) {
-            return mb_strlen( $w ) > 2 && ! in_array( $w, $stops, true );
-        } );
-
-        $kw_words = array_slice( array_values( $words ), 0, min( 4, max( 2, count( $words ) ) ) );
-        return implode( ' ', $kw_words );
+        if ( class_exists( 'HTSFree_Search_Data' ) ) {
+            return HTSFree_Search_Data::reliable_keyword( $post_id );
+        }
+        foreach ( array( '_hts_focus_keyword', '_hts_api_keyword', 'rank_math_focus_keyword', '_yoast_wpseo_focuskw' ) as $hts_k ) {
+            $kw = trim( (string) get_post_meta( $post_id, $hts_k, true ) );
+            if ( '' !== $kw ) {
+                return $kw;
+            }
+        }
+        return '';
     }
 
     private function grade( $score ) {

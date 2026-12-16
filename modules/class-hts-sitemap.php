@@ -492,7 +492,60 @@ class HTSFree_Sitemap {
             $s['max_urls_per_sitemap'] = min( (int) $s['max_urls_per_sitemap'], 500 );
         }
 
+        // v1.1.24 : seuls les types qui peuvent s'afficher sur le site vont au plan. Copie locale :
+        // le reglage enregistre ne bouge pas, et le type revient seul s'il redevient affichable.
+        // Avant « init », les types des extensions ne sont pas encore enregistres : on ne trie pas.
+        if ( is_array( $s['post_types'] ) && ( did_action( 'init' ) || doing_action( 'init' ) ) ) {
+            $s['post_types'] = self::types_du_plan( $s['post_types'] );
+        }
+
         return $s;
+    }
+
+    /**
+     * v1.1.24 — Ce type de contenu peut-il s'afficher sur le site ? Un type qui n'existe plus
+     * (extension desactivee) ou qu'on ne peut pas ouvrir par son adresse n'a rien a faire dans le plan.
+     *
+     * @param string $post_type
+     * @return bool
+     */
+    public static function type_affichable( $post_type ) {
+        $post_type = (string) $post_type;
+        if ( '' === $post_type || ! post_type_exists( $post_type ) ) {
+            return false;
+        }
+        return (bool) is_post_type_viewable( $post_type );
+    }
+
+    /**
+     * v1.1.24 — Les types coches qui vont reellement au plan. Lecture seule.
+     *
+     * @param array $post_types
+     * @return array
+     */
+    public static function types_du_plan( $post_types ) {
+        $out = array();
+        foreach ( (array) $post_types as $pt ) {
+            if ( self::type_affichable( $pt ) ) {
+                $out[] = (string) $pt;
+            }
+        }
+        return array_values( array_unique( $out ) );
+    }
+
+    /**
+     * v1.1.24 — Un type coche dans le reglage enregistre est-il encore inconnu ?
+     *
+     * @return bool
+     */
+    private static function type_coche_inconnu() {
+        $raw = get_option( self::OPTION_SETTINGS, array() );
+        foreach ( (array) ( is_array( $raw ) && isset( $raw['post_types'] ) ? $raw['post_types'] : array() ) as $pt ) {
+            if ( '' !== (string) $pt && ! post_type_exists( (string) $pt ) ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* ══════════════════════════════════════════════
@@ -945,6 +998,15 @@ class HTSFree_Sitemap {
 
         $settings = self::get_settings();
         if ( ! $settings['enabled'] ) return;
+        // v1.1.24 : un type coche encore inconnu a init 20 est peut-etre enregistre plus tard par son
+        // extension. Le meme service repart sur « wp_loaded », quand tous les types ont pu s'enregistrer.
+        if ( ! did_action( 'wp_loaded' ) && ! doing_action( 'wp_loaded' ) && self::type_coche_inconnu() ) {
+            add_action( 'wp_loaded', array( $this, 'maybe_serve_sitemap_early' ), 1 );
+            return;
+        }
+        // v1.1.24 : site ferme au visiteur (maintenance, bientot disponible, site prive),
+        // comme llms.txt et les pages .md : la requete continue dans WordPress.
+        if ( function_exists( 'htsfree_site_closed' ) && htsfree_site_closed() ) return;
 
         // v1.1.18 (report du payant, lot 6 MCP-23) : site masque aux moteurs, 404 ici
         // meme, comme les sitemaps du cœur. S'effacer ne suffit pas : la redirection
@@ -1090,6 +1152,7 @@ class HTSFree_Sitemap {
     public function render_sitemap() {
         $type = get_query_var( 'hts_sitemap' );
         if ( empty( $type ) ) return;
+        if ( function_exists( 'htsfree_site_closed' ) && htsfree_site_closed() ) return; // v1.1.24, voir maybe_serve_sitemap_early()
 
         $settings = self::get_settings();
         // v1.1.18 (report du payant, lot 6 MCP-23) : un site masque ne sert pas de
@@ -1311,6 +1374,8 @@ class HTSFree_Sitemap {
             unset( $taxonomies['post_format'] );
             $global_robots = get_option( 'htsfree_robots_global', array() );
             foreach ( $taxonomies as $tax_slug => $tax_obj ) {
+                // v1.1.24 : une taxonomie qu'on ne peut pas ouvrir par son adresse n'a rien a faire dans le plan.
+                if ( ! is_taxonomy_viewable( $tax_obj ) ) continue;
                 // v2.10.60.2: Skip if globally noindex
                 if ( isset( $global_robots[ $tax_slug ] ) && is_array( $global_robots[ $tax_slug ] ) && in_array( 'noindex', $global_robots[ $tax_slug ], true ) ) continue;
                 // v2.10.60.2: Count eligible terms (filter noindex at term level)
@@ -1520,8 +1585,8 @@ class HTSFree_Sitemap {
         $urls = array();
         $tax_obj = get_taxonomy( $taxonomy );
 
-        if ( $tax_obj && $tax_obj->public ) {
-            // v1.1.18 (report du payant 4.1.210) : « lang => '' » neutralise le filtre
+        if ( $tax_obj && $tax_obj->public && is_taxonomy_viewable( $tax_obj ) ) { // v1.1.24
+            // v1.1.18 : « lang => '' » neutralise le filtre
             // de langue de Polylang, comme pour les contenus. Sans lui, le sitemap
             // servi en front ne listait que les termes de la langue courante.
             $terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'number' => 1000, 'lang' => '' ) );
@@ -1635,7 +1700,7 @@ class HTSFree_Sitemap {
         if ( is_array( $hts ) && in_array( 'noindex', $hts, true ) ) return true;
         if ( is_string( $hts ) && strpos( $hts, 'noindex' ) !== false ) return true;
 
-        // v1.1.18 (report du payant 4.1.208) : les reglages d'un concurrent ne sont lus
+        // v1.1.18 : les reglages d'un concurrent ne sont lus
         // que s'il est encore actif. Un plugin desinstalle laisse ses donnees en base :
         // les honorer excluait du sitemap des termes que plus rien ne met en noindex.
         $yoast_actif = ( defined( 'WPSEO_VERSION' ) || class_exists( 'WPSEO_Options' ) );
@@ -1656,7 +1721,7 @@ class HTSFree_Sitemap {
      * v2.10.60.2: Count eligible terms for sitemap (excludes noindex).
      */
     private static function count_eligible_terms( $taxonomy ) {
-        // v1.1.18 (report du payant 4.1.210) : toutes langues Polylang, comme le sitemap servi.
+        // v1.1.18 : toutes langues Polylang, comme le sitemap servi.
         $terms = get_terms( array( 'taxonomy' => $taxonomy, 'hide_empty' => true, 'number' => 1000, 'lang' => '' ) );
         if ( is_wp_error( $terms ) || empty( $terms ) ) return 0;
         $settings = self::get_settings();
@@ -1713,6 +1778,8 @@ class HTSFree_Sitemap {
 
         foreach ( $posts as $p ) {
             if ( $this->is_excluded( $p->ID, $settings ) ) continue;
+            // v1.1.24 : respecte la page reservee aux membres (ni ses images ni leur legende).
+            if ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $p ) ) continue;
 
             // v2.10.60.5: Safe extraction — don't crash sitemap on a single broken post
             try {
@@ -1853,6 +1920,8 @@ class HTSFree_Sitemap {
         $count = 0;
         foreach ( $posts as $p ) {
             if ( $this->is_excluded( $p->ID, $settings ) ) continue;
+            // v1.1.24 : respecte la page reservee aux membres (ni sa video ni le debut de son texte).
+            if ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $p ) ) continue;
 
             // v2.10.61: Parse videos from RAW content (no shortcode execution)
             $videos = $this->extract_videos_safe( $p );
@@ -2063,7 +2132,7 @@ class HTSFree_Sitemap {
      * ══════════════════════════════════════════════ */
 
     /**
-     * v1.1.18 (report du payant 4.1.219) : page systeme WooCommerce (panier,
+     * v1.1.18 : page systeme WooCommerce (panier,
      * commande, compte, CGV) ? Delegue a HTSFree_Meta_Tags::is_wc_system_page(),
      * qui leur pose « noindex, follow » : une seule source de verite. Repli sur
      * les pages declarees a WooCommerce si la methode venait a manquer.
@@ -2100,7 +2169,7 @@ class HTSFree_Sitemap {
     private function is_excluded( $post_id, $settings = null ) {
         if ( ! $settings ) $settings = self::get_settings();
 
-        // v1.1.18 (report du payant 4.1.219) : pages systeme WooCommerce (panier,
+        // v1.1.18 : pages systeme WooCommerce (panier,
         // commande, compte, CGV). Elles portent « noindex, follow » : le sitemap ne
         // doit pas demander a Google de les explorer. Meme regle que Meta Tags.
         if ( self::is_wc_system_page( (int) $post_id ) ) {
@@ -2125,6 +2194,11 @@ class HTSFree_Sitemap {
             }
             // Also check via HTS_Robots::is_noindex() for maximum safety
             if ( class_exists( 'HTSFree_Robots' ) && HTSFree_Robots::is_noindex( $post_id ) ) {
+                return true;
+            }
+            // v1.1.24 : noindex pose dans une extension SEO ENCORE ACTIVE, tant que la page
+            // n'a pas de reglage Hack The SEO : coherent avec la page servie.
+            if ( self::concurrent_noindex( $post_id ) ) {
                 return true;
             }
         }
@@ -2166,6 +2240,42 @@ class HTSFree_Sitemap {
         if ( ! $post || $post->post_status !== 'publish' ) return true;
         if ( ! empty( $post->post_password ) ) return true;
 
+        return false;
+    }
+
+    /**
+     * v1.1.24 : la page est-elle cachee a Google par une extension SEO ACTIVE (Yoast,
+     * Rank Math, SEOPress, The SEO Framework) ? Seulement quand la page n'a pas de
+     * reglage robots Hack The SEO, qui prime. Une extension desactivee n'est jamais
+     * lue : ses anciennes valeurs restees en base ne sont plus servies.
+     *
+     * @param  int $post_id Contenu.
+     * @return bool
+     */
+    public static function concurrent_noindex( $post_id ) {
+        $post_id = (int) $post_id;
+        if ( $post_id <= 0 ) {
+            return false;
+        }
+        $propre = get_post_meta( $post_id, '_hts_robots_meta', true );
+        if ( ( is_array( $propre ) && ! empty( $propre ) ) || ( is_string( $propre ) && '' !== trim( $propre ) ) ) {
+            return false;
+        }
+        if ( defined( 'WPSEO_VERSION' ) && '1' === (string) get_post_meta( $post_id, '_yoast_wpseo_meta-robots-noindex', true ) ) {
+            return true;
+        }
+        if ( defined( 'RANK_MATH_VERSION' ) || class_exists( 'RankMath' ) ) {
+            $rm = get_post_meta( $post_id, 'rank_math_robots', true );
+            if ( ( is_array( $rm ) && in_array( 'noindex', $rm, true ) ) || ( is_string( $rm ) && false !== strpos( $rm, 'noindex' ) ) ) {
+                return true;
+            }
+        }
+        if ( defined( 'SEOPRESS_VERSION' ) && 'yes' === (string) get_post_meta( $post_id, '_seopress_robots_index', true ) ) {
+            return true;
+        }
+        if ( ( defined( 'THE_SEO_FRAMEWORK_VERSION' ) || function_exists( 'the_seo_framework' ) ) && '1' === (string) get_post_meta( $post_id, '_genesis_noindex', true ) ) {
+            return true;
+        }
         return false;
     }
 
@@ -2271,7 +2381,7 @@ class HTSFree_Sitemap {
         }
         if ( 0 === strpos( $type, 'tax-' ) ) {
             $tax = get_taxonomy( substr( $type, 4 ) );
-            return ! empty( $settings['taxonomy_sitemap'] ) && $tax && $tax->public && 'post_format' !== $tax->name;
+            return ! empty( $settings['taxonomy_sitemap'] ) && $tax && $tax->public && 'post_format' !== $tax->name && is_taxonomy_viewable( $tax ); // v1.1.24
         }
         $pt_page = self::parse_paginated_type( $type, $post_types );
         if ( ! $pt_page ) {

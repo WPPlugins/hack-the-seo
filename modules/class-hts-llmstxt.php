@@ -33,6 +33,13 @@ class HTSFree_LLMs_Txt {
     const CACHE_KEY      = 'htsfree_llmstxt_cache';
     const CACHE_KEY_FULL = 'htsfree_llmstxt_full_cache';
     const CACHE_TTL      = WEEK_IN_SECONDS;
+    // v1.1.24 : derniere version prete de llms.txt (autoload non) et tache qui la refabrique.
+    const COPIE_PRETE      = 'htsfree_llmstxt_copie_prete';
+    const CRON_REFABRIQUER = 'htsfree_llmstxt_refabriquer';
+    // Une refabrication en retard de plus de 5 minutes : les taches planifiees de WordPress
+    // ne tournent pas sur ce site (DISABLE_WP_CRON sans vraie tache systeme). On refabrique alors
+    // pendant la requete, comme avant, plutot que servir indefiniment une copie perimee.
+    const RETARD_MAX       = 300;
     const MAX_POSTS      = 15;
     const MAX_PAGES      = 25; // v1.1.18 : 10 -> 25, un menu principal compte souvent 15 a 25 pages.
     const MAX_POSTS_FULL = 50;
@@ -48,6 +55,15 @@ class HTSFree_LLMs_Txt {
 
     /** @var float Debut de la generation de llms-full.txt. */
     private static $full_started = 0.0;
+
+    /** @var bool v1.1.24 : vrai pendant un rendu en visiteur anonyme (voir en_visiteur()). */
+    private static $en_visiteur = false;
+
+    /** @var array v1.1.24 : descriptions de repli (debut du contenu) servies pendant la generation, texte => nombre. */
+    private $replis_vus = array();
+
+    /** @var bool v1.1.24 : vrai quand post_description() vient de rendre un repli. */
+    private $dernier_est_repli = false;
 
     public function init() {
         // Serve /llms.txt as virtual file — intercept on init, before WP parses the
@@ -65,13 +81,17 @@ class HTSFree_LLMs_Txt {
         add_action( 'init', array( $this, 'serve_llmstxt' ), 99 );
 
         // Invalidate cache on content changes
-        add_action( 'save_post',     array( $this, 'invalidate_cache' ), 20 );
-        add_action( 'delete_post',   array( $this, 'invalidate_cache' ), 20 );
-        add_action( 'transition_post_status', array( $this, 'invalidate_cache' ), 20 );
+        // v1.1.24 : chaque modification garde la derniere version prete (voir get_content()),
+        // sauf si elle retire une page du fichier : la copie est alors jetee tout de suite.
+        add_action( 'save_post',     array( $this, 'on_save_post' ), 20, 1 );
+        add_action( 'delete_post',   array( $this, 'on_delete_post' ), 20, 1 );
+        add_action( 'transition_post_status', array( $this, 'on_transition_post_status' ), 20, 3 );
+        add_action( self::CRON_REFABRIQUER, array( $this, 'refabriquer' ) );
         // v1.1.14 : le bloc « ## About » lit ces reglages (schema Organization) : une
         // modification doit se voir dans /llms.txt sans attendre une publication.
         // v1.1.18 : « blog_public » aussi, la ligne du sitemap en depend.
-        foreach ( array( 'htsfree_schema_organization_advanced', 'htsfree_schema_local_business', 'htsfree_social_profiles', 'wp_page_for_privacy_policy', 'blog_public' ) as $opt ) {
+        // v1.1.24 : ouverture ou fermeture de la boutique (mode « Bientot disponible » de WooCommerce).
+        foreach ( array( 'htsfree_schema_organization_advanced', 'htsfree_schema_local_business', 'htsfree_social_profiles', 'wp_page_for_privacy_policy', 'blog_public', 'woocommerce_coming_soon', 'woocommerce_store_pages_only' ) as $opt ) {
             add_action( 'update_option_' . $opt, array( $this, 'invalidate_cache' ) );
             add_action( 'add_option_' . $opt, array( $this, 'invalidate_cache' ) );
         }
@@ -143,7 +163,9 @@ class HTSFree_LLMs_Txt {
         header( 'X-Robots-Tag: noindex' );
         // v1.1.18 : une heure, comme les pages .md. Avec une journee, un navigateur
         // montrait encore l'ancien fichier le lendemain d'une modification.
-        header( 'Cache-Control: public, max-age=3600' );
+        // v1.1.24 : site ferme au public mais servi a cette requete (personne connectee, lien
+        // prive de WooCommerce) : jamais garde par un cache partage.
+        header( 'Cache-Control: ' . ( ( function_exists( 'htsfree_site_closed' ) && htsfree_site_closed( true ) ) ? 'private, max-age=0' : 'public, max-age=3600' ) );
         // v1.1.14 : date du dernier contenu modifie, pour que les robots sachent si le
         // fichier a change depuis leur derniere visite.
         $last = get_lastpostmodified( 'GMT' );
@@ -169,13 +191,108 @@ class HTSFree_LLMs_Txt {
         $cached = get_transient( self::CACHE_KEY );
         if ( false !== $cached ) return $cached;
 
+        // v1.1.24 : un robot ne doit jamais attendre une fabrication complete (l'audit
+        // llms.txt de PageSpeed Insights abandonne au bout de 2 secondes). Apres une
+        // modification, la derniere version prete est servie tout de suite et la nouvelle
+        // se fabrique en arriere-plan, une vingtaine de secondes plus tard.
+        $pret = get_option( self::COPIE_PRETE, '' );
+        if ( is_string( $pret ) && '' !== $pret ) {
+            $prevu = wp_next_scheduled( self::CRON_REFABRIQUER );
+            if ( ! $prevu ) {
+                self::planifier_refabrication();
+                return $pret;
+            }
+            if ( time() < $prevu + self::RETARD_MAX ) {
+                return $pret;
+            }
+            wp_clear_scheduled_hook( self::CRON_REFABRIQUER ); // taches planifiees arretees : voir RETARD_MAX
+        }
+
         // Generate fresh
         $content = $this->generate();
 
         // Cache
         set_transient( self::CACHE_KEY, $content, self::CACHE_TTL );
+        update_option( self::COPIE_PRETE, $content, false );
 
         return $content;
+    }
+
+    /** v1.1.24 : programme une seule refabrication en arriere-plan. */
+    public static function planifier_refabrication() {
+        if ( ! wp_next_scheduled( self::CRON_REFABRIQUER ) ) {
+            wp_schedule_single_event( time() + 20, self::CRON_REFABRIQUER );
+        }
+    }
+
+    /** v1.1.24 : refabrique llms.txt hors d'une requete de visiteur et garde la copie prete. */
+    public function refabriquer() {
+        if ( ! $this->is_enabled() ) return;
+        $content = $this->generate();
+        if ( is_string( $content ) && '' !== trim( $content ) ) {
+            set_transient( self::CACHE_KEY, $content, self::CACHE_TTL );
+            update_option( self::COPIE_PRETE, $content, false );
+        }
+    }
+
+    /**
+     * v1.1.24 : jette la copie prete. Une page qui quitte le fichier (privee, brouillon,
+     * corbeille, mot de passe, noindex) ne doit plus etre servie, meme un instant.
+     */
+    public static function jeter_copie() {
+        delete_option( self::COPIE_PRETE );
+        wp_clear_scheduled_hook( self::CRON_REFABRIQUER );
+    }
+
+    /** v1.1.24 : un contenu enregistre. */
+    public function on_save_post( $post_id ) {
+        $this->invalidate_cache();
+        $pret = get_option( self::COPIE_PRETE, '' );
+        if ( ! is_string( $pret ) || '' === $pret || wp_is_post_revision( $post_id ) || ! $this->is_excluded( (int) $post_id ) ) {
+            return;
+        }
+        // La page n'est plus publiable : si son adresse figure dans la copie, la copie part.
+        $url = untrailingslashit( (string) get_permalink( $post_id ) );
+        if ( '' !== $url && false !== strpos( $pret, $url ) ) {
+            self::jeter_copie();
+        }
+    }
+
+    /** v1.1.24 : un contenu supprime definitivement. */
+    public function on_delete_post( $post_id ) {
+        if ( 'publish' === get_post_status( $post_id ) ) {
+            self::jeter_copie();
+        }
+        $this->invalidate_cache();
+    }
+
+    /** v1.1.24 : un contenu publie qui passe en brouillon, prive, corbeille... */
+    public function on_transition_post_status( $new_status, $old_status, $post = null ) {
+        if ( 'publish' === $old_status && 'publish' !== $new_status ) {
+            self::jeter_copie();
+        }
+        $this->invalidate_cache();
+    }
+
+    /**
+     * v1.1.24 : fabrique llms.txt ou llms-full.txt comme un VISITEUR ANONYME. Le
+     * fichier part en cache commun : il doit montrer ce que voit un visiteur, meme
+     * fabrique par un administrateur ou un membre connecte (apercu, bouton, visite).
+     * L'utilisateur courant est remis a 0 le temps du rendu, puis restaure.
+     *
+     * @param  callable $fabrique Generateur.
+     * @return string
+     */
+    private static function en_visiteur( $fabrique ) {
+        $avant             = get_current_user_id();
+        self::$en_visiteur = true;
+        wp_set_current_user( 0 );
+        try {
+            return call_user_func( $fabrique );
+        } finally {
+            wp_set_current_user( $avant );
+            self::$en_visiteur = false;
+        }
     }
 
     /**
@@ -212,6 +329,9 @@ class HTSFree_LLMs_Txt {
      * @return string
      */
     public function generate_full() {
+        if ( ! self::$en_visiteur && 0 !== get_current_user_id() ) {
+            return self::en_visiteur( array( $this, 'generate_full' ) ); // v1.1.24
+        }
         self::$full_started = microtime( true );
         $site_name = get_bloginfo( 'name' );
         $site_desc = get_bloginfo( 'description' );
@@ -624,6 +744,10 @@ class HTSFree_LLMs_Txt {
      *   - Optional: usage guidelines, contact
      */
     public function generate() {
+        if ( ! self::$en_visiteur && 0 !== get_current_user_id() ) {
+            return self::en_visiteur( array( $this, 'generate' ) ); // v1.1.24 : voir en_visiteur()
+        }
+        $this->replis_vus = array(); // v1.1.24
         $site_name = get_bloginfo( 'name' );
         $site_desc = get_bloginfo( 'description' );
         $site_url  = home_url( '/' );
@@ -716,6 +840,7 @@ class HTSFree_LLMs_Txt {
         $lines[] = 'Generated by Hack The SEO — ' . gmdate( 'Y-m-d' );
 
         // v3.17.0: Final pass — decode remaining HTML entities
+        $lines  = $this->sans_replis_en_double( $lines ); // v1.1.24 : meme debut de contenu sur 3 pages ou plus = aucune description
         $output = implode( "\n", $lines );
         return html_entity_decode( $output, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
     }
@@ -724,13 +849,43 @@ class HTSFree_LLMs_Txt {
      * Auto-generate content sections.
      */
     /**
+     * v1.1.23 : caractere UTF-8 d'un point de code, sans exiger l'extension mbstring.
+     * mb_chr() n'est garanti par WordPress qu'a partir de la 7.1 (polyfill du coeur) ;
+     * avant, sans mbstring, l'appel direct arretait la generation du llms.txt.
+     * Meme resultat que mb_chr() ; un point de code invalide donne '' comme lui.
+     *
+     * @param int $code Point de code Unicode.
+     * @return string
+     */
+    private static function chr_utf8( $code ) {
+        $c = htsfree_wp_recent( 'mb_chr', (int) $code, 'UTF-8' );
+        if ( null !== $c ) {
+            return false === $c ? '' : $c;
+        }
+        $code = (int) $code;
+        if ( $code < 0 || $code > 0x10FFFF || ( $code >= 0xD800 && $code <= 0xDFFF ) ) {
+            return '';
+        }
+        if ( $code < 0x80 ) {
+            return chr( $code );
+        }
+        if ( $code < 0x800 ) {
+            return chr( 0xC0 | ( $code >> 6 ) ) . chr( 0x80 | ( $code & 0x3F ) );
+        }
+        if ( $code < 0x10000 ) {
+            return chr( 0xE0 | ( $code >> 12 ) ) . chr( 0x80 | ( ( $code >> 6 ) & 0x3F ) ) . chr( 0x80 | ( $code & 0x3F ) );
+        }
+        return chr( 0xF0 | ( $code >> 18 ) ) . chr( 0x80 | ( ( $code >> 12 ) & 0x3F ) ) . chr( 0x80 | ( ( $code >> 6 ) & 0x3F ) ) . chr( 0x80 | ( $code & 0x3F ) );
+    }
+
+    /**
      * v3.17.0: Clean text for llms.txt — decode HTML entities + unicode escapes + normalize whitespace.
      */
     public static function clean_text_for_llmstxt( $text ) {
         $text = html_entity_decode( (string) $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
         // v3.20.2: Handle \uXXXX (JSON escaped)
         $text = preg_replace_callback( '/\\\\u([0-9a-fA-F]{4})/', function( $m ) {
-            return mb_chr( hexdec( $m[1] ), 'UTF-8' );
+            return self::chr_utf8( hexdec( $m[1] ) );
         }, $text );
         // v3.20.2: Handle raw uXXXX without backslash in word context
         // Matches: "coordonnu00e9es", ":u00a0contact", "ru00e9pondons"
@@ -738,7 +893,7 @@ class HTSFree_LLMs_Txt {
         $text = preg_replace_callback( '/u00([0-9a-fA-F]{2})/', function( $m ) {
             $code = hexdec( '00' . $m[1] );
             if ( $code >= 0x00A0 && $code <= 0x024F ) {
-                return mb_chr( $code, 'UTF-8' );
+                return self::chr_utf8( $code );
             }
             return $m[0];
         }, $text );
@@ -785,9 +940,9 @@ class HTSFree_LLMs_Txt {
         }
         // v3.20.0: Check product categories for test cats
         if ( isset( $post->post_type ) && $post->post_type === 'product' && taxonomy_exists( 'product_cat' ) ) {
-            // Liste d'origine conservee telle quelle pour les categories produit
-            // (comportement inchange sur ce chemin).
-            $cat_exclude = array( 'test ', 'test-', '-test', ' test', 'bug ', 'dummy', 'placeholder', 'lorem ipsum' );
+            // v1.1.24 : plus de « test » ni de « bug » en sous-chaine dans la categorie :
+            // « Tests velos » (avis) ecartait tous ses produits.
+            $cat_exclude = array( 'dummy', 'placeholder', 'lorem ipsum' );
             $cats = wp_get_post_terms( $post->ID, 'product_cat', array( 'fields' => 'all' ) );
             if ( ! is_wp_error( $cats ) ) {
                 foreach ( $cats as $cat ) {
@@ -820,6 +975,11 @@ class HTSFree_LLMs_Txt {
      * v3.16.0: Generate e-commerce sections for llms.txt (Products, Categories, Brands).
      */
     private function generate_ecommerce_sections( &$lines ) {
+        // v1.1.24 : boutique en « Bientot disponible » (WooCommerce, boutique seule) : ni
+        // produits ni prix avant l'ouverture. Le cache est vide quand le mode change (voir init()).
+        if ( function_exists( 'htsfree_store_coming_soon' ) && htsfree_store_coming_soon( null, true ) ) {
+            return;
+        }
         // Products section (max 200)
         $products = get_posts( array(
             'post_type' => 'product', 'post_status' => 'publish',
@@ -853,7 +1013,8 @@ class HTSFree_LLMs_Txt {
                     if ( ! isset( $brands_count[ $brand ] ) ) $brands_count[ $brand ] = 0;
                     $brands_count[ $brand ]++;
                 }
-                $desc = self::clean_text_for_llmstxt( wp_trim_words( htsfree_html_to_text( strip_shortcodes( $p->post_excerpt ? $p->post_excerpt : $p->post_content ) ), 25, '...' ) );
+                // v1.1.24 : produit reserve aux membres : seul un extrait saisi a la main est repris.
+                $desc = self::clean_text_for_llmstxt( wp_trim_words( htsfree_html_to_text( strip_shortcodes( $p->post_excerpt ? $p->post_excerpt : ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $p ) ? '' : $p->post_content ) ) ), 25, '...' ) );
                 $title_clean = self::clean_text_for_llmstxt( $p->post_title );
                 $parts = array_filter( array( $brand, $cat_str, $price, $desc ) );
                 $lines[] = '- [' . $title_clean . '](' . $url . ')' . ( ! empty( $parts ) ? ' : ' . implode( ' | ', $parts ) : '' );
@@ -1257,11 +1418,18 @@ class HTSFree_LLMs_Txt {
         // v3.22.1: Clean markdown special chars + unicode in title/desc
         // v1.1.18 : seuls les crochets gênent un lien Markdown ; les parenthèses restent.
         $title = str_replace( array( '[', ']' ), '', $title );
+        // v1.1.24 : un lien au texte vide (accueil sans titre) prend le nom du site.
+        if ( '' === trim( $title ) ) {
+            $title = str_replace( array( '[', ']' ), '', self::clean_text_for_llmstxt( get_bloginfo( 'name' ) ) );
+        }
         $desc  = self::clean_text_for_llmstxt( $desc );
         $desc  = str_replace( array( '[', ']' ), '', $desc );
         $desc  = trim( $desc );
 
         if ( $desc ) {
+            if ( $this->dernier_est_repli ) { // v1.1.24 : voir sans_replis_en_double()
+                $this->replis_vus[ $desc ] = ( isset( $this->replis_vus[ $desc ] ) ? $this->replis_vus[ $desc ] : 0 ) + 1;
+            }
             return '- [' . $title . '](' . $url . '): ' . $desc;
         }
         return '- [' . $title . '](' . $url . ')';
@@ -1317,10 +1485,13 @@ class HTSFree_LLMs_Txt {
      * @return string
      */
     private function post_description( $post ) {
-        $desc = get_post_meta( $post->ID, '_hts_meta_description', true );
+        $this->dernier_est_repli = false;
+        // v1.1.24 : variables des modeles (%%title%%, %sitename%...) resolues comme dans la
+        // balise de la page ; jamais de « %% » servi.
+        $desc = self::sans_variables( get_post_meta( $post->ID, '_hts_meta_description', true ), $post->ID );
         if ( ! $desc ) {
             foreach ( array( 'rank_math_description', '_yoast_wpseo_metadesc', '_seopress_titles_desc' ) as $key ) {
-                $desc = get_post_meta( $post->ID, $key, true );
+                $desc = self::sans_variables( get_post_meta( $post->ID, $key, true ), $post->ID );
                 if ( $desc ) {
                     break;
                 }
@@ -1343,10 +1514,97 @@ class HTSFree_LLMs_Txt {
                 $texte = (string) preg_replace( '/^(#{1,6}|[-*]|\d+\.)[ \t]+/m', '', $texte );
                 $texte = (string) preg_replace( '/\[([^\]]*)\]\([^)]*\)/', '$1', $texte );
                 $texte = str_replace( '**', '', $texte );
-                $desc  = wp_trim_words( trim( (string) preg_replace( '/\s+/u', ' ', $texte ) ), 25, '…' );
+                $texte = trim( (string) preg_replace( '/\s+/u', ' ', $texte ) );
+                $desc  = wp_trim_words( $texte, 25, '…' );
+                // v1.1.24 : un debut de contenu abime ou trop court ne decrit pas la page.
+                if ( self::repli_inutilisable( $texte ) ) {
+                    $desc = '';
+                } else {
+                    $this->dernier_est_repli = true;
+                }
             }
         }
         return (string) $desc;
+    }
+
+    /**
+     * v1.1.24 : vrai quand un debut de contenu ne peut pas servir de description :
+     * restes d'echappement (« u00e9 », « ttntt ») ou moins de 8 mots utiles.
+     *
+     * @param  string $texte Debut du contenu.
+     * @return bool
+     */
+    public static function repli_inutilisable( $texte ) {
+        $texte = (string) $texte;
+        if ( preg_match( '/u00(?:a0|ab|bb|[c-f][0-9a-f])/', $texte ) || preg_match( '/(?:t{2,}n){2,}|t{2,}nt{2,}/', $texte ) ) {
+            return true;
+        }
+        $mots = preg_split( '/[^\p{L}\p{N}]+/u', self::clean_text_for_llmstxt( $texte ), -1, PREG_SPLIT_NO_EMPTY );
+        return count( (array) $mots ) < 8;
+    }
+
+    /**
+     * v1.1.24 : retire des lignes « - [Titre](url): description » la description de
+     * repli servie sur 3 pages ou plus pendant cette generation. Les descriptions
+     * saisies (meta description, extrait) ne sont jamais retirees.
+     *
+     * @param  array $lines Lignes du fichier.
+     * @return array
+     */
+    private function sans_replis_en_double( $lines ) {
+        $doubles = array();
+        foreach ( $this->replis_vus as $d => $n ) {
+            if ( $n >= 3 ) {
+                $doubles[ (string) $d ] = true;
+            }
+        }
+        if ( empty( $doubles ) ) {
+            return $lines;
+        }
+        foreach ( $lines as $i => $l ) {
+            if ( ! is_string( $l ) || 0 !== strpos( $l, '- [' ) ) {
+                continue;
+            }
+            $pos = strrpos( $l, '): ' );
+            if ( false === $pos ) {
+                continue;
+            }
+            if ( isset( $doubles[ substr( $l, $pos + 3 ) ] ) ) {
+                $lines[ $i ] = substr( $l, 0, $pos + 1 );
+            }
+        }
+        return $lines;
+    }
+
+    /**
+     * v1.1.24 : resout les variables d'un modele de description (Yoast %%x%%, Rank Math
+     * et Hack The SEO %x%), puis retire tout « %%...%% » restant. Sans variable : le
+     * texte tel quel.
+     *
+     * @param  mixed $texte   Modele saisi.
+     * @param  int   $post_id Contenu.
+     * @return string
+     */
+    public static function sans_variables( $texte, $post_id = 0 ) {
+        $texte = is_scalar( $texte ) ? trim( (string) $texte ) : '';
+        if ( '' === $texte || false === strpos( $texte, '%' ) ) {
+            return $texte;
+        }
+        if ( class_exists( 'HTSFree_Meta_Tags' ) && method_exists( 'HTSFree_Meta_Tags', 'resolve_variables' ) ) {
+            static $mt = null;
+            if ( null === $mt ) {
+                $mt = new HTSFree_Meta_Tags();
+            }
+            $texte = (string) $mt->resolve_variables( $texte, (int) $post_id );
+        }
+        if ( false === strpos( $texte, '%%' ) ) {
+            return trim( $texte );
+        }
+        $texte = (string) preg_replace( '/%%[^%\s]*%%/u', '', $texte );
+        $texte = str_replace( '%%', '', $texte );
+        $texte = trim( (string) preg_replace( '/\s{2,}/u', ' ', $texte ) );
+        $net   = preg_replace( '/^[\s\-–—|:·•]+|[\s\-–—|:·•]+$/u', '', $texte );
+        return null === $net ? $texte : $net;
     }
 
     /**
@@ -1555,16 +1813,11 @@ class HTSFree_LLMs_Txt {
             return true;
         }
 
-        // Check competitor noindex (Rank Math)
-        $rm_robots = get_post_meta( $post_id, 'rank_math_robots', true );
-        if ( is_array( $rm_robots ) && in_array( 'noindex', $rm_robots, true ) ) {
-            return true;
-        }
-
-        // Check Yoast noindex
-        $yoast_noindex = get_post_meta( $post_id, '_yoast_wpseo_meta-robots-noindex', true );
-        if ( $yoast_noindex === '1' ) {
-            return true;
+        // v1.1.24 : noindex d'une extension SEO ENCORE ACTIVE seulement (meme regle que le
+        // sitemap). Les valeurs restees en base d'une extension desactivee ne sont plus
+        // servies sur la page : elles n'ecartent plus la page de llms.txt.
+        if ( class_exists( 'HTSFree_Sitemap' ) && method_exists( 'HTSFree_Sitemap', 'concurrent_noindex' ) ) {
+            return HTSFree_Sitemap::concurrent_noindex( $post_id );
         }
 
         return false;
@@ -1634,6 +1887,9 @@ class HTSFree_LLMs_Txt {
     public function invalidate_cache() {
         delete_transient( self::CACHE_KEY );
         delete_transient( self::CACHE_KEY_FULL );
+        if ( '' !== (string) get_option( self::COPIE_PRETE, '' ) ) {
+            self::planifier_refabrication(); // v1.1.24 : la copie prete reste servie jusque-la
+        }
     }
 
     /* ══════════════════════════════════════════════
@@ -1663,6 +1919,7 @@ class HTSFree_LLMs_Txt {
 
         // Clear cache + regenerate
         delete_transient( self::CACHE_KEY );
+        self::jeter_copie(); // v1.1.24 : le bouton refabrique tout de suite, sans la copie
         $content = $this->get_content(); // Will regenerate + cache
 
         if ( function_exists( 'htsfree_add_log' ) ) {

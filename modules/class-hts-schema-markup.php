@@ -111,6 +111,72 @@ class HTSFree_Schema_Markup {
     );
 
     /**
+     * v1.1.24 : libelles traduits des sous-types (la constante garde les cles ; ses libelles
+     * francais s'affichaient tels quels sur les sites en anglais).
+     *
+     * @return array<string,string> Cle schema.org => libelle dans la langue du site.
+     */
+    public static function local_subtype_labels() {
+        $labels = array(
+            'LocalBusiness' => __( 'Local business', 'hack-the-seo' ),
+            'Store' => __( 'Store', 'hack-the-seo' ),
+            'Restaurant' => __( 'Restaurant', 'hack-the-seo' ),
+            'CafeOrCoffeeShop' => __( 'Café or coffee shop', 'hack-the-seo' ),
+            'BarOrPub' => __( 'Bar or pub', 'hack-the-seo' ),
+            'Bakery' => __( 'Bakery', 'hack-the-seo' ),
+            'FoodEstablishment' => __( 'Food establishment', 'hack-the-seo' ),
+            'LodgingBusiness' => __( 'Lodging', 'hack-the-seo' ),
+            'Hotel' => __( 'Hotel', 'hack-the-seo' ),
+            'BedAndBreakfast' => __( 'Bed and breakfast', 'hack-the-seo' ),
+            'Hostel' => __( 'Hostel', 'hack-the-seo' ),
+            'HealthAndBeautyBusiness' => __( 'Health and beauty', 'hack-the-seo' ),
+            'BeautySalon' => __( 'Beauty salon', 'hack-the-seo' ),
+            'HairSalon' => __( 'Hair salon', 'hack-the-seo' ),
+            'Dentist' => __( 'Dentist', 'hack-the-seo' ),
+            'Physician' => __( 'Doctor', 'hack-the-seo' ),
+            'MedicalBusiness' => __( 'Medical practice', 'hack-the-seo' ),
+            'DaySpa' => __( 'Spa', 'hack-the-seo' ),
+            'AutomotiveBusiness' => __( 'Automotive', 'hack-the-seo' ),
+            'AutoRepair' => __( 'Car repair', 'hack-the-seo' ),
+            'GasStation' => __( 'Gas station', 'hack-the-seo' ),
+            'ProfessionalService' => __( 'Professional service', 'hack-the-seo' ),
+            'LegalService' => __( 'Legal service', 'hack-the-seo' ),
+            'Attorney' => __( 'Lawyer', 'hack-the-seo' ),
+            'Notary' => __( 'Notary', 'hack-the-seo' ),
+            'AccountingService' => __( 'Accountant', 'hack-the-seo' ),
+            'FinancialService' => __( 'Financial service', 'hack-the-seo' ),
+            'InsuranceAgency' => __( 'Insurance agency', 'hack-the-seo' ),
+            'RealEstateAgent' => __( 'Real estate agent', 'hack-the-seo' ),
+            'TravelAgency' => __( 'Travel agency', 'hack-the-seo' ),
+            'EntertainmentBusiness' => __( 'Entertainment', 'hack-the-seo' ),
+            'NightClub' => __( 'Nightclub', 'hack-the-seo' ),
+            'MovieTheater' => __( 'Cinema', 'hack-the-seo' ),
+            'SportsActivityLocation' => __( 'Sports venue', 'hack-the-seo' ),
+            'StadiumOrArena' => __( 'Stadium or arena', 'hack-the-seo' ),
+            'ExerciseGym' => __( 'Gym', 'hack-the-seo' ),
+            'EducationalOrganization' => __( 'Educational organization', 'hack-the-seo' ),
+            'School' => __( 'School', 'hack-the-seo' ),
+            'ChildCare' => __( 'Childcare', 'hack-the-seo' ),
+            'HomeAndConstructionBusiness' => __( 'Home and construction', 'hack-the-seo' ),
+            'GeneralContractor' => __( 'General contractor', 'hack-the-seo' ),
+            'Electrician' => __( 'Electrician', 'hack-the-seo' ),
+            'Plumber' => __( 'Plumber', 'hack-the-seo' ),
+            'Locksmith' => __( 'Locksmith', 'hack-the-seo' ),
+            'HVACBusiness' => __( 'Heating and air conditioning', 'hack-the-seo' ),
+            'MovingCompany' => __( 'Moving company', 'hack-the-seo' ),
+            'EmergencyService' => __( 'Emergency service', 'hack-the-seo' ),
+            'Library' => __( 'Library', 'hack-the-seo' ),
+            'GovernmentOffice' => __( 'Government office', 'hack-the-seo' ),
+        );
+        // Une cle ajoutee a la constante sans libelle reste proposee, sous son nom schema.org.
+        foreach ( array_keys( self::LOCAL_SUBTYPES ) as $cle ) {
+            if ( ! isset( $labels[ $cle ] ) ) { $labels[ $cle ] = $cle; }
+        }
+        return $labels;
+    }
+
+
+    /**
      * Available manual schema types (beyond auto-detected ones).
      * Key = @type value, label = French admin label, icon = emoji.
      */
@@ -806,25 +872,12 @@ class HTSFree_Schema_Markup {
         $social_urls = $this->get_social_urls();
         if ( ! empty( $social_urls ) ) $org['sameAs'] = $social_urls;
 
-        // v2.10.59: Global AggregateRating (TrustIndex / Google Reviews / manual)
-        $global_rating = get_option( 'htsfree_schema_aggregate_rating', array() );
-        if ( ! empty( $global_rating['enabled'] ) && ! empty( $global_rating['rating_value'] ) && ! empty( $global_rating['review_count'] ) ) {
-            $org['aggregateRating'] = array(
-                '@type' => 'AggregateRating', 'ratingValue' => (string) $global_rating['rating_value'],
-                'reviewCount' => (string) $global_rating['review_count'], 'bestRating' => '5', 'worstRating' => '1',
-            );
-            if ( ! empty( $global_rating['reviews'] ) && is_array( $global_rating['reviews'] ) ) {
-                $reviews = array();
-                foreach ( array_slice( $global_rating['reviews'], 0, 10 ) as $r ) {
-                    if ( empty( $r['author'] ) || empty( $r['rating'] ) ) continue;
-                    $rev = array( '@type' => 'Review', 'reviewRating' => array( '@type' => 'Rating', 'ratingValue' => (string) $r['rating'], 'bestRating' => '5' ), 'author' => array( '@type' => 'Person', 'name' => $r['author'] ) );
-                    if ( ! empty( $r['date'] ) ) $rev['datePublished'] = $r['date'];
-                    if ( ! empty( $r['text'] ) ) $rev['reviewBody'] = $r['text'];
-                    $reviews[] = $rev;
-                }
-                if ( ! empty( $reviews ) ) $org['review'] = $reviews;
-            }
-        }
+        // 1.1.22 (decision 41) : plus d'aggregateRating ni de review sur
+        // l'Organisation. Google ignore les avis qu'une entreprise publie sur
+        // elle-meme (avis auto-attribues) et peut sanctionner le balisage. L'option
+        // htsfree_schema_aggregate_rating est conservee en base mais n'est plus
+        // emise. Les notes des produits, recettes, livres, logiciels et films
+        // ne changent pas.
 
         // v2.10.59: Organization advanced fields
         // v3.33.1 B9: only emit fields actually filled in by the user (no placeholders).
@@ -1481,7 +1534,7 @@ class HTSFree_Schema_Markup {
 
         try {
             $raw_content = $post->post_content; // Raw for inline schema detection
-            $content     = HTSFree_Content_Extractor::get_content( $post->ID ); // Extracted for analysis
+            $content     = self::contenu_pour_balisage( $post ); // Extracted for analysis — v1.1.24 : vide si reserve aux membres
             $schemas  = array();
             $detected = array();
 
@@ -1599,9 +1652,11 @@ class HTSFree_Schema_Markup {
         }
 
         // ═══ 3. HowTo ═══
-        if ( ! empty( $auto_types['howto'] ) ) {
-        $howto = $this->detect_howto( $content, $post );
-        if ( ! empty( $howto ) ) {
+        // v1.1.24 : pas de HowTo automatique si la page en sort deja un, ni sous 3 vraies
+        // etapes (nom lisible, sans doublon).
+        if ( ! empty( $auto_types['howto'] ) && ! self::contient_howto( $raw_content ) ) {
+        $howto = self::vraies_etapes( $this->detect_howto( $content, $post ) );
+        if ( count( $howto ) >= 3 ) {
             $schemas[]  = $this->build_howto_schema( $howto, $post );
             $detected[] = 'HowTo';
         }
@@ -1879,7 +1934,7 @@ class HTSFree_Schema_Markup {
         $detected[] = 'WebPage';
 
         // Sprint Robustesse: full auto-detection chain on pages (same as posts)
-        $content = HTSFree_Content_Extractor::get_content( $post->ID );
+        $content = self::contenu_pour_balisage( $post ); // v1.1.24 : vide si reserve aux membres
 
         // FAQPage
         // v4.0.113 — DÉDUP (elle MANQUAIT totalement sur le chemin PAGE → vraie cause du
@@ -2051,12 +2106,14 @@ class HTSFree_Schema_Markup {
      *      existe deja sur N'IMPORTE QUEL bloc de la page, on ne touche a rien —
      *      le detecteur ne s'ajoute PAS (jamais deux notes).
      *   2. Sinon, detecteur tiers : la note detectee est attachee a l'entite
-     *      primaire de la page (Product > Recipe > ... > Article > WebPage).
+     *      primaire de la page (Product > Recipe > ... > Article). Jamais a
+     *      l'entreprise (LocalBusiness, Restaurant, Service) ni a une WebPage
+     *      generique : decision 41, 1.1.22.
      *
      * Regle d'or anti-double JSON-LD : ce chemin n'EMET jamais un bloc separe ;
      * il enrichit un bloc existant, une seule fois. Controle utilisateur : gate
      * sur la case "Reviews" des reglages Schema (hts_schema_auto_types['review'],
-     * defaut actif — jamais verrouille Pro).
+     * defaut actif, jamais verrouille).
      *
      * @param array   $schemas Liste des schemas de la page (par reference).
      * @param WP_Post $post    Contenu courant.
@@ -2075,19 +2132,6 @@ class HTSFree_Schema_Markup {
             return;
         }
 
-        // Cas edge (verif) : si l'utilisateur a active une note GLOBALE
-        // d'Organisation (Reglages Schema, option hts_schema_aggregate_rating),
-        // ne PAS attacher une seconde note auto-detectee sur l'entite de la page.
-        // Sinon la page porterait 2 AggregateRating (Organisation + entite). La
-        // note globale est un reglage EXPLICITE de l'utilisateur : elle prime sur
-        // la detection auto, exactement comme "Woo natif / saisie manuelle
-        // d'abord". Resultat : une seule AggregateRating par page.
-        $org_rating = get_option( 'htsfree_schema_aggregate_rating', array() );
-        if ( is_array( $org_rating ) && ! empty( $org_rating['enabled'] )
-            && ! empty( $org_rating['rating_value'] ) && ! empty( $org_rating['review_count'] ) ) {
-            return;
-        }
-
         // 1) Une AggregateRating existe deja (Woo natif / saisie manuelle) ? Stop.
         foreach ( $schemas as $s ) {
             if ( is_array( $s ) && ! empty( $s['aggregateRating'] ) ) {
@@ -2095,11 +2139,13 @@ class HTSFree_Schema_Markup {
             }
         }
 
-        // 2) Entite primaire porteuse, par ordre de priorite SEO.
+        // 2) Entite primaire porteuse, par ordre de priorite SEO. 1.1.22
+        // (decision 41) : ni LocalBusiness, ni Restaurant, ni Service, ni
+        // WebPage. Une note tiers ne va jamais sur l'entreprise elle-meme ni
+        // sur une page generique (l'accueil en tete).
         $priority = array(
             'Product', 'Recipe', 'Book', 'Movie', 'SoftwareApplication',
-            'Event', 'Course', 'LocalBusiness', 'Restaurant', 'Service',
-            'NewsArticle', 'BlogPosting', 'Article', 'WebPage',
+            'Event', 'Course', 'NewsArticle', 'BlogPosting', 'Article',
         );
         $target_index = -1;
         foreach ( $priority as $ptype ) {
@@ -2268,6 +2314,47 @@ class HTSFree_Schema_Markup {
         return ! in_array( (string) $post_type, $non_article, true );
     }
 
+    /** v1.1.24 : noms d'auteur qui ne designent personne. Compares sans accents ni casse. */
+    const AUTEURS_GENERIQUES = array( 'admin', 'administrateur', 'administrator', 'webmaster', 'redaction', 'la redaction', 'equipe', "l'equipe", 'l equipe', 'team', 'editor', 'editeur', 'auteur', 'author', 'contributeur', 'wordpress', 'site' );
+
+    /**
+     * v1.1.24 : compte sans vrai nom ni biographie : le nom affiche est un identifiant
+     * technique (chiffres, adresse e-mail, 4 lettres ou moins), ou un nom generique
+     * (AUTEURS_GENERIQUES), ou le nom du site. Un compte avec une biographie garde sa
+     * fiche Person.
+     *
+     * @param  WP_User $u Utilisateur.
+     * @return bool
+     */
+    public static function auteur_generique( $u ) {
+        if ( ! is_object( $u ) ) {
+            return false;
+        }
+        if ( '' !== self::clean_schema_text( get_the_author_meta( 'description', $u->ID ) ) ) {
+            return false;
+        }
+        $norme = function ( $t ) {
+            $t = html_entity_decode( (string) $t, ENT_QUOTES, 'UTF-8' );
+            $t = function_exists( 'remove_accents' ) ? remove_accents( $t ) : $t;
+            $t = str_replace( array( '’', '-', '_', '.' ), array( "'", ' ', ' ', ' ' ), strtolower( $t ) );
+            return trim( (string) preg_replace( '/\s+/', ' ', $t ) );
+        };
+        $nom = $norme( isset( $u->display_name ) ? $u->display_name : '' );
+        if ( '' === $nom ) {
+            return true;
+        }
+        if ( in_array( $nom, self::AUTEURS_GENERIQUES, true ) || $nom === $norme( get_bloginfo( 'name' ) ) ) {
+            return true;
+        }
+        foreach ( array( isset( $u->user_login ) ? $u->user_login : '', isset( $u->user_nicename ) ? $u->user_nicename : '' ) as $id ) {
+            if ( '' !== (string) $id && $nom === $norme( $id )
+                && ( preg_match( '/\d|@/', (string) $id ) || mb_strlen( str_replace( ' ', '', $nom ) ) <= 4 ) ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private function build_article_schema( $post ) {
         $schema = array(
             '@context'         => 'https://schema.org',
@@ -2275,7 +2362,7 @@ class HTSFree_Schema_Markup {
             '@id'              => get_permalink( $post ) . '#article',
             'headline'         => $this->schema_title( $post ),
             'url'              => get_permalink( $post ),
-            'mainEntityOfPage' => array( '@type' => 'WebPage', '@id' => get_permalink( $post ) ),
+            'mainEntityOfPage' => array( '@type' => 'WebPage', '@id' => get_permalink( $post ) . '#webpage', 'url' => get_permalink( $post ) ), // v1.1.24 : meme @id que le noeud WebPage
             'datePublished'    => get_the_date( 'c', $post ),
             'dateModified'     => get_the_modified_date( 'c', $post ),
             'isPartOf'         => array( '@id' => home_url( '/#website' ) ),
@@ -2283,8 +2370,14 @@ class HTSFree_Schema_Markup {
 
         // ── Author ──
         $author = get_userdata( $post->post_author );
+        if ( $author && self::auteur_generique( $author ) ) {
+            // v1.1.24 : un compte sans vrai nom (nom affiche = identifiant technique, ou
+            // « admin », « redaction »...) et sans biographie signe au nom de l'organisation.
+            $schema['author'] = array( '@id' => home_url( '/#organization' ) );
+            $author = null;
+        }
         if ( $author ) {
-            $a = array( '@type' => 'Person', 'name' => $author->display_name, 'url' => get_author_posts_url( $author->ID ) );
+            $a = array( '@type' => 'Person', 'name' => $this->decode_schema_text( $author->display_name ), 'url' => get_author_posts_url( $author->ID ) ); // v1.1.24 : nom decode
             // v1.1.15 : @id stable (meme forme que le Knowledge Graph du payant) : l'auteur de
             // chaque article est reconnu comme UNE personne d'une page a l'autre.
             $a['@id'] = home_url( '/author/' . $author->user_nicename . '/#person' );
@@ -2332,7 +2425,7 @@ class HTSFree_Schema_Markup {
 
         // ── Description ──
         $desc = $this->get_schema_excerpt( $post );
-        if ( ! $desc ) $desc = wp_trim_words( htsfree_html_to_text( HTSFree_Content_Extractor::get_content( $post->ID ) ), 30, '…' ); // v1.1.18 : sans mots colles.
+        if ( ! $desc ) $desc = wp_trim_words( htsfree_html_to_text( self::contenu_pour_balisage( $post ) ), 30, '…' ); // v1.1.18 : sans mots colles ; v1.1.24 : rien d'un contenu reserve.
         if ( $desc ) $schema['description'] = $desc;
 
         // ── Word count ──
@@ -2430,6 +2523,7 @@ class HTSFree_Schema_Markup {
 
     private function detect_faq( $content ) {
         $faqs = array();
+        $content = self::sans_blocs_avis( $content ); // v1.1.24 : un avis client n'est jamais une question-reponse
 
         // Méthode 1 : H3+ avec "?"
         // v1.1.18 : seulement si le contenu annonce une FAQ (intertitre FAQ, questions
@@ -2631,6 +2725,12 @@ class HTSFree_Schema_Markup {
      * ═══════════════════════════════════════════════════════════════ */
 
     private function detect_howto( $content, $post ) {
+        // v1.1.24 : une fiche produit n'a pas d'« etapes » detectees par motif (les avis
+        // clients sortaient en HowTo) ; un avis client n'est jamais une etape.
+        if ( self::est_fiche_produit( $post ) ) {
+            return array();
+        }
+        $content = self::sans_blocs_avis( $content );
         $steps = array();
 
         // Pattern 1: H2/H3 with "Étape N" / "Step N" / "N." prefix
@@ -2818,7 +2918,7 @@ class HTSFree_Schema_Markup {
         }
 
         $desc = $this->get_schema_excerpt( $post );
-        if ( ! $desc ) $desc = wp_trim_words( wp_strip_all_tags( $post->post_content ), 30, '...' );
+        if ( ! $desc && ! ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) ) ) $desc = wp_trim_words( htsfree_html_to_text( strip_shortcodes( (string) $post->post_content ) ), 30, '...' ); // v1.1.24 : rien d'un contenu reserve.
         if ( $desc ) $s['description'] = $desc;
 
         // v2.10.65: Thumbnail with dimensions
@@ -2856,7 +2956,102 @@ class HTSFree_Schema_Markup {
      *  DETECTION — ItemList
      * ═══════════════════════════════════════════════════════════════ */
 
+    /** v1.1.24 : etapes au nom lisible (3 caracteres et plus apres nettoyage), sans doublon. */
+    private static function vraies_etapes( $steps ) {
+        $out = array();
+        $vus = array();
+        foreach ( (array) $steps as $st ) {
+            $n = is_array( $st ) ? self::clean_schema_text( isset( $st['name'] ) ? $st['name'] : '', 110 ) : '';
+            $k = mb_strtolower( $n );
+            if ( mb_strlen( $n ) < 3 || isset( $vus[ $k ] ) ) {
+                continue;
+            }
+            $vus[ $k ] = true;
+            $out[]     = $st;
+        }
+        return $out;
+    }
+
+    /**
+     * v1.1.24 : la page sort-elle deja un HowTo (JSON-LD dans le contenu, bloc « how-to »
+     * de Yoast ou Rank Math, microdonnees) ? Alors pas de second HowTo automatique.
+     */
+    private static function contient_howto( $raw ) {
+        $raw = (string) $raw;
+        return (bool) preg_match( '/"@type"\s*:\s*"HowTo"|wp:yoast\/how-to-block|wp:rank-math\/howto-block|itemtype=["\']https?:\/\/schema\.org\/HowTo["\']/i', $raw );
+    }
+
+    /**
+     * v1.1.24 : une fiche produit WooCommerce n'est ni un tutoriel ni une liste « top N ».
+     *
+     * @param  WP_Post $post Contenu.
+     * @return bool
+     */
+    private static function est_fiche_produit( $post ) {
+        return $post && isset( $post->post_type ) && in_array( $post->post_type, array( 'product', 'product_variation' ), true );
+    }
+
+    /**
+     * v1.1.24 : retire les blocs d'avis clients (CusRev, onglet WooCommerce, Judge.me, Yotpo,
+     * #reviews) du HTML lu par les detecteurs FAQ et HowTo. Retrait de l'element entier ;
+     * sans fermeture trouvee, seule la balise ouvrante part.
+     *
+     * @param  string $html HTML.
+     * @return string
+     */
+    private static function sans_blocs_avis( $html ) {
+        $html = (string) $html;
+        if ( '' === $html || ! preg_match( '/cr-reviews|cr-all-reviews|ivole|woocommerce-reviews|judgeme|jdgm|yotpo|reviews/i', $html ) ) {
+            return $html;
+        }
+        $marque  = '/^(?:cr-reviews|cr-all-reviews|ivole|woocommerce-reviews|judgeme|jdgm|yotpo)/i';
+        $vides   = array( 'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr' );
+        $depart  = 0;
+        $garde   = 0;
+        // Garde-fou sur le nombre de balises lues ; la boucle avance toujours.
+        while ( $garde++ < 20000 && preg_match( '/<([a-z][a-z0-9]*)\b[^>]*>/i', $html, $o, PREG_OFFSET_CAPTURE, $depart ) ) {
+            $balise = $o[0][0];
+            $pos    = $o[0][1];
+            $nom    = strtolower( $o[1][0] );
+            $avis   = false;
+            if ( preg_match( '/\bclass\s*=\s*(["\'])(.*?)\1/is', $balise, $c ) ) {
+                foreach ( preg_split( '/\s+/', trim( $c[2] ) ) as $jeton ) {
+                    if ( '' !== $jeton && preg_match( $marque, $jeton ) ) { $avis = true; break; }
+                }
+            }
+            if ( ! $avis && preg_match( '/\bid\s*=\s*(["\'])(.*?)\1/is', $balise, $c ) ) {
+                $id   = trim( $c[2] );
+                $avis = ( 'reviews' === strtolower( $id ) || preg_match( $marque, $id ) );
+            }
+            if ( ! $avis ) {
+                $depart = $pos + strlen( $balise );
+                continue;
+            }
+            $fin = $pos + strlen( $balise );
+            if ( ! in_array( $nom, $vides, true ) && '/>' !== substr( $balise, -2 ) ) {
+                $profondeur = 1;
+                $curseur    = $fin;
+                $fin        = -1;
+                while ( preg_match( '/<(\/?)' . preg_quote( $nom, '/' ) . '\b[^>]*>/i', $html, $t, PREG_OFFSET_CAPTURE, $curseur ) ) {
+                    $curseur = $t[0][1] + strlen( $t[0][0] );
+                    if ( '/' === $t[1][0] ) {
+                        if ( --$profondeur === 0 ) { $fin = $curseur; break; }
+                    } elseif ( '/>' !== substr( $t[0][0], -2 ) ) {
+                        $profondeur++;
+                    }
+                }
+                if ( $fin < 0 ) {
+                    $fin = $pos + strlen( $balise ); // pas de fermeture : on ne retire que la balise ouvrante
+                }
+            }
+            $html   = substr( $html, 0, $pos ) . substr( $html, $fin );
+            $depart = $pos;
+        }
+        return $html;
+    }
+
     private function detect_itemlist( $content, $post ) {
+        if ( self::est_fiche_produit( $post ) ) return array(); // v1.1.24 : pas de liste « top N » par motif sur une fiche produit
         $title = get_the_title( $post );
         if ( ! preg_match( '/\b(\d+)\s*(meilleur|best|top|conseil|astuce|tip|raison|reason|façon|way|outil|tool|étape|step|erreur|error|avantage|benefit|idée|idea|exemple|example|film|livre|book)/ui', $title ) ) return array();
         $items = array();
@@ -3262,8 +3457,8 @@ class HTSFree_Schema_Markup {
         // Règle : aucun Review n'est jamais auto-émis depuis ce chemin.
         //
         // NB : les avis légitimes restent émis par les chemins dédiés et non modifiés
-        // (AggregateRating global via l'option hts_schema_aggregate_rating, avis
-        // WooCommerce natifs sur les fiches produit, saisie manuelle du type Review).
+        // (avis WooCommerce natifs sur les fiches produit, saisie manuelle du type
+        // Review). L'AggregateRating global d'Organisation n'est plus emis (1.1.22).
         //
         // Ce chemin AUTO ne peut produire qu'un Review auto-rédigé (author = auteur du
         // post, itemReviewed = sujet du post). Un Review dont itemReviewed est la page /
@@ -3549,6 +3744,99 @@ HTSCSS;
         htsfree_inline_css( $hts_sp_css );
     }
 
+    /**
+     * 1.1.22 (TA-3) : une note saisie n'est balisee qu'avec son vrai nombre
+     * d'avis (au moins 1). Jamais de « 1 avis » par defaut.
+     *
+     * @param array  $data   Champs Schema de la page.
+     * @param string $prefix Prefixe du type (product, course, recipe, ...).
+     * @return bool
+     */
+    private static function has_real_reviews( $data, $prefix ) {
+        return ! empty( $data[ $prefix . '_rating' ] ) && (int) ( $data[ $prefix . '_review_count' ] ?? 0 ) >= 1;
+    }
+
+    /**
+     * 1.1.22 : la phrase qui dit au client pourquoi sa note n'est pas balisee,
+     * avec le seul geste qui la fait revenir : saisir le vrai nombre d'avis.
+     *
+     * @param array  $data   Champs Schema de la page.
+     * @param string $prefix Prefixe du type.
+     */
+    /**
+     * 1.1.22 : code-barres sans espaces ni tirets (les seuls separateurs acceptes).
+     *
+     * @param mixed $code Valeur saisie.
+     * @return string
+     */
+    private static function gtin_digits( $code ) {
+        return preg_replace( '/[\s-]/', '', trim( (string) $code ) );
+    }
+
+    /**
+     * 1.1.22 : propriete schema.org du code-barres (gtin8, gtin12, gtin13, gtin14),
+     * ou null s'il n'est pas valide : que des chiffres, 8, 12, 13 ou 14 chiffres,
+     * pas que des zeros, cle de controle GS1 juste. Meme regle que PrestaShop et
+     * Shopify (Values::validGtin). Methode pure.
+     *
+     * @param string $code Code sans separateurs.
+     * @return string|null
+     */
+    public static function gtin_key( $code ) {
+        $keys = array( 8 => 'gtin8', 12 => 'gtin12', 13 => 'gtin13', 14 => 'gtin14' );
+        $code = (string) $code;
+        if ( ! preg_match( '/^\d+$/', $code ) || ! isset( $keys[ strlen( $code ) ] ) || '' === trim( $code, '0' ) ) {
+            return null;
+        }
+        $sum = 0;
+        // Poids 3 pour le chiffre juste avant la cle, puis 1, 3, 1... vers la gauche.
+        foreach ( array_reverse( str_split( substr( $code, 0, -1 ) ) ) as $i => $c ) {
+            $sum += (int) $c * ( 0 === $i % 2 ? 3 : 1 );
+        }
+        return ( 10 - $sum % 10 ) % 10 === (int) substr( $code, -1 ) ? $keys[ strlen( $code ) ] : null;
+    }
+
+    /**
+     * 1.1.22 : dit au client pourquoi un code-barres n'est pas publie, ou qu'une
+     * reference ressemble a un code-barres. Ne copie jamais rien a sa place.
+     *
+     * @param WP_Post $post Contenu edite.
+     * @param array   $data Champs Schema de la page.
+     */
+    private function render_gtin_hint( $post, $data ) {
+        $data = is_array( $data ) ? $data : array();
+        $from_wc = false;
+        if ( empty( $data['product_gtin'] ) && $post instanceof WP_Post && 'product' === $post->post_type && function_exists( 'wc_get_product' ) ) {
+            $wc = $this->get_wc_product_data( $post->ID );
+            if ( ! empty( $wc['product_gtin'] ) ) {
+                $data['product_gtin'] = $wc['product_gtin'];
+                $from_wc = true;
+            }
+            if ( empty( $data['product_sku'] ) && ! empty( $wc['product_sku'] ) ) {
+                $data['product_sku'] = $wc['product_sku'];
+            }
+        }
+        if ( ! empty( $data['product_gtin'] ) ) {
+            if ( null === self::gtin_key( self::gtin_digits( $data['product_gtin'] ) ) ) {
+                $msg = $from_wc
+                    ? __( 'The barcode entered in WooCommerce is not sent to Google: its length or its check digit is wrong. Check the number printed under the barcode.', 'hack-the-seo' )
+                    : __( 'This barcode is not sent to Google: its length or its check digit is wrong. Check the number printed under the barcode.', 'hack-the-seo' );
+                echo '<div class="hts-sp-hint" style="color:#b45309">' . esc_html( $msg ) . '</div>';
+            }
+            return;
+        }
+        if ( ! empty( $data['product_sku'] ) && null !== self::gtin_key( self::gtin_digits( $data['product_sku'] ) ) ) {
+            echo '<div class="hts-sp-hint" style="color:#b45309">' . esc_html__( 'Your reference looks like a barcode. If it is one, also enter it in the Barcode field: Google only reads a barcode from that field.', 'hack-the-seo' ) . '</div>';
+        }
+    }
+
+    private static function render_rating_hint( $data, $prefix ) {
+        if ( empty( $data[ $prefix . '_rating' ] ) || self::has_real_reviews( $data, $prefix ) ) {
+            return;
+        }
+        echo '<div class="hts-sp-hint" style="color:#b45309">' . esc_html__( 'This rating is not sent to Google because the number of reviews is empty. Enter the real number of reviews to show it again.', 'hack-the-seo' ) . '</div>';
+    }
+
     public function render_schema_pro_metabox( $post ) {
         wp_nonce_field( 'htsfree_schema_pro_save', 'htsfree_schema_pro_nonce' );
         $type = get_post_meta( $post->ID, self::META_TYPE, true ) ?: 'auto';
@@ -3576,9 +3864,12 @@ HTSCSS;
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="hts-sp-row"><label>SKU / GTIN / MPN</label><input type="text" name="hts_sp[product_sku]" value="<?php echo esc_attr( $data['product_sku'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Optional', 'hack-the-seo' ); ?>"></div>
+            <div class="hts-sp-row"><label><?php esc_html_e( 'Reference (SKU, MPN)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[product_sku]" value="<?php echo esc_attr( $data['product_sku'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Optional', 'hack-the-seo' ); ?>"></div>
+            <div class="hts-sp-row"><label><?php esc_html_e( 'Barcode (GTIN, EAN, UPC)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[product_gtin]" value="<?php echo esc_attr( $data['product_gtin'] ?? '' ); ?>" placeholder="<?php esc_attr_e( 'Optional', 'hack-the-seo' ); ?>"></div>
+            <?php $this->render_gtin_hint( $post, $data ); ?>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Rating (/5)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[product_rating]" value="<?php echo esc_attr( $data['product_rating'] ?? '' ); ?>" placeholder="4.5"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Review count', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[product_review_count]" value="<?php echo esc_attr( $data['product_review_count'] ?? '' ); ?>" placeholder="42"></div>
+            <?php self::render_rating_hint( $data, 'product' ); ?>
         </div>
 
         <!-- LocalBusiness fields -->
@@ -3631,6 +3922,8 @@ HTSCSS;
             <div class="hts-sp-row"><label><?php esc_html_e( 'Language', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[course_language]" value="<?php echo esc_attr( $data['course_language'] ?? 'fr' ); ?>"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Price (€)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[course_price]" value="<?php echo esc_attr( $data['course_price'] ?? '' ); ?>"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Rating (/5)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[course_rating]" value="<?php echo esc_attr( $data['course_rating'] ?? '' ); ?>"></div>
+            <div class="hts-sp-row"><label><?php esc_html_e( 'Review count', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[course_review_count]" value="<?php echo esc_attr( $data['course_review_count'] ?? '' ); ?>"></div>
+            <?php self::render_rating_hint( $data, 'course' ); ?>
         </div>
 
         <!-- Recipe fields -->
@@ -3644,6 +3937,8 @@ HTSCSS;
             <div class="hts-sp-row"><label><?php esc_html_e( 'Calories (kcal)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[recipe_calories]" value="<?php echo esc_attr( $data['recipe_calories'] ?? '' ); ?>"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Ingredients (1 per line)', 'hack-the-seo' ); ?></label><textarea name="hts_sp[recipe_ingredients]" rows="4" placeholder="<?php echo esc_attr( __( "200g flour\n3 eggs\n100ml milk", 'hack-the-seo' ) ); ?>"><?php echo esc_textarea( $data['recipe_ingredients'] ?? '' ); ?></textarea></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Rating (/5)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[recipe_rating]" value="<?php echo esc_attr( $data['recipe_rating'] ?? '' ); ?>"></div>
+            <div class="hts-sp-row"><label><?php esc_html_e( 'Review count', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[recipe_review_count]" value="<?php echo esc_attr( $data['recipe_review_count'] ?? '' ); ?>"></div>
+            <?php self::render_rating_hint( $data, 'recipe' ); ?>
         </div>
 
         <!-- JobPosting fields -->
@@ -3682,6 +3977,7 @@ HTSCSS;
             <div class="hts-sp-row"><label><?php esc_html_e( 'Cover URL', 'hack-the-seo' ); ?></label><input type="url" name="hts_sp[book_image]" value="<?php echo esc_attr( $data['book_image'] ?? '' ); ?>"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Average rating (1-5)', 'hack-the-seo' ); ?></label><input type="number" name="hts_sp[book_rating]" value="<?php echo esc_attr( $data['book_rating'] ?? '' ); ?>" min="1" max="5" step="0.1"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Number of reviews', 'hack-the-seo' ); ?></label><input type="number" name="hts_sp[book_review_count]" value="<?php echo esc_attr( $data['book_review_count'] ?? '' ); ?>"></div>
+            <?php self::render_rating_hint( $data, 'book' ); ?>
         </div>
 
         <!-- Review fields -->
@@ -3718,6 +4014,7 @@ HTSCSS;
             <div class="hts-sp-row"><label><?php esc_html_e( 'Currency', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[soft_currency]" value="<?php echo esc_attr( $data['soft_currency'] ?? 'EUR' ); ?>" placeholder="EUR"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Rating (1-5)', 'hack-the-seo' ); ?></label><input type="number" name="hts_sp[soft_rating]" value="<?php echo esc_attr( $data['soft_rating'] ?? '' ); ?>" min="1" max="5" step="0.1"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Number of reviews', 'hack-the-seo' ); ?></label><input type="number" name="hts_sp[soft_review_count]" value="<?php echo esc_attr( $data['soft_review_count'] ?? '' ); ?>"></div>
+            <?php self::render_rating_hint( $data, 'soft' ); ?>
         </div>
 
         <!-- v4.1.30 — Types RankMath opt-in manuels -->
@@ -3747,6 +4044,9 @@ HTSCSS;
             </div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Rating (/5)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[resto_rating]" value="<?php echo esc_attr( $data['resto_rating'] ?? '' ); ?>" placeholder="4.6"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Review count', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[resto_review_count]" value="<?php echo esc_attr( $data['resto_review_count'] ?? '' ); ?>"></div>
+            <?php if ( ! empty( $data['resto_rating'] ) ) : ?>
+            <div class="hts-sp-hint" style="color:#b45309"><?php esc_html_e( 'This rating is not sent to Google: it is about your own business, and Google does not accept ratings that a business publishes about itself.', 'hack-the-seo' ); ?></div>
+            <?php endif; ?>
         </div>
 
         <!-- QAPage fields -->
@@ -3783,6 +4083,7 @@ HTSCSS;
             <div class="hts-sp-row"><label><?php esc_html_e( 'Trailer URL', 'hack-the-seo' ); ?></label><input type="url" name="hts_sp[movie_trailer]" value="<?php echo esc_attr( $data['movie_trailer'] ?? '' ); ?>"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Rating (/5)', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[movie_rating]" value="<?php echo esc_attr( $data['movie_rating'] ?? '' ); ?>"></div>
             <div class="hts-sp-row"><label><?php esc_html_e( 'Review count', 'hack-the-seo' ); ?></label><input type="text" name="hts_sp[movie_review_count]" value="<?php echo esc_attr( $data['movie_review_count'] ?? '' ); ?>"></div>
+            <?php self::render_rating_hint( $data, 'movie' ); ?>
         </div>
 
         <!-- Music fields -->
@@ -4063,12 +4364,26 @@ HTSJS;
         $data['product_name'] = $product->get_name();
 
         // Brand: try WooCommerce Brands plugin taxonomy, then pa_marque, then fallback
-        $brands = wp_get_post_terms( $post_id, 'product_brand', array( 'fields' => 'names' ) );
-        if ( is_wp_error( $brands ) || empty( $brands ) ) {
-            $brands = wp_get_post_terms( $post_id, 'pa_marque', array( 'fields' => 'names' ) );
+        // v1.1.24 : marque lue aussi dans Perfect Brands (pwb-brand), YITH Brands et l'attribut
+        // pa_brand, puis dans un attribut produit simple « Marque » / « Brand » a une seule valeur.
+        foreach ( array( 'product_brand', 'pwb-brand', 'yith_product_brand', 'pa_marque', 'pa_brand' ) as $tax_marque ) {
+            if ( ! taxonomy_exists( $tax_marque ) ) {
+                continue;
+            }
+            $brands = wp_get_post_terms( $post_id, $tax_marque, array( 'fields' => 'names' ) );
+            if ( ! is_wp_error( $brands ) && ! empty( $brands ) && '' !== trim( (string) $brands[0] ) ) {
+                $data['product_brand'] = $this->decode_schema_text( $brands[0] );
+                break;
+            }
         }
-        if ( ! is_wp_error( $brands ) && ! empty( $brands ) ) {
-            $data['product_brand'] = $brands[0];
+        if ( empty( $data['product_brand'] ) && method_exists( $product, 'get_attribute' ) ) {
+            foreach ( array( 'marque', 'brand' ) as $attr_marque ) {
+                $val = trim( (string) $product->get_attribute( $attr_marque ) );
+                if ( '' !== $val && false === strpos( $val, ',' ) ) {
+                    $data['product_brand'] = $this->decode_schema_text( $val );
+                    break;
+                }
+            }
         }
 
         // Price
@@ -4083,7 +4398,7 @@ HTSJS;
             $data['product_price'] = $price;
         }
         // v1.1.18 : fiche epuisee sans prix courant -> prix REGULIER, celui que la boutique
-        // affiche (report du payant 4.1.219). Sans lui, pas d'offers, donc plus de Product
+        // affiche. Sans lui, pas d'offers, donc plus de Product
         // (SCH-13), alors que Google veut le Product avec availability = OutOfStock.
         if ( empty( $data['product_price'] ) && method_exists( $product, 'get_regular_price' ) ) {
             $prix_regulier = $product->get_regular_price();
@@ -4274,30 +4589,23 @@ HTSJS;
             $schema['brand'] = array( '@type' => 'Brand', 'name' => $data['product_brand'] );
         }
 
+        // 1.1.22 : le SKU est toujours balise en sku. Un SKU de 8 a 14 chiffres
+        // n'est pas forcement un code-barres : le deviner en gtin envoyait a
+        // Google un faux code produit. Le gtin ne vient que du vrai champ
+        // code-barres (product_gtin, WooCommerce 9.2+, ci-dessous).
         if ( ! empty( $data['product_sku'] ) ) {
-            $sku = $data['product_sku'];
-            // Auto-detect GTIN (8/12/13/14 digits) vs MPN vs SKU
-            if ( preg_match( '/^\d{8,14}$/', $sku ) ) {
-                $len = strlen( $sku );
-                if ( $len === 13 )     $schema['gtin13'] = $sku;
-                elseif ( $len === 12 ) $schema['gtin12'] = $sku;
-                elseif ( $len === 8 )  $schema['gtin8']  = $sku;
-                elseif ( $len === 14 ) $schema['gtin14'] = $sku;
-                else                   $schema['gtin']   = $sku;
-            } else {
-                $schema['sku'] = $sku;
-            }
+            $schema['sku'] = $data['product_sku'];
         }
 
-        // v3.54.0 (GEO-07): GTIN explicite (WC 9.2+) prioritaire sur l'heuristique SKU.
+        // v3.54.0 (GEO-07): GTIN explicite (champ Code-barres, WC 9.2+), seule source du gtin.
+        // 1.1.22 : publie seulement si la cle de controle GS1 est juste, quelle que soit
+        // la source (saisie, WooCommerce). Sinon rien, et le panneau Schema dit pourquoi.
         if ( ! empty( $data['product_gtin'] ) ) {
-            $g = preg_replace( '/\D/', '', (string) $data['product_gtin'] );
-            $glen = strlen( $g );
-            if ( $glen === 13 )     $schema['gtin13'] = $g;
-            elseif ( $glen === 12 ) $schema['gtin12'] = $g;
-            elseif ( $glen === 8 )  $schema['gtin8']  = $g;
-            elseif ( $glen === 14 ) $schema['gtin14'] = $g;
-            elseif ( $g !== '' )    $schema['gtin']   = $g;
+            $g    = self::gtin_digits( $data['product_gtin'] );
+            $gkey = self::gtin_key( $g );
+            if ( null !== $gkey ) {
+                $schema[ $gkey ] = $g;
+            }
         }
 
         // v3.54.0 (GEO-07): MPN. Jamais fabrique — meta dediee ou filtre uniquement.
@@ -4332,13 +4640,19 @@ HTSJS;
                     'url'           => get_permalink( $post ),
                     'availability'  => 'https://schema.org/' . ( ! empty( $data['product_availability'] ) ? $data['product_availability'] : 'InStock' ),
                 );
-                // v3.51.0 (GEO-01): priceValidUntil specifique a un prix unique (Offer).
-                // Non applicable a un AggregateOffer (fourchette).
-                $offer['priceValidUntil'] = gmdate( 'Y-m-d', strtotime( '+1 year' ) );
+                // v1.1.24 : priceValidUntil seulement quand le produit est en promotion avec une date
+                // de fin posee dans WooCommerce (la vraie date de fin du prix), plus de « un an » invente.
+                $valide_jusqu = $this->prix_valide_jusqu_au( $post );
+                if ( '' !== $valide_jusqu ) {
+                    $offer['priceValidUntil'] = $valide_jusqu;
+                }
             }
-            // v3.51.0 (GEO-01): enrichissement commun pour Merchant listings / GEO 2026.
-            // itemCondition + seller : additifs, valeurs sures (defaut neuf).
-            $offer['itemCondition']   = 'https://schema.org/NewCondition';
+            // v1.1.24 : l'etat (neuf, occasion, reconditionne) vient de l'attribut du produit
+            // (« etat » ou « condition ») ; inconnu, il n'est pas dit plutot qu'impose « neuf ».
+            $etat = $this->etat_du_produit( $post );
+            if ( '' !== $etat ) {
+                $offer['itemCondition'] = 'https://schema.org/' . $etat;
+            }
             $offer['seller']          = array( '@type' => 'Organization', 'name' => $this->decode_schema_text( get_bloginfo( 'name' ) ) ); // v1.1.18 : entites decodees.
 
             // v3.54.0 (GEO-01): politique de retour + livraison pour Merchant listings 2026.
@@ -4359,16 +4673,20 @@ HTSJS;
         }
 
         // Rating — v2.10.62: auto-use WooCommerce native meta, fallback to manual
+        // 1.1.22 (TA-3) : les vrais avis WooCommerce passent d'abord. Une note
+        // saisie n'est balisee qu'avec son vrai nombre d'avis, jamais « 1 avis »
+        // par defaut.
         $rv = null; $rc = null;
-        if ( ! empty( $data['product_rating'] ) ) {
-            $rv = floatval( $data['product_rating'] );
-            $rc = max( 1, intval( $data['product_review_count'] ?? 1 ) );
-        } elseif ( function_exists( 'wc_get_product' ) ) {
+        if ( function_exists( 'wc_get_product' ) ) {
             $wr = get_post_meta( $post->ID, '_wc_average_rating', true );
             $wc = get_post_meta( $post->ID, '_wc_review_count', true );
             if ( $wr && $wc && floatval( $wr ) >= 1 && intval( $wc ) >= 1 ) {
                 $rv = floatval( $wr ); $rc = intval( $wc );
             }
+        }
+        if ( ! $rc && self::has_real_reviews( $data, 'product' ) ) {
+            $rv = floatval( $data['product_rating'] );
+            $rc = intval( $data['product_review_count'] );
         }
         if ( $rv && $rc ) {
             $schema['aggregateRating'] = array( '@type' => 'AggregateRating', 'ratingValue' => $rv, 'bestRating' => 5, 'worstRating' => 1, 'reviewCount' => $rc );
@@ -4893,8 +5211,8 @@ HTSJS;
         // Rating — per-post ONLY. Do NOT inherit the site-wide Organization
         // AggregateRating: a site-wide rating does not describe this Course and
         // attaching it produces misleading review markup (GSC spam risk).
-        if ( ! empty( $data['course_rating'] ) ) {
-            $schema['aggregateRating'] = array( '@type' => 'AggregateRating', 'ratingValue' => floatval( $data['course_rating'] ), 'bestRating' => 5, 'reviewCount' => ! empty( $data['course_review_count'] ) ? (int) $data['course_review_count'] : 1 );
+        if ( self::has_real_reviews( $data, 'course' ) ) {
+            $schema['aggregateRating'] = array( '@type' => 'AggregateRating', 'ratingValue' => floatval( $data['course_rating'] ), 'bestRating' => 5, 'reviewCount' => (int) $data['course_review_count'] );
         }
 
         // Image
@@ -4941,7 +5259,7 @@ HTSJS;
         }
 
         // Instructions from content H2/H3 steps (auto-detect)
-        $content = HTSFree_Content_Extractor::get_content( $post->ID );
+        $content = self::contenu_pour_balisage( $post ); // v1.1.24 : vide si reserve aux membres
         $howto = $this->detect_howto( $content, $post );
         if ( ! empty( $howto ) ) {
             $instructions = array();
@@ -4957,8 +5275,8 @@ HTSJS;
         }
 
         // Rating — saisie manuelle uniquement (jamais de note fabriquée).
-        if ( ! empty( $data['recipe_rating'] ) ) {
-            $schema['aggregateRating'] = array( '@type' => 'AggregateRating', 'ratingValue' => floatval( $data['recipe_rating'] ), 'bestRating' => 5, 'reviewCount' => ! empty( $data['recipe_review_count'] ) ? (int) $data['recipe_review_count'] : 1 );
+        if ( self::has_real_reviews( $data, 'recipe' ) ) {
+            $schema['aggregateRating'] = array( '@type' => 'AggregateRating', 'ratingValue' => floatval( $data['recipe_rating'] ), 'bestRating' => 5, 'reviewCount' => (int) $data['recipe_review_count'] );
         }
 
         // Image
@@ -5063,12 +5381,12 @@ HTSJS;
             $schema['image'] = $thumb;
         }
 
-        if ( ! empty( $data['book_rating'] ) ) {
+        if ( self::has_real_reviews( $data, 'book' ) ) {
             $schema['aggregateRating'] = array(
                 '@type'       => 'AggregateRating',
                 'ratingValue' => (float) $data['book_rating'],
                 'bestRating'  => 5,
-                'reviewCount' => ! empty( $data['book_review_count'] ) ? (int) $data['book_review_count'] : 1,
+                'reviewCount' => (int) $data['book_review_count'],
             );
         }
 
@@ -5150,12 +5468,12 @@ HTSJS;
             );
         }
 
-        if ( ! empty( $data['soft_rating'] ) ) {
+        if ( self::has_real_reviews( $data, 'soft' ) ) {
             $schema['aggregateRating'] = array(
                 '@type'       => 'AggregateRating',
                 'ratingValue' => (float) $data['soft_rating'],
                 'bestRating'  => 5,
-                'reviewCount' => ! empty( $data['soft_review_count'] ) ? (int) $data['soft_review_count'] : 1,
+                'reviewCount' => (int) $data['soft_review_count'],
             );
         }
 
@@ -5294,12 +5612,9 @@ HTSJS;
         }
         if ( ! empty( $data['resto_menu'] ) )   $schema['hasMenu'] = esc_url_raw( $data['resto_menu'] );
         if ( ! empty( $data['resto_accepts'] ) && $data['resto_accepts'] === '1' ) $schema['acceptsReservations'] = true;
-        if ( ! empty( $data['resto_rating'] ) ) {
-            $schema['aggregateRating'] = array(
-                '@type' => 'AggregateRating', 'ratingValue' => (float) $data['resto_rating'], 'bestRating' => 5,
-                'reviewCount' => ! empty( $data['resto_review_count'] ) ? (int) $data['resto_review_count'] : 1,
-            );
-        }
+        // 1.1.22 (decision 41) : le Restaurant est l'entreprise du site elle-meme,
+        // il ne porte plus de note. Les champs resto_rating et resto_review_count
+        // restent saisis en base mais ne sont plus emis.
         return $schema;
     }
 
@@ -5379,10 +5694,10 @@ HTSJS;
                 array_filter( array_map( 'trim', explode( ',', $data['movie_actors'] ) ) )
             ) );
         }
-        if ( ! empty( $data['movie_rating'] ) ) {
+        if ( self::has_real_reviews( $data, 'movie' ) ) {
             $schema['aggregateRating'] = array(
                 '@type' => 'AggregateRating', 'ratingValue' => (float) $data['movie_rating'], 'bestRating' => 5,
-                'reviewCount' => ! empty( $data['movie_review_count'] ) ? (int) $data['movie_review_count'] : 1,
+                'reviewCount' => (int) $data['movie_review_count'],
             );
         }
         return $schema;
@@ -5539,7 +5854,93 @@ HTSJS;
         if ( '' !== trim( (string) $post->post_excerpt ) ) {
             return $post->post_excerpt;
         }
-        return wp_trim_words( wp_strip_all_tags( strip_shortcodes( (string) $post->post_content ) ), 30, '…' );
+        // v1.1.24 : respecte la page reservee aux membres : seul un extrait saisi est repris.
+        if ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) ) {
+            return '';
+        }
+        $texte = strip_shortcodes( (string) $post->post_content );
+        // v1.1.24 : codes courts d'un constructeur absent ou non rendu ([vc_row]...) : WordPress
+        // ne retire que les codes enregistres ; plus aucun crochet de code court ici.
+        if ( false !== strpos( $texte, '[' ) ) {
+            $texte = (string) preg_replace( '/\[\/?[a-z][a-z0-9_-]*(?:\s[^\]]*)?\]/i', ' ', $texte );
+        }
+        return wp_trim_words( wp_strip_all_tags( $texte ), 30, '…' );
+    }
+
+    /**
+     * v1.1.24 : le texte d'ou le balisage tire questions-reponses, etapes, listes et
+     * description automatique. Vide pour un contenu reserve aux membres : le balisage
+     * part dans le code de la page que tout visiteur recoit.
+     *
+     * @param  WP_Post $post Contenu.
+     * @return string
+     */
+    private static function contenu_pour_balisage( $post ) {
+        if ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) ) {
+            return '';
+        }
+        return (string) HTSFree_Content_Extractor::get_content( $post->ID );
+    }
+
+    /**
+     * v1.1.24 : date de fin du prix : la fin de la promotion posee dans WooCommerce, si le
+     * produit est en promotion et que cette date est a venir. Sinon ''.
+     *
+     * @param  WP_Post|int $post Produit.
+     * @return string Date Y-m-d ou ''.
+     */
+    private function prix_valide_jusqu_au( $post ) {
+        $id = is_object( $post ) ? (int) $post->ID : (int) $post;
+        if ( $id <= 0 || ! function_exists( 'wc_get_product' ) ) {
+            return '';
+        }
+        $produit = wc_get_product( $id );
+        if ( ! $produit || ! method_exists( $produit, 'is_on_sale' ) || ! $produit->is_on_sale() ) {
+            return '';
+        }
+        $fin = method_exists( $produit, 'get_date_on_sale_to' ) ? $produit->get_date_on_sale_to() : null;
+        if ( ! $fin || ! method_exists( $fin, 'getTimestamp' ) || (int) $fin->getTimestamp() < time() ) {
+            return '';
+        }
+        return gmdate( 'Y-m-d', (int) $fin->getTimestamp() );
+    }
+
+    /**
+     * v1.1.24 : etat du produit pour itemCondition : attribut du produit nomme « etat » ou
+     * « condition ». Rien de connu : '' (l'etat n'est pas dit plutot qu'invente).
+     *
+     * @param  WP_Post|int $post Produit.
+     * @return string NewCondition, UsedCondition, RefurbishedCondition, DamagedCondition ou ''.
+     */
+    private function etat_du_produit( $post ) {
+        $id = is_object( $post ) ? (int) $post->ID : (int) $post;
+        if ( $id <= 0 || ! function_exists( 'wc_get_product' ) ) {
+            return '';
+        }
+        $produit = wc_get_product( $id );
+        if ( ! $produit || ! method_exists( $produit, 'get_attributes' ) ) {
+            return '';
+        }
+        foreach ( (array) $produit->get_attributes() as $cle => $attr ) {
+            $nom = strtolower( remove_accents( str_replace( 'pa_', '', (string) $cle ) ) );
+            if ( ! in_array( $nom, array( 'etat', 'condition', 'etat-du-produit', 'etat_du_produit' ), true ) ) {
+                continue;
+            }
+            $valeur = strtolower( remove_accents( (string) $produit->get_attribute( $cle ) ) );
+            if ( preg_match( '/reconditionn|refurbish|remis a neuf/', $valeur ) ) {
+                return 'RefurbishedCondition';
+            }
+            if ( preg_match( '/occasion|used|seconde main|deja porte/', $valeur ) ) {
+                return 'UsedCondition';
+            }
+            if ( preg_match( '/abim|endommag|damag|defectu/', $valeur ) ) {
+                return 'DamagedCondition';
+            }
+            if ( preg_match( '/\bneu[fv]|\bnew\b/', $valeur ) ) {
+                return 'NewCondition';
+            }
+        }
+        return '';
     }
 
     /**
@@ -5548,7 +5949,7 @@ HTSJS;
     private function get_best_description( $post ) {
         $desc = get_post_meta( $post->ID, '_hts_meta_description', true );
         if ( ! $desc ) $desc = $this->get_schema_excerpt( $post );
-        if ( ! $desc ) $desc = wp_trim_words( htsfree_html_to_text( HTSFree_Content_Extractor::get_content( $post->ID ) ), 30, '…' ); // v1.1.18 : sans mots colles.
+        if ( ! $desc ) $desc = wp_trim_words( htsfree_html_to_text( self::contenu_pour_balisage( $post ) ), 30, '…' ); // v1.1.18 : sans mots colles ; v1.1.24 : rien d'un contenu reserve.
         return $desc ?: '';
     }
 

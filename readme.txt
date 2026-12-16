@@ -2,117 +2,135 @@
 Contributors: hacktheseo
 Tags: aeo, robots txt, indexnow, hreflang, noindex
 Requires at least: 5.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.21
+Stable tag: 1.1.24
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Connect Claude to your site. See which AI crawlers (GPTBot, ClaudeBot, PerplexityBot) read your pages. Free, runs next to your SEO plugin.
+See which AI crawlers (GPTBot, ClaudeBot, PerplexityBot) read your pages. llms.txt, AEO/GEO score, MCP for Claude. Free, next to your SEO plugin.
 
 == Description ==
 
-**[Hack The SEO](https://hacktheseo.com/wordpress-seo-plugin/)** does three things, free.
+ChatGPT, Claude and Perplexity send crawlers to websites before they answer a question. Your analytics tool does not show them: these crawlers do not run JavaScript, so a JavaScript tracker cannot see them.
 
-**It connects Claude to your site.** A read-only **MCP server** (Model Context Protocol, the standard an AI client uses to read data from a tool) lets you ask Claude about your own pages instead of clicking through screens. In the Claude app for Mac and Windows, the Hack The SEO extension for Claude makes the connection: download it from your WordPress admin, install it, and paste a key, nothing else.
+**[Hack The SEO](https://hacktheseo.com/wordpress-seo-plugin/)** is a free WordPress SEO plugin that logs them on your server. You get the list of AI crawlers that came (GPTBot, ClaudeBot, PerplexityBot and 15 others), the pages they read and the time of each visit, stored in your own database.
 
-**It shows you which AI crawlers read your pages**, which pages they read, and when. No analytics tool can tell you that.
+From there the plugin helps you work on those pages. Each one gets a GEO score that says how easy it is for an AI to quote, next to a classic Google score. A report lists the titles and meta descriptions that lose clicks in Google. The technical SEO is covered too: schema, XML sitemaps, redirects, meta tags and llms.txt.
 
-**It tells you what to fix** so those pages are worth quoting: a GEO score per page, an llms.txt file, and the whole technical SEO layer, from schema and sitemaps to redirects and meta tags.
+You can also question your site from Claude. The plugin ships a read-only **MCP server** (Model Context Protocol). In the Claude app for Mac and Windows, the Hack The SEO extension sets it up: download it from your WordPress admin, install it, paste a key.
 
-**You do not have to choose.** Hack The SEO runs next to **Yoast SEO, Rank Math, All in One SEO and SEOPress**. It detects the one you already have, then steps aside on everything that plugin already produces. Nothing is printed twice, and you configure nothing. What it adds is what none of them gives you: the AI crawler log, the GEO score, the cannibalization report.
+If you already use **Yoast SEO, Rank Math, All in One SEO or SEOPress**, keep it. Hack The SEO detects it and leaves that plugin in charge of everything it already prints, so no tag appears twice. If you decide to move later, the migration wizard copies your titles, descriptions, noindex rules, canonicals, social tags and redirects. We ran that import against the current version of all four and compared the page source before and after.
 
-**Why your analytics cannot see this.** GPTBot, ClaudeBot and PerplexityBot do not run JavaScript, so a JavaScript analytics tool never sees them. Hack The SEO reads the request on your server, before any script runs, and writes every visit into a table in your own database.
+= Your first ten minutes =
 
-= Safe to install today, on the site you already have =
+1. **Install and activate.** Your pages do not change.
+2. **Open AI visibility.** Every AI crawler visit, with the page and the time. The screen fills up on its own.
+3. **Open any post.** Two scores, one for Google and one for AI answers, and the checks it fails.
+4. **Open Titles & descriptions.** The pages whose title or description can win more clicks, the most useful first.
+5. **Connect Claude** in two steps and ask your site a question in plain words.
 
-* **Nothing leaves your site on its own.** No account, no API key, no telemetry. Out of the box the plugin makes zero outbound requests. Every request it can make is triggered by you, and listed under "External services".
-* **Nothing breaks if you uninstall.** Your redirects, metadata and settings stay in the database unless you ask for them to be deleted.
-* **Nothing slows your visitors down.** No external call in the front-end path. Scores and audits run in the admin, never on a visitor's request.
-* **Runs on the hosting your clients actually have.** PHP 7.4, WordPress 5.9, MySQL or MariaDB. No Composer, no build step.
+= Safe to install on a live site =
 
-= Everything you get, and all of it is free =
+* No account, no API key, no telemetry. The plugin makes no outbound request until you turn on a feature that needs one, and each of those is listed under "External services".
+* Uninstalling leaves your redirects, metadata and settings in the database, unless you ask for them to be deleted.
+* Scores and audits run in the admin, not while a visitor loads a page. The front end makes no external call.
+* Requirements: PHP 7.4, WordPress 5.9, MySQL or MariaDB.
 
-* **AI crawler log**: 18 user agents from OpenAI, Anthropic, Perplexity, Apple, Google, Meta, Cohere and Common Crawl, recorded server-side.
-* **Weekly report by email**: once a week, your own site tells you how many AI crawlers came, on how many pages, how many visitors arrived from an AI chat, and which broken links appeared. Sent by WordPress, from your site, to you. Opt-in.
+= What you get, free =
+
+* **AI crawler log**: 18 user agents from OpenAI, Anthropic, Perplexity, Apple, Google, Meta, Cohere and Common Crawl, recorded server-side. Share your numbers on LinkedIn or X in one click, with a ready-to-post image.
+* **Weekly report by email**: AI crawler visits, visitors arriving from an AI chat, and new broken links. Sent by your own WordPress, to you. Opt-in.
 * **[GEO score](https://hacktheseo.com/geo-score-wordpress/) per page**: generative engine optimization, also called AEO, scored out of 100 on six criteria, with the failing ones named.
-* **[Keyword cannibalization report](https://hacktheseo.com/keyword-cannibalization-wordpress/)**: cannibalization is when two of your own pages chase the same search, so Google has to pick and both lose. The report names each competing pair and what to do with it.
-* **A read-only MCP server** (Model Context Protocol): connect Claude and ask your site directly. Twelve abilities, and all twelve read.
-* **[JSON-LD schema and structured data](https://hacktheseo.com/structured-data-wordpress/)**: the hidden summary Google reads to understand a page. 60+ types, generated automatically, editable page by page. It is what makes a page eligible for rich results, also called rich snippets.
+* **[Keyword cannibalization report](https://hacktheseo.com/keyword-cannibalization-wordpress/)**: two of your own pages chasing the same search, so Google has to pick and both lose. The report names each pair and what to do with it.
+* **Titles & descriptions to review**: the pages whose Google title or meta description can win more clicks. Optional: import your Search Console export, read on your site and never sent anywhere.
+* **A read-only MCP server** for Claude and other AI clients: thirteen abilities, all read-only.
+* **[JSON-LD schema and structured data](https://hacktheseo.com/structured-data-wordpress/)**: 60+ types, generated automatically, editable page by page. It makes a page eligible for rich results (rich snippets).
 * **XML sitemaps**: sitemap index, per-type sitemaps, human-readable XSL stylesheet.
 * **[Redirects and 404 monitor](https://hacktheseo.com/404-redirects-wordpress/)**: 301s, regex rules, CSV import and export, a 404 log with one-click 404-to-redirect.
-* **Meta titles and descriptions**: the blue line and the grey text Google shows. Templates, variables, and a live SERP preview.
-* **Open Graph and Twitter Cards**: the title, text and image people see when your link is shared on social media. On every post, page and custom post type.
-* **Alt text auto-fill**: images published without alt text get one, derived from the file name, the title or the focus keyword. The audit lists the ones still missing.
-* **Canonicals, breadcrumbs, robots and noindex**: which page is the original, the trail of links back to the home page, and what you keep out of Google. Per post, per type, per category. A robots.txt editor is included.
+* **Meta titles and descriptions**: templates, variables, and a live SERP preview.
+* **Open Graph and Twitter Cards**: the title, text and image people see when your link is shared.
+* **Migration wizard**: import titles, descriptions, noindex, canonicals, social tags and redirects from Yoast SEO, Rank Math, SEOPress and All in One SEO. Details below.
+* **Alt text auto-fill**: images published without alt text get one, from the file name, the title or the focus keyword.
+* **Canonicals, breadcrumbs, robots and noindex**: per post, per type, per category. A robots.txt editor is included.
 * **[On-page audit](https://hacktheseo.com/on-page-seo-audit-tool/)** (onpage SEO): 21 checks in the editor, a Google score and an AI citability score side by side.
-* **Orphan detection**: pages with no inbound internal link are flagged in the global score, because a page nothing links to is a page nothing finds.
+* **Orphan detection**: pages with no inbound internal link are flagged in the global score.
 * **IndexNow**: ping Bing, Yandex, Naver, Seznam and Yep the moment you publish. Off until you switch it on.
-* **llms.txt**: a plain-text index of your key pages, for AI crawlers. Built from your real content, not from a template. Every page also gets a Markdown version at `/your-page.md`, the plain format an AI model reads most reliably.
+* **llms.txt**: a plain-text index of your key pages for AI crawlers, built from your real content. Every page also gets a Markdown version at `/your-page.md`.
 * **[WooCommerce](https://hacktheseo.com/woocommerce-seo/)**: product and category schema, shop-aware sitemaps.
 
 = See which AI crawlers read your pages =
 
-* Detection runs on your own server, while WordPress builds the page. No beacon, no tracking script, no external service.
-* GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Perplexity-User, Applebot, CCBot, Bytespider and seven more.
-* Every hit is written to a table in your own database, with the URL and the timestamp.
-* Human visits arriving from an AI chat are counted through the referrer, so you see the crawler and the click it eventually sent.
-* Only agents these companies really send. `Google-Extended` is a robots.txt token, not a crawler, so counting it would count nothing.
+Detection runs on your own server while WordPress builds the page: no beacon, no tracking script, no external service. Each hit is stored with its URL and time. GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, Claude-SearchBot, PerplexityBot, Perplexity-User, Applebot, CCBot, Bytespider and seven more. Visits from people who clicked a link in an AI chat are counted too.
 
-Other plugins give you a switch to block AI crawlers. This one tells you whether they came. You configure nothing: the crawlers come on their own and the screen fills up on its own. The FAQ shows how to check it today, in ten seconds.
+The plugin does not block any crawler. It records the visits and shows them to you.
 
 = Find out which of your pages are worth quoting =
 
-[GEO](https://hacktheseo.com/seo-geo-glossary/), generative engine optimization (also called AEO), is the work of making a page a generative engine can read, understand and quote. Each page is scored out of 100 on six questions:
+[GEO](https://hacktheseo.com/seo-geo-glossary/), generative engine optimization (also called AEO), is the work of making a page an AI can read, understand and quote. Each page is scored out of 100 on six questions:
 
 * Does the introduction answer the question directly?
 * Are there lists or tables a machine can parse?
-* Are there figures to quote: percentages, dates, amounts?
+* Are there figures to quote?
 * Are outside sources cited?
 * Is there an FAQ or a definition a model can lift as it stands?
 * Has the page been updated recently?
 
-The rules are plain PHP in the plugin. Open the file and read them. No model decides your score, and no API key is involved.
+The rules are plain PHP you can read. No model decides your score, and no API key is involved.
 
 = Ask your site directly, from Claude =
 
-The plugin ships a **read-only MCP server**. Connect the Claude app (with the Hack The SEO extension for Claude), Claude Code, Cursor, Windsurf or the ChatGPT desktop app, and ask instead of clicking through screens:
+Connect the Claude app, Claude Code, Cursor, Windsurf or the ChatGPT desktop app to the plugin's **read-only MCP server**, and ask:
 
 * Which published pages has no AI crawler read at all?
 * Why does this article score 38 out of 100?
 * Which of my pages compete with each other?
-* Which URLs return a 404 most often?
 
-**Twelve abilities, and all twelve read.** No write among them, and no setting that turns one on. Every call is made by a signed-in WordPress user and checks a capability, so drafts and password-protected content stay out. The connection is inbound: your client calls your site, and no third party is contacted. It needs WordPress 6.9, where the Abilities API entered core. The FAQ has the detail.
+The server exposes thirteen abilities and every one is read-only: Claude can look at your site, it cannot change it. Every call is made by a signed-in WordPress user and checks a capability, so drafts stay out. Your client calls your site, and no third party is contacted. It needs WordPress 6.9.
 
 = Already running Yoast, Rank Math, All in One SEO or SEOPress? =
 
-**Keep it. Hack The SEO installs next to it and steps aside on its own.**
+You can keep it. Hack The SEO installs next to it.
 
-The usual reason not to run two SEO plugins is duplicate output: two title tags, two canonicals, two sets of schema. This plugin is built to avoid exactly that, without you configuring anything.
+* On activation it detects the plugin in place and stops printing what that plugin handles: meta tags, canonical, schema, sitemap, breadcrumbs, robots and hreflang. It does this module by module.
+* It does not deactivate your plugin or touch its settings.
+* The Overlaps screen lists each overlap and lets you choose which plugin owns what.
 
-* **It gets out of the way, module by module.** On activation it detects the plugin in place and stops emitting what that plugin handles: meta tags, canonical, schema, sitemap, breadcrumbs, robots, and hreflang. Nothing is emitted twice.
-* **It never deactivates your plugin and never changes its settings.**
-* **What you came for works from day one.** The AI crawler log, the GEO score and the cannibalization report print nothing on the front end, so nothing can overlap.
-* **You stay in charge.** A dedicated screen lists every overlap and lets you decide which plugin owns what. Your choice always wins.
-* **And if you would rather replace than stack**, the [migration wizard](https://hacktheseo.com/documentation/wordpress-integration/) imports your meta titles and descriptions, your robots and noindex rules, your canonicals, your redirects and your schema settings. It runs as a dry run first, so you see what will be imported, counted per type, before anything is written. It never deletes the source data.
+= Migrating from Yoast SEO, Rank Math, SEOPress or All in One SEO =
 
-= Your data stays yours =
+The [migration wizard](https://hacktheseo.com/documentation/wordpress-integration/) copies years of titles, descriptions and redirects, so you migrate without retyping anything.
 
-* AI crawler data, GEO scores and audit results stay in your database. No telemetry, no phone-home, no usage statistics.
-* Outbound requests happen only when you ask for them: IndexNow pings and the opt-in form for the guide and newsletter, both idle until you use them. The weekly report is your own WordPress writing to you.
-* Read the [privacy policy](https://hacktheseo.com/privacy-policy/) if you want the long version.
+**What it imports, from all four:**
+
+* SEO titles and meta descriptions, with their variables (`%%title%%`, `%sep%`, `#post_title`) still working.
+* noindex and nofollow, canonical URLs and focus keywords, page by page.
+* Open Graph and X (Twitter) titles, descriptions and images.
+* The homepage title and description, your title separator, your Facebook page and X account.
+* noindex on category, tag, author and date archives.
+* Redirects (301, 302, 307, 308, 410) from Rank Math, Yoast SEO Premium, SEOPress PRO and All in One SEO Pro.
+* Where the plugin has them: category titles, pillar pages, Organization and LocalBusiness schema.
+
+**What protects your data:**
+
+* You see the count before anything is written.
+* The other plugin's data is read, never edited, never deleted.
+* A value you typed in Hack The SEO is never overwritten, and a second run duplicates nothing.
+* One button undoes the move.
+
+**How we checked it.** December 2026, on Yoast SEO 28.6, Rank Math 1.0.280, SEOPress 10.3 and All in One SEO 5.0.3: we typed the values in, ran the wizard, deactivated the plugin, and compared the page source before and after. 43 checks per plugin, and nothing typed was lost.
+
+**What is not imported:** site-wide title templates (a title typed on a page is kept; a page without one gets "Page title, separator, site name"), and regular-expression redirects from Yoast SEO Premium, SEOPress PRO and All in One SEO Pro. The wizard counts those, so you can add them again.
 
 = Works with the tools you already use =
 
-Tested with Elementor, Divi, Bricks, Oxygen and WPBakery: it reads the rendered page, so scores and schema see what your visitors see. Multisite compatible. Works with caching plugins and CDNs, with one honest limit: a full-page cache that answers before WordPress loads also answers before this plugin runs, so those hits are not logged.
+Tested with Elementor, Divi, Bricks, Oxygen and WPBakery: it reads the rendered page, so scores and schema see what your visitors see. Multisite compatible. The FAQ covers caching plugins and CDNs.
 
-= What this plugin will not do, and will not pretend to =
+= What this plugin does not do =
 
-* It does not promise you a ranking or a position. Nobody can, and anyone who does is selling something.
-* It does not write your content for you, suggest internal links, or track your rankings.
-* It does not make you "visible in ChatGPT" by dropping an llms.txt on your server. That claim has no evidence behind it.
-* It does not block AI crawlers. It measures them.
+* It does not promise a ranking or a position. No plugin can.
+* It does not write content, suggest internal links or track rankings.
+* It does not claim that an llms.txt file makes you "visible in ChatGPT". There is no evidence for that.
+* It does not block AI crawlers. It only records their visits.
 
 = Useful links =
 
@@ -121,6 +139,7 @@ Tested with Elementor, Divi, Bricks, Oxygen and WPBakery: it reads the rendered 
 * [SEO and GEO glossary](https://hacktheseo.com/seo-geo-glossary/), 100+ terms defined
 * [Free SEO audit](https://hacktheseo.com/free-seo-audit/)
 * [Blog](https://hacktheseo.com/blog/)
+* [Privacy policy](https://hacktheseo.com/privacy-policy/)
 * [Support](https://wordpress.org/support/plugin/hack-the-seo/)
 * [Contact us](https://hacktheseo.com/contact/)
 
@@ -182,7 +201,7 @@ The content performance module counts views, reading time and scroll depth for y
 = After activation =
 
 1. Open the **Hack The SEO** menu. The "First steps" checklist adapts to what your site still needs and disappears once you are done.
-2. Already running another SEO plugin? Nothing to do: Hack The SEO detected it and stepped aside. The **Compatibility** screen shows you who handles what.
+2. Already running another SEO plugin? Nothing to do: Hack The SEO detected it and stepped aside. The **Overlaps** screen shows you who handles what.
 3. Want to replace it instead? Run the **Migration** screen **before** deactivating it. Import first, deactivate second.
 4. Check **Health** to confirm your sitemap and schema are being served correctly.
 5. Submit `/sitemap.xml` to Google Search Console.
@@ -236,7 +255,7 @@ Two things are required, and the screen tells you if either is missing: WordPres
 
 = What can an AI agent read, and can it change anything? =
 
-It can read twelve things and change nothing. There is no write among the twelve abilities, and no setting that turns one on.
+It can read thirteen things and change nothing. There is no write among the thirteen abilities, and no setting that turns one on.
 
 It reads: AI crawler activity three ways (totals per bot, the detail page by page including the pages no crawler has touched, and the day-by-day timeline), a page's GEO, on-page and meta scores, the site-wide score distribution, the competing-pages report, your redirect rules, your 404 log, your `llms.txt`, the Markdown of any page, and the health check.
 
@@ -246,7 +265,7 @@ Every call is made by a signed-in WordPress user and checks a capability: admini
 
 The Model Context Protocol is the open standard an AI client uses to read data from a tool, instead of you copying and pasting it. WordPress 6.9 brought the Abilities API into core, and this plugin builds a read-only MCP server on top of it at `/wp-json/htsfree/v1/mcp`.
 
-Twelve abilities, and all twelve read. Connect the Claude app or Claude Code and ask about your own site: which published pages no AI crawler has read, why an article scores 38 out of 100, which of your pages compete with each other. The connection is inbound, so your client calls your site and no third party is contacted. Below WordPress 6.9 the server simply does not register.
+It exposes thirteen abilities and every one is read-only. Connect the Claude app or Claude Code and ask about your own site: which published pages no AI crawler has read, why an article scores 38 out of 100, which of your pages compete with each other. The connection is inbound, so your client calls your site and no third party is contacted. Below WordPress 6.9 the server simply does not register.
 
 = Does the MCP server send my data to OpenAI or Anthropic? =
 
@@ -306,9 +325,22 @@ The XML sitemap at `/sitemap.xml` is what you submit to Google Search Console, a
 
 = How do I switch from Yoast SEO, Rank Math, All in One SEO or SEOPress? =
 
-You do not have to: the plugin runs next to them. But if you want to, install Hack The SEO **while the other plugin is still active**, open the Migration screen, and run the import. It reads meta titles and descriptions, meta robots, canonical URLs, focus keywords, cornerstone/pillar flags, redirects and Open Graph fields. If the previous plugin emitted its schema through the theme or a page builder rather than storing it, the wizard parses your rendered homepage to recover Organization and LocalBusiness data.
+You do not have to: the plugin runs next to them. If you want to, it takes four steps.
 
-Then verify a few pages, then deactivate the other plugin. Import first, deactivate second, in that order. The wizard never deletes the source data, so the move is reversible.
+1. Install Hack The SEO **while the other plugin is still active**.
+2. Open **Migration**. The wizard shows what it found, counted per type. Start the import.
+3. Check a few pages. Nothing has changed on them yet: the other plugin still prints the tags.
+4. Deactivate the other plugin, from the wizard or from the Plugins screen. Hack The SEO now prints the same tags.
+
+Always import before you deactivate.
+
+It copies SEO titles and meta descriptions with their variables, noindex and nofollow, canonical URLs, focus keywords, Open Graph and X (Twitter) fields, the homepage title and description, the title separator, the noindex set on category, tag, author and date archives, your Facebook page and X account, and redirects. Category titles, pillar pages and Organization or LocalBusiness schema come too where the other plugin has them. If that plugin printed its schema through the theme or a page builder rather than storing it, the wizard reads your rendered homepage to recover it.
+
+The wizard never edits or deletes the other plugin's data, never overwrites a value you typed in Hack The SEO, and one button undoes the move. Site-wide title templates and regular-expression redirects from Yoast SEO Premium, SEOPress PRO and All in One SEO Pro are not copied; the wizard says how many redirects it left out.
+
+= Does the import from Yoast, Rank Math, SEOPress or All in One SEO really keep my tags? =
+
+Yes. We tested it. In December 2026 we typed titles, descriptions, noindex rules, canonicals, social tags and archive settings into Yoast SEO 28.6, Rank Math 1.0.280, SEOPress 10.3 and All in One SEO 5.0.3, ran the wizard, deactivated each plugin, and compared the page source before and after on eleven pages: 43 checks per plugin, and nothing that had been typed was lost. Redirects answered with the same code and the same destination.
 
 = Will it slow down my site? =
 
@@ -410,21 +442,63 @@ The free version is not a trial and does not expire. If you ever move to the com
 
 == Screenshots ==
 
-1. AI visibility: every visit from GPTBot, ClaudeBot, PerplexityBot and 15 other AI agents, measured server-side, page by page.
-2. SEO dashboard: module status, site health, SEO score, GEO score and AI crawler activity at a glance.
-3. Keyword cannibalization report: pages competing on the same keyword, with a recommended action for every pair.
-4. On-page SEO panel in the editor: a Google score and an AI citability score, meta title and description, and 21 checks.
-5. Every issue on your site, ranked: pages under 50, 404s, competing groups, images without alt, each with its fix.
-6. Overlaps: the plugin detected Yoast and stepped aside. Every overlap listed, and who owns what, module by module.
-7. Migration wizard: import meta, redirects and schema from Yoast SEO, Rank Math, All in One SEO or SEOPress.
-8. Schema JSON-LD settings: 60+ schema types generated automatically, configurable per page.
-9. Redirects and 404 log: 301 redirects, regex rules, CSV import and export, one-click 404-to-redirect.
-10. XML sitemap: sitemap index, per-type sitemaps and a human-readable XSL stylesheet.
-11. Health check: sitemap, schema and canonical verified against your rendered HTML.
-12. AI connection: two steps to connect Claude to your site. One button creates the WordPress application password and prints the line to paste into your AI client.
-13. The twelve read-only tools, what each one returns, and the minimum WordPress role it requires. There is no write among them.
+1. AI visibility: AI crawler visits recorded on your server, visits that came from an AI chat, and the daily trend.
+2. The pages AI assistants read most, the visits by robot (ChatGPT, Claude, Perplexity and others) and the errors they hit.
+3. The panel under each post: a Google score, an AI citability score, the checks that fail, and the title and description.
+4. Titles & descriptions: the pages whose Google title or description can win more clicks, with the reason for each.
+5. AI connection: the thirteen read-only tools an AI assistant such as Claude can use on your site.
+6. Competing pages: groups of your own pages that target the same search.
+7. Actions: every page that needs work, sorted, with what to fix.
+8. Overlaps: Yoast SEO is active, so Hack The SEO leaves it the outputs it already handles. You can change each one.
+9. Migration wizard: what will be copied from Yoast SEO, counted before anything is written.
+10. Missing pages: the 404 errors visitors and robots hit, with a redirect one click away.
+11. Health: sitemap, schema, meta tags, redirects and robots rules checked on your site.
 
 == Changelog ==
+
+= 1.1.24 =
+* Added: a Titles & descriptions screen. It lists the published pages whose Google title or meta description can win more clicks, the most useful first: titles too short or too long, duplicates, missing descriptions, and a declared keyword missing from the title. It works without any connection.
+* Added: you can import your Search Console export (the ZIP file Google gives you, or a CSV). The file is read on your site and discarded; only the figures per page are kept, and nothing is sent anywhere. The list then also shows the pages Google displays but people skip, the main search of each page, and the searches that have no page of their own. A button deletes the imported data.
+* Added: the SEO panel shows the imported Google figures of the page (views, clicks, position, main searches) under the focus keyword.
+* Added: a thirteenth read-only tool for AI assistants, "Titles and descriptions to review".
+* Added: share what AI crawlers read on your site. A card on the AI visits screen drafts a post with your own numbers, opens LinkedIn or X with it, copies it, or downloads a ready-to-post image. Nothing is sent from your site: the buttons are links you choose to follow, and the image is drawn in your browser.
+* Added: a small "What is new" card on the plugin dashboard, at most once a month, never in the first two weeks, never at the same time as another request from the plugin. "Got it" closes it, and a box turns it off for good.
+* Changed: the page score no longer invents a keyword from the title. The keyword checks use the keyword you declared (Hack The SEO, Rank Math, Yoast or SEOPress) or the main search imported from Search Console. With neither, they are left out of the score instead of giving free points, and the panel says why. Accents no longer make a keyword look missing.
+* Changed: robots.txt no longer blocks /wp-content/cache/. Some optimisation plugins serve the page styles and scripts from that folder, and Google needs them to see the page.
+* Fix: editing or re-enabling a redirect can no longer create a loop. The homepage is never chosen as an automatic redirect target.
+* Fix: the 404 log keeps its most useful entries when it is full, and pages served outside WordPress (shop vendor pages, private content) are no longer logged as 404.
+* Changed: the 404 list shows the real missing pages, and only those. A page counts as real when a link on your site or on another site leads to it, when Google or Bing ask for it, when an AI assistant asks for it several times, or when visitors come back to it. Bursts of addresses tried by security scanners are left out, and "Show all" still lists everything. Before, the list only kept pages linked from your own site, so the old pages Google keeps asking for never appeared.
+* Changed: the Plans menu entry is now called "Automate my SEO" and stands out in the menu.
+* Changed: the "Automate my SEO" screen is rewritten: what the paid plans do today, week by week, with the current plans and prices.
+* Fix: CSV redirect import now handles files of more than 2,000 lines, in batches. The redirect list loads 100 rules at a time, with a search.
+* Fix: the migration wizard copies more, checked against the current versions of all four plugins. From Rank Math and SEOPress: the noindex set on author, date and tag archives, and your Facebook page and X account. From All in One SEO: titles built with its tags, focus keyphrases, pillar pages, social fields, the homepage description and the archive settings. From SEOPress: the homepage description and the X card fields. It also says how many Yoast SEO Premium or SEOPress PRO redirect rules it could not take over.
+* Fix: a plain hyphen chosen as title separator stays a hyphen on pages without a custom title, as it was in Yoast SEO, Rank Math, SEOPress and All in One SEO.
+* Fix: the business types in Settings > Structured data now follow the site language (they were always shown in French).
+* Fix: the robot count in the post editor panel says "AI" on English sites instead of "IA".
+* Improvement: /llms.txt answers at once after a content change. The last ready version is served while the new one is built in the background, so tools with a short timeout, such as the llms.txt audit in PageSpeed Insights, no longer give up. A page that leaves the file (private, draft, trash, password, noindex) is removed at once.
+* Fix: downloading the Claude extension no longer stalls on hosts that compress every response.
+* Fix: the migration wizard imports Yoast category titles and descriptions, reads the Yoast title separator correctly, says how many Rank Math or All in One SEO redirect rules could not be taken over, and does not offer to deactivate the old plugin when that would change your page addresses.
+* Fix: pages hidden from Google no longer appear in the duplicate-topic (cannibalization) analysis.
+* Fix: the site score counts the structured data actually served, including by another plugin, and warns when the site is hidden from search engines. The Health screen no longer reports a duplicate-topic scan older than 30 days as up to date.
+* Fix: cache purge after a permalink change also works with LiteSpeed Cache.
+* Fix: the sitemap only lists content types and taxonomies that can be opened on the site. A type whose plugin was deactivated, or that has no public page, no longer sends Google addresses that do not open. Your sitemap settings are kept.
+* Fix: the Health screen no longer shows the duplicate-topic check as fine when it has never been run.
+* Fix: no more PHP deprecation notices in the debug log on every admin page with WordPress 6.9 and PHP 8.1 or later.
+* Security: hardened the public files the plugin builds (sitemap, llms.txt, Markdown pages, structured data), reading-time tracking and several admin requests.
+
+= 1.1.23 =
+* Tested with WordPress 7.2: the admin screens, the twelve read-only tools for AI assistants, the "Explore with AI" block and the media library, on PHP 7.4, 8.3, 8.5 and 8.6.
+* Fix: building llms.txt no longer stops with an error on servers without the PHP mbstring extension, on WordPress versions older than 7.1.
+
+= 1.1.22 =
+* Changed: the Plans screen now shows the current offers, the same as hacktheseo.com/pricing: Ultra at 249 euros a month excl. VAT, and the SEO GEO Pilot on quote. The Pro plan is no longer sold, so it is gone from every screen, and no struck-through price is shown any more. The menu entry is now called Plans.
+* Fix: no rating or review is added to your business (Organization, LocalBusiness, Restaurant) any more. Google ignores ratings that a business publishes about itself and can penalize them. Ratings on products, recipes, books, software, courses and films are kept.
+* Fix: the homepage import no longer turns on a rating for your business.
+* Fix: a rating you type is only sent to Google with its real number of reviews. Before, an empty number became "1 review". On WooCommerce products, the real customer reviews come first. When a rating is not sent, the Schema panel says why and what to fill in. Courses and recipes get the missing review count field.
+* Fix: a product reference (SKU) made of 8 to 14 digits is no longer sent as a barcode (GTIN). The Product schema now has its own Barcode (GTIN, EAN, UPC) field, next to the Reference (SKU, MPN) field. A barcode, typed there or taken from WooCommerce, is only sent when its check digit is right. Otherwise the Schema panel says why. If your reference looks like a barcode, the panel tells you to also enter it in the Barcode field.
+* Fix: the GEO score tool for AI assistants now gives the real score of the page, computed from the SEO panel checks. Before, it always answered that the page had no score yet. For WooCommerce products, it says clearly that the score is not available and why.
+* Removed: the "Receive alerts by email" box on the Health screen. Without a scheduled task, the email was only sent during a check you started yourself on that screen. Problems stay visible on the Health screen and in the log.
+* Removed: the Google example card on the dashboard and on the AI Analytics screen. It showed example figures for a Search Console connection that the free plugin does not have.
 
 = 1.1.21 =
 * Fix: the Claude app tab now gives the install steps that work everywhere: in the Claude app, open Settings, then Extensions, and drag the downloaded file in. Double-clicking the file did not always open the app.
@@ -432,136 +506,18 @@ The free version is not a trial and does not expire. If you ever move to the com
 * Added: Copy buttons next to the connection address and the key, so the long key is copied in full.
 * Changed: each site now gets its own Claude extension, named after the site, for example "Hack The SEO (example.com)". Before, the extension of a second site replaced the first one in Claude. If you installed it before, remove the old "Hack The SEO" entry in Claude once the new one is in.
 
-= 1.1.20 =
-* Security: hardened redirect rules. Updating is recommended.
-* Added: the AI connection screen now opens on a "Claude app" tab, for the Claude desktop app on Mac and Windows. Its button downloads the Hack The SEO extension for Claude, made for your site with its address already filled in: double-click it, click Install, and paste the key when Claude asks for it. Nothing else to install, no terminal, and it works with your usual Claude account.
-* Changed: features that need a recent WordPress (the MCP server needs 6.9) are now called through one guarded helper. Nothing changes on older WordPress versions, where those features stay off as before.
-* Changed: every database query and request parameter now follows the WordPress coding standards. Plugin Check, the official review tool, reports no error and no code warning.
-* Fix: the "Claude Desktop" tab is gone. The block it asked you to paste in Claude Desktop's configuration file was ignored by the app, which only accepts servers it starts itself, so the connection never appeared. The new Claude app tab replaces it.
-
-= 1.1.19 =
-* Added: the weekly report is now a real report. An HTML email with your key figures compared with the previous week, the AI crawlers that came, the pages they read the most and one tip for the week. It still comes from your own site, with a plain-text version and no remote image.
-* Added: send the weekly report to up to 5 more people, such as a client or a partner. Each one gets their own unsubscribe link and never sees your dashboard link. You can preview the report in your browser and send yourself a test from the settings.
-* Added: the setup assistant now offers the weekly report and the "Explore with AI" buttons, both ticked, before you save. Nothing is switched on if you untick them, and a choice you already made is never changed.
-* Added: the weekly report now shows your site at a glance: how many pages score 80 or more, 50 to 79 and under 50, the pages AI crawlers have not read for 30 days, the new pages they found, and up to three pages they read this week whose score is low.
-* Added: the people you add receive the report even if you unsubscribe yourself, and their copy ends with a link to get the same report for their own site.
-* Added: the setup assistant offers, unticked, to send you GEO tips by email, starting with the guide to get quoted by AI assistants. No spam.
-* Changed: the guide offer on the AI visits screen now sits at the top, with a "Not interested" button that removes it for good.
-* Fix: the review request's button text is now white, and its coloured band reaches the right edge of the notice.
-* Fix: when another redirect plugin is active, the rules copied from it are left to it again, as they were before 1.1.18. Since 1.1.18, copies made by older versions were served by Hack The SEO, with the old target, even after you changed or deleted them in that plugin. Rules you import from a CSV file are now labelled [csv] and stay with Hack The SEO.
-* Changed: the review request now comes right after your first weekly report, once, and can be dismissed.
-* Fix: a product or page recreated, restored from the trash or published at an address that was redirected when an older content left it is no longer hidden by that redirect: the redirect is switched off, and stays visible on the Redirects screen.
-* Fix: a redirect you created yourself, or imported from your previous plugin, is never replaced by an automatic redirect anymore.
-* Fix: after switching from Hack The SEO Pro, the redirects it created to merge two competing pages are applied again. They were kept but never applied.
-* Fix: importing from Yoast, Rank Math, AIOSEO or SEOPress keeps title variables (category, date, custom fields) and accented canonical URLs intact. Values damaged by an earlier import are repaired automatically, once, from the values your previous plugin still stores; a value you edited yourself is never touched, and the import assistant lets you restore the previous values.
-* Fix: when your previous SEO plugin is only found through the data it left in the database (it is no longer active or installed), the "Deactivate the previous SEO plugin" step now says so instead of offering to deactivate it and showing "Unrecognized plugin".
-* Changed: settings left by Hack The SEO Pro are no longer taken over silently. They are listed in a notice and on the SEO settings screen, and the ones that change your URLs or what Google indexes wait for your decision unless the Pro version was active just before.
-* Added: an option to remove the base (/product/) from product URLs, off by default. Before it switches on, every product is checked: a product whose short address is already used by a page, a post, a category or WordPress itself keeps its base. Old addresses are redirected (301), a few products are opened to confirm they answer, and the option switches itself back off if one does not.
-* Added: a "Shop addresses" section in the SEO settings shows your product and product category bases, links to Settings > Permalinks where you change them, and explains what a change does.
-* Added: before you deactivate the plugin, the Plugins screen tells you how many short addresses and redirects will stop working, and lets you download them for your .htaccess file or for the Redirection plugin.
-* Fix: llms.txt, llms-full.txt and the sitemap are rebuilt as soon as your permalinks, WooCommerce bases or base removal settings change. They could list old addresses, some of them missing, for up to a week.
-* Fix: in structured data, the address of a product category keeps its final slash, so search engines no longer hit a redirect.
-* Fix: a category whose short address is already used by a page, or by a category of another type with the same name, keeps its base instead of pointing to that page.
-* Added: a free 20-minute video call with Eric from Hack The SEO, offered once your site is set up and at the bottom of your own weekly report (never in the copies sent to the people you add). It is a plain link: nothing is sent from your site.
-
-= 1.1.18 =
-* Security: hardened the AI connection, redirects, sitemaps and llms-full.txt. Updating is recommended.
-* Fix: a redirect to another domain that keeps the same path (a domain change) was refused as a loop. It now works, including regex rules.
-* Fix: the migration assistant now reads redirects where Yoast Premium, SEOPress and AIOSEO actually store them, imports AIOSEO titles and descriptions from its own table, keeps the anchors of regex rules imported from Rank Math or Redirection so they fire, and no longer reports as imported the settings nothing uses. Rolling it back only removes what it imported, and hands the output back to your other SEO plugin.
-* Fix: a CSV file separated by semicolons or tabs, or without a header row, is imported in full, and encoded characters in regex targets are kept. A trashed WooCommerce product now redirects to its product category instead of returning 410. Editing a rule checks it like a new one, and "Fix" on a redirect chain points the first rule at the final page instead of deleting it.
-* Fix: titles. Variables imported from Yoast, Rank Math, SEOPress or AIOSEO (%%sitetitle%%, %%currentyear%%, #site_title and others) are resolved, including in category titles and social titles. A title is never output empty, the long titles you write are no longer cut at 60 characters, and %%page%% is empty on the first page.
-* Fix: the home page description applies when your home page is a static page, and the WooCommerce Shop page uses the title and description set on it. Page 2 and beyond of a split post declare their own canonical URL, and paginated archives show "Page N" in their title with a matching og:url.
-* Fix: automatic image alt text no longer removes backslashes from your content and no longer adds a second alt attribute.
-* Fix: meta descriptions, FAQ answers and llms-full.txt no longer glue together the words of neighbouring blocks. llms-full.txt keeps your headings and lists. llms.txt no longer leaves out content older than 12 months, keeps the same order on every generation, keeps parentheses in titles and no longer cuts German words.
-* Fix: llms.txt, llms-full.txt and the Markdown version of your pages now follow maintenance and coming-soon mode (Maintenance, LightStart, Under Construction, SeedProd, Elementor): visitors get your maintenance page, and logged-in editors keep access. Forms are left out of the Markdown version, llms.txt no longer shows an empty Resources heading, it updates as soon as you change your site's search engine visibility, and browsers keep it one hour instead of one day.
-* Changed: llms.txt and llms-full.txt now list the pages of your main menu first, in menu order (up to 25 pages in llms.txt), then the pages found by their address (about, contact, pricing...). Service and offer pages were missing from llms.txt. With a block theme, the links of the header navigation are used.
-* Fix: structured data. A FAQ is generated only when the content has a FAQ section. Out-of-stock and backorder products are declared as such, with the price your customers see. No return policy is declared unless you set one. No duplicate Recipe next to a recipe plugin. Your business is one entity, typed LocalBusiness only when it has an address and opening hours. Site names with an apostrophe or an ampersand come out right, and the structured data of WooCommerce and other plugins is no longer removed.
-* Fix: sitemaps and robots. Product categories whose products sit in sub-categories are no longer set to noindex. Polylang category sitemaps list every language. Cart, checkout and account pages are left out. A site set to discourage search engines keeps its noindex everywhere and serves no sitemap and no IndexNow ping. Viewing a page no longer removes a noindex you set, saving the Indexing tab no longer freezes the generated robots.txt, and robots.txt and llms.txt announce the sitemap your site really serves.
-* Fix: AI crawler visits to the Markdown version of your pages are now counted, and an OAI-SearchBot visit is no longer hidden by a GPTBot visit in the same hour.
-* Fix: the weekly report was switched off when an email security scanner opened its unsubscribe link. The link now asks for confirmation, and the email supports one-click unsubscribe from your mail app.
-* Fix: multisite. Network activation and deactivation now cover every site, and the migration assistant respects plugins activated for the whole network.
-* Fix: the health check no longer reports failures when another SEO plugin handles the output, and no longer says a test was paused. Confirmation buttons, the block editor blocks and the plugin's hidden screens are now translated and titled. The "not a duplicate" button on a group of competing pages works again.
-* Performance: the plugin's settings are loaded in one database query instead of about thirty on each page (WordPress 6.4 and later), and viewing a page with a FAQ no longer writes to the database.
-* Changed: the bundled MCP library no longer adds its generic default server next to the plugin's own. Your AI connection is unchanged.
-
-= 1.1.17 =
-* Fix: the one-time robots.txt clean-up now checks that your file was written by the plugin before removing its /wp-includes/ and /wp-content/plugins/ rules. A robots.txt you wrote or pasted yourself is left exactly as it is.
-* Fix: links in the Business identity card (areas of expertise, founders) are no longer broken when you save. A Wikipedia or LinkedIn address with accents lost its encoded characters and pointed to a page that does not exist. It is now kept as you pasted it.
-* Fix: a company number is declared as a French SIREN or SIRET, with a link to its official record, only when it is written like one and its check digit is valid. A Brazilian, Swiss or US number with 9 or 14 digits was taken for a SIREN.
-* Added: the robots.txt editor now warns you as you type when a blank line separates a User-agent from its rules, as announced in 1.1.14.
-
-= 1.1.16 =
-* Security: hardened the Markdown version of your pages. Updating is recommended.
-* Changed: paginated archive pages (/page/2/, /page/3/ and so on) now declare their own canonical URL instead of pointing to the first page, and are no longer set to noindex by default, as Google recommends: they are the pages that lead to your older posts and products. If your site still had the plugin's default, it is updated once; a choice you made yourself in the Robots settings stays as it is.
-
-= 1.1.15 =
-* Added: "Explore with AI" buttons that open your post in ChatGPT, Claude, Perplexity, Google AI Mode or Le Chat, with a ready-made request to summarise it and cite your site. Add the "Explore with AI" block or the [htsfree_ai_explore] shortcode, or show them on every post from the SEO settings. Nothing appears until you choose to. The buttons use your theme's font and colours, adapt to mobile and dark themes, and stay out of your Markdown pages and feeds. An optional "Generated by Hack The SEO" line is off by default.
-* Added: a "Business identity" card in the SEO settings (legal name, other brand names, SIREN or SIRET, VAT number, founding year, tagline, Wikidata page, founders, areas of expertise). It feeds your Organization structured data and the "About" section of your llms.txt. A French SIREN adds a link to your official record on annuaire-entreprises.data.gouv.fr, and an area of expertise can point to its Wikipedia page ("SEO | https://...").
-* Fix: your X account was output without its "@", so X linked the card to no account. It is now always "@account", and a profile address (x.com/account) is accepted.
-* Fix: a post whose structured data type is BlogPosting or NewsArticle published two unconnected descriptions of the same page. There is now one. Tutorials whose headings start with "Étape 1" are recognised, and their steps no longer carry raw line breaks, tabs, words cut in half or "[&hellip;]". The post author keeps the same identity from one page to the next.
-* Changed: the link to each page's Markdown version is now also in the page's HTML head, not only in the HTTP headers.
-
-= 1.1.14 =
-* Fix: the generated robots.txt blocked /wp-includes/ and /wp-content/plugins/, which is where jQuery and the CSS and JavaScript of your plugins and page builder live. Google then renders your pages without their styles or scripts. Both rules are gone, and your existing robots.txt is cleaned once, on the first page load after the update, if those two lines are still exactly as the plugin wrote them.
-* Fix: the generated robots.txt had blank lines in the middle of its rules. Some crawlers stop reading a group at the first blank line: measured with Python's standard robots.txt reader, only the /wp-admin/ rule was applied, and your search results and feeds were open to crawling. The rules now sit in one unbroken group, and the robots.txt editor warns you if you add a blank line inside a group.
-* Changed: the robots.txt now names the AI crawlers it allows (GPTBot, ClaudeBot, PerplexityBot and others) in the main group. They get exactly the rights they had before, since they were already allowed, and follow the same rules as every other crawler. AI visibility audit tools reading your file now see plainly that you welcome them. A robots.txt you edited yourself, for instance with a group of your own, is not reorganised.
-* Changed: llms.txt now links to the Markdown version of your pages and posts (for example /contact.md), which the plugin already serves for AI tools. Each Markdown page points search engines to the normal page with a canonical header, so the normal page remains the one indexed and cited.
-* Added: llms.txt now introduces your business in an "About" section (founding date, tagline, expertise, address, phone, email, social profiles), taken from your Organization structured data settings, and lists your privacy policy and legal notice in a "Legal" section when those pages are indexable. Only the fields you filled in appear.
-* Fix: llms.txt no longer links to your RSS feed, which the generated robots.txt disallows, and it announces the sitemap your site actually serves (Yoast's or Rank Math's when active). Page descriptions no longer glue the words of two neighbouring blocks together, and your home page no longer gets a list of post titles as its description: it takes your site tagline. The file now carries a Last-Modified date.
-
-= 1.1.13 =
-* Fix: the generated robots.txt offered "Claude-Web" and "anthropic-ai" as the Anthropic crawlers to block. Neither name appears in Anthropic's crawler documentation, which lists ClaudeBot, Claude-User and Claude-SearchBot, so uncommenting those lines blocked nothing on Anthropic's side. The list also missed Meta and Amazon. It now offers the names in use at OpenAI, Anthropic, Perplexity, Google, Apple, Meta, Amazon, ByteDance and Common Crawl.
-* Your existing robots.txt is upgraded once, on the first page load after the update. Only the commented list is replaced; every other line stays exactly as it was. If you had already uncommented some of those lines, your file is left alone: a rule you switched on is yours to review. Nothing is blocked by default, before or after.
-
-= 1.1.12 =
-* Changed: the guide offer now appears on the dashboard from day one, instead of waiting a week. It showed up straight away on the AI crawlers screen only, so anyone who never opened that screen saw nothing for seven days. Every other screen is unchanged, and so is every way of saying no: "Not now" still silences it for fifteen days, "Do not show this again" still ends it for good, and it still steps aside when the review request is due.
-
-= 1.1.11 =
-* Changed: the milestone card now looks like the rest of the plugin. It used the amber of a warning, which made a piece of good news read like a problem. Same violet as everything else, and half the words: the sentences said in three lines what the screen underneath already shows.
-
-= 1.1.10 =
-* Fix: saying "Not now" to the guide offer now silences it on the AI crawlers screen too, for the same fifteen days it already applied everywhere else. It used to quiet only the floating card, so the offer sitting inside that screen came back on every single visit: a refusal counted for one surface out of two, and nothing told you so.
-* Fix: the "How to check right now" box gave you a curl command pointing at your home page. On a default WordPress install the home page lists your posts, and detection only runs on a single post or page, so the command recorded nothing: you followed the instruction on the first screen after activation and concluded the module was broken. It now points at your most recent published content.
-
-= 1.1.9 =
-* Added: the AI connection screen now says what the connection is for before asking you to create a key. It opened on "Step 1, create your key", which is a set of instructions for something it had never named. Three tiles now answer it in a line each: ask a question about your own site instead of hunting for the answer, get your own figures rather than general advice, and nothing can be changed because every tool on the connection is read-only.
-* Added: the same screen now walks you through it, tool by tool. Pick yours from Claude Code, Claude Desktop, Cursor, Windsurf and ChatGPT, and you get its line, three numbered steps and how to tell it worked. Before, every tool's instructions were stacked on the same page and you read the other four before finding yours.
-* Fix: the screen said ChatGPT could not use this connection. That was wrong. The ChatGPT desktop app does accept a key carried in a header, in its own configuration file, and it now has its own block and its own steps like every other tool. What is true, and the screen now says so on the first step, is that this does not work on chatgpt.com in a browser.
-* Changed: the Claude Code line now registers your site for your whole account rather than for the single folder the command was typed in. Run from anywhere else, the old line left Claude Code answering that no server was configured, with nothing to explain why.
-* Changed: the guide is now offered on the AI crawlers screen itself, under the figures, from the day you install the plugin. The floating card that carried the offer waits a week before it appears, so on a fresh install the only place it showed up was the first-steps list, which is not where the question comes up. The card keeps every other screen; it simply stops competing with the offer now sitting inside this one.
-* Changed: once you have asked for the guide, or said you do not want it, the offer disappears everywhere, the first-steps list included. That step used to stay struck through for good. A completed setup step is worth showing; an offer already taken up is just a line that never goes away.
-* Fix: two pages with nothing in common were reported as competing for the same keyword. WordPress stores a curly apostrophe, a dash or French quotation marks as a code rather than as the character itself, and the comparison was reading those codes as if they were words. Two French pages both containing an accent and a pair of quotation marks therefore shared three invented words, which was enough to pair them. Worse, an accented word was cut in two and vanished from the comparison entirely. Pairs already recorded this way are removed once, on update, unless you had already decided something about them, in which case your decision is kept.
-* Added: the AI crawler figures are now split by what each robot came for. A robot collecting text to train a model, a robot feeding a search index, and a robot fetching the page right now to answer somebody's question are three different things, and only the last can put you in an answer a visitor reads. Measured on two unrelated sites, the purposes that answer nobody accounted for about nine tenths of the total, so a single total invited the conclusion that your AI visibility was ten times what it is. The total is unchanged and still there; the split sits beside it, and hits from a robot we cannot identify are counted separately instead of being spread across the three.
-* Added: the first-steps card now has a step for the guide. Its button opens the form in a dialog box rather than sending you to another screen, and a grey "Mark as done" next to it puts the step away for anyone who is not interested. The step disappears entirely for anyone who has asked not to be offered the guide again.
-* Changed: both cards now use the full width of the screen, like every other notice in the admin. They were capped at 760 pixels and floated in the middle of a wide screen. The text itself is still capped, at around 65 characters a line, because that is what makes it readable.
-* Changed: the "Leave a review" button keeps its white, bold label whatever the rest of the admin does to links.
-
-= 1.1.8 =
-* Fix: two different cards could ask you for something on the same screen. The card offering the guide and the one asking for a review used the same rule about where to appear, with nothing deciding between them, so the day you crossed a milestone both turned up one under the other. Two requests stacked are not two chances, they are two refusals. Only one appears now, and the review goes first: it only fires on a milestone you actually reached, once, and it goes stale, while the other card has every other page to itself.
-* Changed: the card offering the guide now starts on the AI crawlers screen. That screen shows you what GPTBot and ClaudeBot did on your site, and the guide answers the question that screen just raised; anywhere else it interrupts something unrelated. If you do not go there, it appears everywhere after three plugin screens, so nothing is lost by not visiting it.
-* Changed: both cards were redrawn. The guide carries a white-paper cover and the indigo the plugin uses everywhere it talks about AI visibility; the review request carries the amber of its own stars. They no longer look like a WordPress error message, and you can tell which is which before reading either.
-* Changed: the guide card's send button no longer looks broken while it waits. It stays dimmed until you tick the consent box, then lights up, instead of sitting there greyed out with nothing saying why.
-* Fix: the review card's button showed blue text on a blue background on some setups, because a link rule from the admin overrode the button's own colour. Its label is white in every state now.
-
-= 1.1.7 =
-* Fix: the author profile screen was written in English and could not be translated. Eleven field labels, from "Job Title" to "GitHub URL", were fixed in the code rather than passed through the translation system, so a French, German, Spanish, Italian or Brazilian site showed an English form. It went unnoticed while few people found that screen; the new first-steps card now sends you there on purpose, from a step written in your own language. The labels are translated in all five languages.
-* Changed: the interface is fully translated again in French, German, Spanish, Italian and Brazilian Portuguese, including everything added by the new first-steps card.
-
-= 1.1.6 =
-* Changed: the first-run experience has been rebuilt. Until now the dashboard offered a banner and a card that proposed the same thing, one above the other, and the card itself held nothing but a button. There is one call to action at a time, and the card is now the list of what is left to do: a progress bar, a count, one line per step with what it is for and a button that takes you there, and the line struck through once it is done.
-* Fix: one of those steps said to add your logo and your social profiles, and sent you to a screen that has no logo field. The logo comes from your theme, not from this plugin. The step now describes what the screen actually offers.
-* Changed: the end of the setup no longer runs everything together. The block listing what is already active has room to breathe, and the line that offers to analyse your pages no longer touches it.
-* Changed: the card offering the guide appeared under the last button, and only after you pressed Save, so it arrived by surprise once the page was already finished. It now sits in the flow of the recap, and the button that ends the setup is the last thing on the page again.
-
-= 1.1.5 =
-* Changed: the line under the form said your address went to hacktheseo.com and Klaviyo, and that nothing else was sent. It meant the request carries nothing but your address, no site address and no measurement, and it is written that way on this page where the six fields are listed just above. Under a box that offers a newsletter, read quickly, it says the opposite: that we will not write to you again. It now names the two services and stops there, and the detail stays one click away in the privacy policy.
-* Changed: the card can now be turned down two ways. "Not now" hides it for fifteen days instead of sixty. "Do not show this again" hides it for good. In both cases the form stays where you can find it, at the bottom of the Settings screen, because turning down an interruption is not the same as giving up the guide.
-* Fix: the link to the privacy policy opens in a new tab so you do not lose what you typed, but nothing told people using a screen reader that it would. It now says so, the way WordPress itself does.
-
-
-For the full version history, see changelog.txt.
+Older versions: see changelog.txt in the plugin folder, the complete record back to 1.0.0.
 
 == Upgrade Notice ==
+
+= 1.1.24 =
+New Titles & descriptions screen, useful without any connection, with an optional local import of your Search Console export. Honest keyword checks, robots.txt no longer blocks the cache folder, and many fixes. Also brings the 1.1.22 and 1.1.23 changes.
+
+= 1.1.23 =
+Ready for WordPress 7.2. Also brings the 1.1.22 changes: current offers on the Plans screen, no rating on your own business, and a GEO score tool that gives the real score.
+
+= 1.1.22 =
+Current offers on the Plans screen, no rating on your own business, no invented review count, and a GEO score tool that gives the real score.
 
 = 1.1.21 =
 Clearer install steps for the Claude app, Copy buttons for the key, and one Claude extension per site.

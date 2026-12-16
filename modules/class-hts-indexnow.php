@@ -131,10 +131,12 @@ class HTSFree_IndexNow {
         $rate_key = self::TRANSIENT_RATE . md5( $url );
         if ( get_transient( $rate_key ) ) return;
 
+        // v1.1.24 : an attempt (not only a success) opens the 10 minutes of the page, so an engine
+        // that does not answer is not called again, with its wait, at every save.
+        set_transient( $rate_key, 1, 600 ); // 10 min cooldown
         $result = self::ping_url( $url );
 
         if ( $result['success'] ) {
-            set_transient( $rate_key, 1, 600 ); // 10 min cooldown
             self::update_stats( 'success' );
             if ( function_exists( 'htsfree_add_log' ) ) {
                 htsfree_add_log(

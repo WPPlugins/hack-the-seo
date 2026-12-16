@@ -1199,6 +1199,20 @@ class HTSFree_Optin {
 				return;
 			}
 		}
+		/*
+		 * UNE SEULE SOLLICITATION PAR ECRAN, ici aussi (meme regle que la carte,
+		 * voir doit_afficher()). Sans ce garde, l'ecran « Robots IA » montrait la
+		 * demande d'avis au-dessus des chiffres ET ce bloc juste en dessous :
+		 * deux demandes de part et d'autre du bandeau, remarque d'Eric du 16/12.
+		 * L'avis passe devant ; le bloc revient des que l'avis est regle.
+		 */
+		if ( ! $apercu
+			&& class_exists( 'HTSFree_Growth' )
+			&& method_exists( 'HTSFree_Growth', 'va_solliciter' )
+			&& HTSFree_Growth::va_solliciter()
+		) {
+			return;
+		}
 		$instance->rendre( self::CTX_ECRAN );
 	}
 

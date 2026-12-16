@@ -256,6 +256,21 @@ class HTSFree_Meta_Tags {
      * @return string
      */
     public function filter_separator( $sep ) {
+        $sep = $this->separateur_choisi();
+        // v1.1.24 : le coeur passe le titre assemble dans wptexturize, qui change
+        // « - » en tiret demi-cadratin. Le tiret simple choisi (ou repris de Yoast,
+        // Rank Math, SEOPress, All in One SEO) devenait « – » sur les pages sans
+        // titre saisi. L'entite n'est pas texturisee et s'affiche « - ».
+        // Seul le coeur recoit l'entite : nos propres assemblages gardent le caractere.
+        return '-' === $sep ? '&#45;' : $sep;
+    }
+
+    /**
+     * Separateur choisi, assaini, en caractere (jamais en entite).
+     *
+     * @return string
+     */
+    private function separateur_choisi() {
         $custom = get_option( 'htsfree_title_separator', '' );
         return $this->titre_sur( $custom ? $custom : $this->sep );
     }
@@ -377,7 +392,15 @@ class HTSFree_Meta_Tags {
         if ( is_admin() || is_404() ) {
             return 1;
         }
-        return max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+        $n = max( 1, (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+        // v1.1.24 : accueil statique d'une seule page appele en /page/2/ : pas de « Page N »
+        // dans le title (la canonique renvoie deja vers l'accueil).
+        if ( $n >= 2 && is_front_page() && 'page' === get_option( 'show_on_front' )
+            && class_exists( 'HTSFree_Canonical' ) && method_exists( 'HTSFree_Canonical', 'page_accueil_hors_limite' )
+            && HTSFree_Canonical::page_accueil_hors_limite( get_post( (int) get_option( 'page_on_front' ) ), $n ) ) {
+            return 1;
+        }
+        return $n;
     }
 
     /**
@@ -404,7 +427,7 @@ class HTSFree_Meta_Tags {
         if ( false !== mb_stripos( $title, $libelle ) ) {
             return $title;
         }
-        return $title . ' ' . $this->filter_separator( $this->sep ) . ' ' . $libelle;
+        return $title . ' ' . $this->separateur_choisi() . ' ' . $libelle;
     }
 
     /**
@@ -605,7 +628,7 @@ class HTSFree_Meta_Tags {
     }
 
     /**
-     * v1.1.18 (report du payant 4.1.120) : plafond de longueur applique AU RENDU d'un titre.
+     * v1.1.18 : plafond de longueur applique AU RENDU d'un titre.
      *
      * Tout titre saisi ou importe de plus de 65 caracteres etait recoupe a 60 avec « … »
      * a chaque affichage, dans <title>, og:title et twitter:title, alors que la valeur en
@@ -740,24 +763,25 @@ class HTSFree_Meta_Tags {
         if ( ! empty( $title ) ) {
             $resolved = $this->resolve_variables( $title, $post_id );
             if ( ! empty( trim( $resolved ) ) ) {
-                // v1.1.18 (report du payant 4.1.120) : plus de coupe a 60 au rendu d'un titre saisi.
+                // v1.1.18 : plus de coupe a 60 au rendu d'un titre saisi.
                 return $this->apply_render_cap( $resolved );
             }
         }
 
         // 2. Competitor meta — resolve first, skip if result is empty
-        $competitor_keys = array(
-            'rank_math_title',
-            '_yoast_wpseo_title',
-            '_seopress_titles_title',
-            '_aioseo_title',
-        );
+        // v1.1.24 : l'extension active d'abord (voir cles_par_extension_active()).
+        $competitor_keys = self::cles_par_extension_active( array(
+            'rank_math' => 'rank_math_title',
+            'yoast'     => '_yoast_wpseo_title',
+            'seopress'  => '_seopress_titles_title',
+            'aioseo'    => '_aioseo_title',
+        ) );
         foreach ( $competitor_keys as $key ) {
             $val = get_post_meta( $post_id, $key, true );
             if ( ! empty( $val ) ) {
                 $resolved = $this->resolve_variables( $val, $post_id );
                 if ( ! empty( trim( $resolved ) ) ) {
-                    // v1.1.18 (report du payant 4.1.120) : idem pour un titre importe d'un concurrent.
+                    // v1.1.18 : idem pour un titre importe d'un concurrent.
                     return $this->apply_render_cap( $resolved );
                 }
             }
@@ -805,12 +829,13 @@ class HTSFree_Meta_Tags {
         }
 
         // 2. Competitor meta — resolve first, skip if result is empty (e.g. %excerpt% with no excerpt)
-        $competitor_keys = array(
-            'rank_math_description',
-            '_yoast_wpseo_metadesc',
-            '_seopress_titles_desc',
-            '_aioseo_description',
-        );
+        // v1.1.24 : l'extension active d'abord (voir cles_par_extension_active()).
+        $competitor_keys = self::cles_par_extension_active( array(
+            'rank_math' => 'rank_math_description',
+            'yoast'     => '_yoast_wpseo_metadesc',
+            'seopress'  => '_seopress_titles_desc',
+            'aioseo'    => '_aioseo_description',
+        ) );
         foreach ( $competitor_keys as $key ) {
             $val = get_post_meta( $post_id, $key, true );
             if ( ! empty( $val ) ) {
@@ -853,10 +878,25 @@ class HTSFree_Meta_Tags {
         if ( post_password_required( $post ) ) {
             return '';
         }
+        // v1.1.24 : respecte la page reservee aux membres (extension d'adhesion) : pas de
+        // description tiree du contenu. Un extrait saisi a la main reste utilise.
+        if ( '' === (string) $post->post_excerpt && function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) ) {
+            return '';
+        }
 
         $desc = $post->post_excerpt;
         if ( ! empty( $desc ) ) {
             $desc = wp_strip_all_tags( $desc );
+        }
+        // v1.1.24 : la page des articles n'affiche pas son propre contenu mais la liste des
+        // articles. Sans extrait : le slogan du site (jamais celui livre par WordPress).
+        $page_articles = (int) $post_id > 0 && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_for_posts' ) === (int) $post_id;
+        if ( empty( $desc ) && $page_articles ) {
+            $desc = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) get_bloginfo( 'description' ) ) ) );
+            if ( preg_match( '/^(just another wordpress(\.com)? site|yet another wordpress site|un (autre )?site utilisant wordpress|encore un site wordpress)$/i', $desc ) ) {
+                $desc = '';
+            }
+            return $desc;
         }
         if ( empty( $desc ) ) {
             // Use Content Extractor (handles Elementor, Divi, etc.) if available
@@ -885,12 +925,36 @@ class HTSFree_Meta_Tags {
         }
         // Normalize whitespace
         $desc = preg_replace( '/\s+/', ' ', trim( $desc ) );
+        // v1.1.24 : contenu abime (antislashs perdus dans des donnees de constructeur :
+        // « coordonnu00e9es ttntt ») : plutot aucune description automatique que du charabia.
+        if ( self::texte_abime( $desc ) ) {
+            return '';
+        }
         // v3.33.1 B4: word-boundary + orphan-stopword aware truncation
         if ( mb_strlen( $desc ) > 155 ) {
             $desc = $this->clean_truncate_meta( $desc, 155 );
         }
 
         return $desc;
+    }
+
+    /**
+     * v1.1.24 : vrai quand un texte porte les traces d'un JSON qui a perdu ses
+     * antislashs (« u00e9 » a la place de « e accent », « ttntt » a la place des
+     * retours a la ligne). Jamais applique a une description saisie.
+     *
+     * @param  string $s Texte.
+     * @return bool
+     */
+    public static function texte_abime( $s ) {
+        $s = (string) $s;
+        if ( '' === $s ) {
+            return false;
+        }
+        if ( preg_match( '/(?<![0-9\\\\])u00(?:a0|ab|bb|[c-f][0-9a-f])/', $s ) ) {
+            return true;
+        }
+        return (bool) preg_match( '/(?:t{2,}n){2,}|(?<!\p{L})t{2,}nt{2,}(?!\p{L})/u', $s );
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -924,23 +988,28 @@ class HTSFree_Meta_Tags {
         if ( ! empty( $title ) ) {
             $resolved = $this->resolve_variables( $title, 0, $term );
             if ( '' !== trim( $resolved ) ) {
-                // v1.1.18 (report du payant 4.1.120) : plus de coupe a 60 au rendu.
+                // v1.1.18 : plus de coupe a 60 au rendu.
                 return $this->apply_render_cap( $resolved );
             }
         }
 
         // 2. Competitor term-meta — same precedence as the post path.
-        $competitor_keys = array(
-            'rank_math_title',
-            '_seopress_titles_title',
-            '_aioseo_title',
-        );
+        // v1.1.24 : le titre de terme saisi dans Yoast (option wpseo_taxonomy_meta) est lu
+        // aussi ; l'extension active d'abord (voir cles_par_extension_active()).
+        $competitor_keys = self::cles_par_extension_active( array(
+            'rank_math' => 'rank_math_title',
+            'yoast'     => 'wpseo_taxonomy_meta',
+            'seopress'  => '_seopress_titles_title',
+            'aioseo'    => '_aioseo_title',
+        ) );
         foreach ( $competitor_keys as $key ) {
-            $val = get_term_meta( $term_id, $key, true );
+            $val = ( 'wpseo_taxonomy_meta' === $key )
+                ? self::valeur_yoast_terme( $term, 'wpseo_title' )
+                : get_term_meta( $term_id, $key, true );
             if ( ! empty( $val ) ) {
                 $resolved = $this->resolve_variables( $val, 0, $term ); // v1.1.18 : variables resolues.
                 if ( '' !== trim( $resolved ) ) {
-                    return $this->apply_render_cap( $resolved ); // v1.1.18 (report du payant 4.1.120).
+                    return $this->apply_render_cap( $resolved ); // v1.1.18.
                 }
             }
         }
@@ -978,13 +1047,17 @@ class HTSFree_Meta_Tags {
         }
 
         // 2. Competitor term-meta — same precedence as the post path.
-        $competitor_keys = array(
-            'rank_math_description',
-            '_seopress_titles_desc',
-            '_aioseo_description',
-        );
+        // v1.1.24 : idem pour la description de terme saisie dans Yoast (wpseo_desc).
+        $competitor_keys = self::cles_par_extension_active( array(
+            'rank_math' => 'rank_math_description',
+            'yoast'     => 'wpseo_taxonomy_meta',
+            'seopress'  => '_seopress_titles_desc',
+            'aioseo'    => '_aioseo_description',
+        ) );
         foreach ( $competitor_keys as $key ) {
-            $val = get_term_meta( $term_id, $key, true );
+            $val = ( 'wpseo_taxonomy_meta' === $key )
+                ? self::valeur_yoast_terme( $term, 'wpseo_desc' )
+                : get_term_meta( $term_id, $key, true );
             if ( ! empty( $val ) ) {
                 $val = $this->resolve_variables( $val, 0, $term ); // v1.1.18 : variables resolues.
                 if ( '' === trim( $val ) ) {
@@ -998,6 +1071,74 @@ class HTSFree_Meta_Tags {
         }
 
         return '';
+    }
+
+    /**
+     * v1.1.24 : ordre de lecture des titres et descriptions saisis dans une autre
+     * extension SEO. Un site passe d'une extension a une autre garde les valeurs de
+     * l'ancienne : l'extension active passe d'abord, puis celle dont les reglages ont
+     * ete repris (htsfree_migration_report), puis les autres dans l'ordre d'avant.
+     *
+     * @param  array $cles Cle par extension (rank_math, yoast, seopress, aioseo), dans l'ordre d'avant.
+     * @return string[]
+     */
+    private static function cles_par_extension_active( array $cles ) {
+        $preferees = ( class_exists( 'HTSFree_Compat' ) && method_exists( 'HTSFree_Compat', 'detect' ) ) ? array_keys( (array) HTSFree_Compat::detect() ) : array();
+        $rapport   = get_option( 'htsfree_migration_report', array() );
+        if ( is_array( $rapport ) && ! empty( $rapport['plugin'] ) && is_string( $rapport['plugin'] ) ) {
+            $preferees[] = $rapport['plugin'];
+        }
+        $ordre = array();
+        foreach ( array_merge( $preferees, array_keys( $cles ) ) as $slug ) {
+            if ( isset( $cles[ $slug ] ) && ! in_array( $cles[ $slug ], $ordre, true ) ) {
+                $ordre[] = $cles[ $slug ];
+            }
+        }
+        return $ordre;
+    }
+
+    /**
+     * v1.1.24 : valeur BRUTE saisie dans Yoast pour un terme (option wpseo_taxonomy_meta,
+     * cle 'wpseo_title' ou 'wpseo_desc'), ou '' si rien n'est saisi. L'appelant resout
+     * les variables. Une valeur qui contient une variable inconnue sur un terme n'est
+     * jamais servie ('') : l'appelant passe a la source suivante.
+     *
+     * @param  WP_Term|null $term  Terme.
+     * @param  string       $champ 'wpseo_title' | 'wpseo_desc'.
+     * @return string
+     */
+    public static function valeur_yoast_terme( $term, $champ ) {
+        if ( ! ( $term instanceof WP_Term ) ) {
+            return '';
+        }
+        $yoast = get_option( 'wpseo_taxonomy_meta' );
+        if ( ! is_array( $yoast ) || ! isset( $yoast[ $term->taxonomy ][ $term->term_id ][ $champ ] ) ) {
+            return '';
+        }
+        $val = $yoast[ $term->taxonomy ][ $term->term_id ][ $champ ];
+        if ( ! is_string( $val ) || '' === trim( $val ) ) {
+            return '';
+        }
+        $connues = array(
+            'term_title', 'term_description', 'category', 'category_description', 'tag', 'tag_description',
+            'sitename', 'sitedesc', 'sep', 'page', 'pagenumber',
+            'currentyear', 'currentmonth', 'currentday', 'currentdate', 'currenttime',
+        );
+        if ( preg_match_all( '/%%([^%]+)%%/', $val, $m ) ) {
+            foreach ( $m[1] as $var ) {
+                if ( ! in_array( $var, $connues, true ) ) {
+                    return '';
+                }
+            }
+        }
+        $reste = $val;
+        foreach ( $connues as $var ) {
+            $reste = str_replace( '%%' . $var . '%%', '', $reste );
+        }
+        if ( false !== strpos( $reste, '%%' ) ) {
+            return '';
+        }
+        return trim( $val );
     }
 
     /* ═══════════════════════════════════════════════════════════════
@@ -1020,13 +1161,13 @@ class HTSFree_Meta_Tags {
             'sitename'     => get_bloginfo( 'name' ),
             'site_title'   => get_bloginfo( 'name' ),
             'sitedesc'     => get_bloginfo( 'description' ),
-            'sep'          => $this->filter_separator( $this->sep ),
-            'separator'    => $this->filter_separator( $this->sep ),
+            'sep'          => $this->separateur_choisi(),
+            'separator'    => $this->separateur_choisi(),
             // v1.1.18 : variables SEOPress (%%sitetitle%%, %%tagline%%). Inconnues, elles etaient
             // effacees par le nettoyage plus bas et pouvaient laisser un <title> vide.
             'sitetitle'    => get_bloginfo( 'name' ),
             'tagline'      => get_bloginfo( 'description' ),
-            // v1.1.18 (report du payant 4.1.141) : dates courantes Yoast / Rank Math / SEOPress,
+            // v1.1.18 : dates courantes Yoast / Rank Math / SEOPress,
             // effacees jusqu'ici (« Meilleur X en %%currentyear%% » sortait sans l'annee).
             // wp_date() respecte le fuseau du site.
             'currentyear'  => (string) wp_date( 'Y' ),
@@ -1043,7 +1184,7 @@ class HTSFree_Meta_Tags {
         if ( $post ) {
             $replacements['title']        = $post->post_title;
             $replacements['post_title']   = $post->post_title;
-            $replacements['excerpt']      = $post->post_excerpt ?: wp_trim_words( htsfree_html_to_text( strip_shortcodes( $post->post_content ) ), 20, '…' ); // v1.1.18 : sans mots colles.
+            $replacements['excerpt']      = $post->post_excerpt ?: ( ( '' !== (string) $post->post_password || ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) ) ) ? '' : wp_trim_words( htsfree_html_to_text( strip_shortcodes( $post->post_content ) ), 20, '…' ) ); // v1.1.18 : sans mots colles ; v1.1.24 : rien d'un contenu reserve.
             $replacements['excerpt_only'] = $post->post_excerpt;
             $replacements['date']         = get_the_date( '', $post );
             $replacements['modified']     = get_the_modified_date( '', $post );
@@ -1645,6 +1786,15 @@ class HTSFree_Meta_Tags {
         $owns_meta   = self::htsfree_owns( 'meta_tags' );
         $owns_schema = self::htsfree_owns( 'schema' );
         $owns_canon  = self::htsfree_owns( 'canonical' );
+        // v1.1.24 : module Schema coupe par le client : le JSON-LD du concurrent est le seul
+        // balisage de la page, on ne le vide plus.
+        $mod_schema = get_option( 'htsfree_module_schema', '1' );
+        if ( '0' === $mod_schema || 0 === $mod_schema || false === $mod_schema ) {
+            $owns_schema = false;
+        }
+        // v1.1.24 : module Canonique eteint : on ne vide plus la canonique de Rank Math,
+        // Yoast ou SEOPress, sinon la page n'en a plus aucune.
+        $hts_emet_canonique = $owns_canon && '1' === (string) get_option( 'htsfree_module_canonical', '1' );
 
         // Le buffer wp_head ne retire le JSON-LD concurrent que si HTS émet le sien.
         $this->buffer_strip_jsonld = $owns_schema;
@@ -1690,7 +1840,7 @@ class HTSFree_Meta_Tags {
                     remove_all_actions( 'rank_math/json_ld' );
                 }
             }
-            if ( $owns_canon ) {
+            if ( $hts_emet_canonique ) {
                 add_filter( 'rank_math/frontend/canonical', '__return_empty_string', 999 );
             }
             if ( $hts_handles_robots ) {
@@ -1718,7 +1868,7 @@ class HTSFree_Meta_Tags {
                 add_filter( 'wpseo_json_ld_output', '__return_empty_array', 999 );
                 add_filter( 'wpseo_schema_graph', '__return_empty_array', 999 );
             }
-            if ( $owns_canon ) {
+            if ( $hts_emet_canonique ) {
                 add_filter( 'wpseo_canonical', '__return_empty_string', 999 );
             }
             if ( $hts_handles_robots ) {
@@ -1739,6 +1889,13 @@ class HTSFree_Meta_Tags {
             // aioseo_disable coupe tout (metas + canonical + robots) : même réserve.
             if ( $owns_meta && $owns_canon && $hts_handles_robots ) {
                 add_filter( 'aioseo_disable', '__return_true' );
+                // v1.1.24 : AIOSEO pose sa reecriture du titre au crochet « wp », avant
+                // ce wp_head:0 ; aioseo_disable arrive trop tard pour elle : le <title>
+                // servi restait celui d'AIOSEO.
+                if ( is_object( aioseo() ) && isset( aioseo()->head ) && is_object( aioseo()->head ) ) {
+                    remove_filter( 'pre_get_document_title', array( aioseo()->head, 'getTitle' ), 99999 );
+                    remove_filter( 'wp_title', array( aioseo()->head, 'getTitle' ), 99999 );
+                }
             }
             if ( $owns_schema ) {
                 add_filter( 'aioseo_schema_output', '__return_empty_array', 999 );
@@ -1749,6 +1906,14 @@ class HTSFree_Meta_Tags {
         //  SEOPRESS
         // ══════════════════════════════════════════════════════════
         if ( defined( 'SEOPRESS_VERSION' ) ) {
+            // v1.1.24 : une seule balise canonical (sinon la sienne et la notre).
+            if ( $hts_emet_canonique ) {
+                add_filter( 'seopress_titles_canonical', '__return_empty_string', 999 );
+            }
+            // v1.1.24 : robots seulement si HTS en ecrit une (sinon celle de SEOPress reste).
+            if ( $hts_handles_robots ) {
+                add_filter( 'seopress_titles_robots', '__return_empty_string', 999 );
+            }
             if ( $owns_meta ) {
                 remove_action( 'wp_head', 'seopress_social_og_metatags' );
                 remove_action( 'wp_head', 'seopress_social_twitter_metatags' );
@@ -1939,7 +2104,7 @@ class HTSFree_Meta_Tags {
         $updated = false;
 
         // Find images in content
-        // v1.1.18 (report du payant 4.1.127) : motif sensible aux guillemets. '/<img[^>]+>/si'
+        // v1.1.18 : motif sensible aux guillemets. '/<img[^>]+>/si'
         // s'arretait au premier '>' rencontre, y compris dans une valeur d'attribut
         // (title="Accueil > Bureaux") : l'alt existant n'etait plus vu et un second attribut
         // alt etait ajoute en tete de balise, celui que le navigateur retient.
@@ -2022,7 +2187,7 @@ class HTSFree_Meta_Tags {
         // Save updated content
         if ( $updated ) {
             remove_action( 'save_post', array( $this, 'auto_fill_image_alts' ), 20 );
-            // v1.1.18 (report du payant 4.1.128) : $content sort de $post->post_content, donc
+            // v1.1.18 : $content sort de $post->post_content, donc
             // non slashe, et wp_insert_post() applique wp_unslash() avant d'ecrire. Sans
             // wp_slash(), chaque enregistrement retirait un niveau d'antislash du contenu.
             $upd = wp_update_post( array( 'ID' => $post_id, 'post_content' => wp_slash( $content ) ) );

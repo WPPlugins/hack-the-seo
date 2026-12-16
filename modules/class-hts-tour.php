@@ -55,7 +55,7 @@ class HTSFree_Tour {
 			array(
 				'target' => '#toplevel_page_hack-the-seo',
 				'title'  => __( 'Your navigation', 'hack-the-seo' ),
-				'text'   => __( 'Everything lives here: Redirects and 404s, AI Analytics, Content groups, Competing pages, Settings, and Go Pro.', 'hack-the-seo' ),
+				'text'   => __( 'Everything lives here: Redirects and 404s, AI Analytics, Content groups, Competing pages, Settings, and Plans.', 'hack-the-seo' ),
 			),
 			array(
 				'target' => '[data-hts-tour="score"]',
@@ -74,7 +74,7 @@ class HTSFree_Tour {
 			),
 			array(
 				'target' => '#toplevel_page_hack-the-seo a[href*="page=htsfree-upgrade"]',
-				'title'  => __( 'Go further with Pro', 'hack-the-seo' ),
+				'title'  => __( 'Go further with Ultra', 'hack-the-seo' ),
 				'text'   => __( 'Semantic cocoons, AI articles, automatic internal linking and real Google data. The free plugin stays your technical base.', 'hack-the-seo' ),
 			),
 			array(
@@ -190,6 +190,14 @@ HTSCSS;
 				function show() {
 					var s = steps[ i ], el = s.target ? document.querySelector( s.target ) : null;
 					var last = i === steps.length - 1;
+					if ( el ) {
+						// v1.1.24 : a target inside a collapsed <details> is opened first; a target that still has no size
+						// (admin menu hidden on phones) gets the centered bubble, without a frame.
+						var dz = el.parentElement && el.parentElement.closest ? el.parentElement.closest( 'details' ) : null;
+						if ( dz && ! dz.open ) { dz.open = true; }
+						var rc = el.getBoundingClientRect();
+						if ( ! rc.width && ! rc.height ) { el = null; }
+					}
 					// Réinitialise toute position inline laissée par une étape ciblée
 					// précédente, sinon la classe --center (top/left:50%) est écrasée.
 					pop.style.top = ''; pop.style.left = '';

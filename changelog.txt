@@ -2,6 +2,50 @@
 
 Full version history for Hack The SEO. The readme.txt carries the most recent releases; this file is the complete record, back to 1.0.0.
 
+= 1.1.24 =
+* Added: a Titles & descriptions screen. It lists the published pages whose Google title or meta description can win more clicks, the most useful first: titles too short or too long, duplicates, missing descriptions, and a declared keyword missing from the title. It works without any connection.
+* Added: you can import your Search Console export (the ZIP file Google gives you, or a CSV). The file is read on your site and discarded; only the figures per page are kept, and nothing is sent anywhere. The list then also shows the pages Google displays but people skip, the main search of each page, and the searches that have no page of their own. A button deletes the imported data.
+* Added: the SEO panel shows the imported Google figures of the page (views, clicks, position, main searches) under the focus keyword.
+* Added: a thirteenth read-only tool for AI assistants, "Titles and descriptions to review".
+* Added: share what AI crawlers read on your site. A card on the AI visits screen drafts a post with your own numbers, opens LinkedIn or X with it, copies it, or downloads a ready-to-post image. Nothing is sent from your site: the buttons are links you choose to follow, and the image is drawn in your browser.
+* Added: a small "What is new" card on the plugin dashboard, at most once a month, never in the first two weeks, never at the same time as another request from the plugin. "Got it" closes it, and a box turns it off for good.
+* Changed: the page score no longer invents a keyword from the title. The keyword checks use the keyword you declared (Hack The SEO, Rank Math, Yoast or SEOPress) or the main search imported from Search Console. With neither, they are left out of the score instead of giving free points, and the panel says why. Accents no longer make a keyword look missing.
+* Changed: robots.txt no longer blocks /wp-content/cache/. Some optimisation plugins serve the page styles and scripts from that folder, and Google needs them to see the page.
+* Fix: editing or re-enabling a redirect can no longer create a loop. The homepage is never chosen as an automatic redirect target.
+* Fix: the 404 log keeps its most useful entries when it is full, and pages served outside WordPress (shop vendor pages, private content) are no longer logged as 404.
+* Changed: the 404 list shows the real missing pages, and only those. A page counts as real when a link on your site or on another site leads to it, when Google or Bing ask for it, when an AI assistant asks for it several times, or when visitors come back to it. Bursts of addresses tried by security scanners are left out, and "Show all" still lists everything. Before, the list only kept pages linked from your own site, so the old pages Google keeps asking for never appeared.
+* Changed: the Plans menu entry is now called "Automate my SEO" and stands out in the menu.
+* Changed: the "Automate my SEO" screen is rewritten: what the paid plans do today, week by week, with the current plans and prices.
+* Fix: CSV redirect import now handles files of more than 2,000 lines, in batches. The redirect list loads 100 rules at a time, with a search.
+* Fix: the migration wizard copies more, checked against the current versions of all four plugins. From Rank Math and SEOPress: the noindex set on author, date and tag archives, and your Facebook page and X account. From All in One SEO: titles built with its tags, focus keyphrases, pillar pages, social fields, the homepage description and the archive settings. From SEOPress: the homepage description and the X card fields. It also says how many Yoast SEO Premium or SEOPress PRO redirect rules it could not take over.
+* Fix: a plain hyphen chosen as title separator stays a hyphen on pages without a custom title, as it was in Yoast SEO, Rank Math, SEOPress and All in One SEO.
+* Fix: the business types in Settings > Structured data now follow the site language (they were always shown in French).
+* Fix: the robot count in the post editor panel says "AI" on English sites instead of "IA".
+* Improvement: /llms.txt answers at once after a content change. The last ready version is served while the new one is built in the background, so tools with a short timeout, such as the llms.txt audit in PageSpeed Insights, no longer give up. A page that leaves the file (private, draft, trash, password, noindex) is removed at once.
+* Fix: downloading the Claude extension no longer stalls on hosts that compress every response.
+* Fix: the migration wizard imports Yoast category titles and descriptions, reads the Yoast title separator correctly, says how many Rank Math or All in One SEO redirect rules could not be taken over, and does not offer to deactivate the old plugin when that would change your page addresses.
+* Fix: pages hidden from Google no longer appear in the duplicate-topic (cannibalization) analysis.
+* Fix: the site score counts the structured data actually served, including by another plugin, and warns when the site is hidden from search engines. The Health screen no longer reports a duplicate-topic scan older than 30 days as up to date.
+* Fix: cache purge after a permalink change also works with LiteSpeed Cache.
+* Fix: the sitemap only lists content types and taxonomies that can be opened on the site. A type whose plugin was deactivated, or that has no public page, no longer sends Google addresses that do not open. Your sitemap settings are kept.
+* Fix: the Health screen no longer shows the duplicate-topic check as fine when it has never been run.
+* Fix: no more PHP deprecation notices in the debug log on every admin page with WordPress 6.9 and PHP 8.1 or later.
+* Security: hardened the public files the plugin builds (sitemap, llms.txt, Markdown pages, structured data), reading-time tracking and several admin requests.
+
+= 1.1.23 =
+* Tested with WordPress 7.2: the admin screens, the twelve read-only tools for AI assistants, the "Explore with AI" block and the media library, on PHP 7.4, 8.3, 8.5 and 8.6.
+* Fix: building llms.txt no longer stops with an error on servers without the PHP mbstring extension, on WordPress versions older than 7.1.
+
+= 1.1.22 =
+* Changed: the Plans screen now shows the current offers, the same as hacktheseo.com/pricing: Ultra at 249 euros a month excl. VAT, and the SEO GEO Pilot on quote. The Pro plan is no longer sold, so it is gone from every screen, and no struck-through price is shown any more. The menu entry is now called Plans.
+* Fix: no rating or review is added to your business (Organization, LocalBusiness, Restaurant) any more. Google ignores ratings that a business publishes about itself and can penalize them. Ratings on products, recipes, books, software, courses and films are kept.
+* Fix: the homepage import no longer turns on a rating for your business.
+* Fix: a rating you type is only sent to Google with its real number of reviews. Before, an empty number became "1 review". On WooCommerce products, the real customer reviews come first. When a rating is not sent, the Schema panel says why and what to fill in. Courses and recipes get the missing review count field.
+* Fix: a product reference (SKU) made of 8 to 14 digits is no longer sent as a barcode (GTIN). The Product schema now has its own Barcode (GTIN, EAN, UPC) field, next to the Reference (SKU, MPN) field. A barcode, typed there or taken from WooCommerce, is only sent when its check digit is right. Otherwise the Schema panel says why. If your reference looks like a barcode, the panel tells you to also enter it in the Barcode field.
+* Fix: the GEO score tool for AI assistants now gives the real score of the page, computed from the SEO panel checks. Before, it always answered that the page had no score yet. For WooCommerce products, it says clearly that the score is not available and why.
+* Removed: the "Receive alerts by email" box on the Health screen. Without a scheduled task, the email was only sent during a check you started yourself on that screen. Problems stay visible on the Health screen and in the log.
+* Removed: the Google example card on the dashboard and on the AI Analytics screen. It showed example figures for a Search Console connection that the free plugin does not have.
+
 = 1.1.21 =
 * Fix: the Claude app tab now gives the install steps that work everywhere: in the Claude app, open Settings, then Extensions, and drag the downloaded file in. Double-clicking the file did not always open the app.
 * Fix: the "Step-by-step guide, with pictures" link pointed to an English page that no longer exists. It now opens the current guide.

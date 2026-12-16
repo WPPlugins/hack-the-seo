@@ -81,6 +81,24 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			return function_exists( 'htsfree_site_closed' ) && htsfree_site_closed();
 		}
 
+		/**
+		 * v1.1.24 : la page .md part-elle en cache prive ? Oui pour une personne
+		 * connectee, et pour une page fermee aux visiteurs anonymes mais servie a
+		 * cette requete (lien prive de WooCommerce, autre site ferme).
+		 *
+		 * @param  WP_Post $post Post servi.
+		 * @return bool
+		 */
+		private static function cache_prive( $post ) {
+			if ( is_user_logged_in() ) {
+				return true;
+			}
+			if ( function_exists( 'htsfree_site_closed' ) && htsfree_site_closed( true ) ) {
+				return true;
+			}
+			return function_exists( 'htsfree_store_coming_soon' ) && htsfree_store_coming_soon( $post, true );
+		}
+
 		/* ------------------------------------------------------------------ *
 		 *  Negociation de contenu Accept: text/markdown
 		 * ------------------------------------------------------------------ */
@@ -125,6 +143,10 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			// sitemap et le llms.txt qui l'excluent deja). Sinon les 3 routes .md
 			// contournent ce controle d'acces WordPress.
 			if ( ! empty( $post->post_password ) ) {
+				return false;
+			}
+			// v1.1.24 : page de la boutique pendant le « Bientot disponible » de WooCommerce (boutique seule).
+			if ( function_exists( 'htsfree_store_coming_soon' ) && htsfree_store_coming_soon( $post ) ) {
 				return false;
 			}
 			if ( ! apply_filters( 'htsfree_md_serve_post', true, $post ) ) {
@@ -355,6 +377,10 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			if ( ! empty( $post->post_password ) ) {
 				return; // Contenu protege : laisse WP afficher le formulaire de mot de passe.
 			}
+			// v1.1.24 : page de la boutique en « Bientot disponible » : laisse WordPress.
+			if ( function_exists( 'htsfree_store_coming_soon' ) && htsfree_store_coming_soon( $post ) ) {
+				return;
+			}
 			$r_robots = class_exists( 'HTSFree_Robots' )
 				? HTSFree_Robots::normalize_robots_meta( get_post_meta( $post->ID, '_hts_robots_meta', true ) )
 				: array();
@@ -367,7 +393,7 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 
 			header( 'Content-Type: text/plain; charset=utf-8' );
 			header( 'X-Robots-Tag: noindex' );
-			header( 'Cache-Control: public, max-age=3600' );
+			header( 'Cache-Control: ' . ( self::cache_prive( $post ) ? 'private, max-age=0' : 'public, max-age=3600' ) ); // v1.1.24
 			self::send_canonical_header( $post );
 			// v1.1.18 : le passage d'un robot IA sur la version .md est compte.
 			if ( class_exists( 'HTSFree_Impact_Tracker' ) && method_exists( 'HTSFree_Impact_Tracker', 'track_markdown_visit' ) ) {
@@ -452,6 +478,10 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 				status_header( 404 );
 				exit;
 			}
+			if ( function_exists( 'htsfree_store_coming_soon' ) && htsfree_store_coming_soon( $post ) ) { // v1.1.24
+				status_header( 404 );
+				exit;
+			}
 			$q_robots = class_exists( 'HTSFree_Robots' )
 				? HTSFree_Robots::normalize_robots_meta( get_post_meta( $post->ID, '_hts_robots_meta', true ) )
 				: array();
@@ -465,7 +495,7 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			}
 
 			header( 'Content-Type: text/plain; charset=utf-8' );
-			header( 'Cache-Control: public, max-age=3600' );
+			header( 'Cache-Control: ' . ( self::cache_prive( $post ) ? 'private, max-age=0' : 'public, max-age=3600' ) ); // v1.1.24
 			header( 'X-Robots-Tag: noindex' );
 			self::send_canonical_header( $post );
 			// v1.1.18 : le passage d'un robot IA sur la version .md est compte.
@@ -562,15 +592,29 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 			if ( self::$rendering ) {
 				return '';
 			}
+			// v1.1.24 : respecte la page reservee aux membres (extension d'adhesion), comme
+			// la page HTML : corps vide pour qui ne peut pas modifier ce contenu.
+			if ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) && ! current_user_can( 'edit_post', $post->ID ) ) {
+				return '';
+			}
 			self::$rendering = true;
 
 			$content = '';
+			// v1.1.24 : les liens de pagination sont batis sur l'adresse demandee ; le temps
+			// du rendu, c'est celle de la page (puis remise a l'identique).
+			$uri_avant = isset( $_SERVER['REQUEST_URI'] ) ? $_SERVER['REQUEST_URI'] : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- sauvegarde brute, remise telle quelle.
 			try {
 				// Contexte de boucle : certains filtres the_content supposent que
 				// $post global et les donnees de post sont en place. On sort
 				// immediatement apres (exit), la pollution globale est sans effet.
 				$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- reponse .md terminee par exit(), aucun rendu ulterieur.
 				setup_postdata( $post );
+				$lien_page = (string) get_permalink( $post );
+				if ( '' !== $lien_page ) {
+					$chemin                 = (string) wp_parse_url( $lien_page, PHP_URL_PATH );
+					$requete                = (string) wp_parse_url( $lien_page, PHP_URL_QUERY );
+					$_SERVER['REQUEST_URI'] = ( '' !== $chemin ? $chemin : '/' ) . ( '' !== $requete ? '?' . $requete : '' );
+				}
 				$content = (string) apply_filters( 'the_content', $post->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Filtre du COEUR de WordPress : c'est precisement le rendu du contenu qu'on demande.
 				wp_reset_postdata();
 			} catch ( \Throwable $e ) {
@@ -579,6 +623,12 @@ if ( ! class_exists( 'HTSFree_MD_Pages' ) ) {
 				$content = '';
 				if ( function_exists( 'htsfree_add_log' ) ) {
 					htsfree_add_log( sprintf( 'md rendered_body failed post %d: %s', $post->ID, $e->getMessage() ), 'warning', 'md-pages' );
+				}
+			} finally {
+				if ( null === $uri_avant ) {
+					unset( $_SERVER['REQUEST_URI'] );
+				} else {
+					$_SERVER['REQUEST_URI'] = $uri_avant;
 				}
 			}
 

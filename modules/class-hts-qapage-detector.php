@@ -57,6 +57,11 @@ if ( ! class_exists( 'HTSFree_QAPage_Detector' ) ) {
 			if ( ! $post || 'publish' !== $post->post_status ) {
 				return array();
 			}
+			// v1.1.24 : respecte la page reservee aux membres (meme regle que le balisage
+			// principal) : ses reponses ne partent pas dans le code de la page.
+			if ( function_exists( 'htsfree_contenu_reserve' ) && htsfree_contenu_reserve( $post ) ) {
+				return array();
+			}
 
 			$content        = $post->post_content;
 			$qa_pairs       = array();

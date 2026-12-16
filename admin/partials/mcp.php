@@ -550,10 +550,10 @@ if ( ! $htsfree_mcp_api ) {
 					<div style="flex:1;min-width:260px">
 						<div style="font-size:16px;font-weight:700;color:var(--hts-text)">
 							<?php esc_html_e( 'Let your agent act, not just look', 'hack-the-seo' ); ?>
-							<?php HTSFree_DS::out( HTSFree_DS::pro_badge() ); ?>
+							<?php HTSFree_DS::out( HTSFree_DS::ultra_badge() ); ?>
 						</div>
 						<div style="font-size:13px;color:var(--hts-text-3);margin-top:6px">
-							<?php esc_html_e( 'The free plugin lets an agent read. The Pro version lets it work: it applies the fix, and you can undo it.', 'hack-the-seo' ); ?>
+							<?php esc_html_e( 'The free plugin lets an agent read. Ultra lets it work: it applies the fix, and you can undo it.', 'hack-the-seo' ); ?>
 						</div>
 						<ul style="margin:14px 0 0;padding-left:18px;font-size:13px;color:var(--hts-text-2);line-height:1.9">
 							<li><?php esc_html_e( 'Apply a correction and roll it back, with a full history of what changed', 'hack-the-seo' ); ?></li>
@@ -573,7 +573,7 @@ if ( ! $htsfree_mcp_api ) {
 						 */
 						?>
 						<a class="hts-ds-btn hts-ds-btn--primary" style="text-decoration:none"
-							href="<?php echo esc_url( admin_url( 'admin.php?page=htsfree-upgrade' ) ); ?>"><?php esc_html_e( 'See the Pro version', 'hack-the-seo' ); ?></a>
+							href="<?php echo esc_url( admin_url( 'admin.php?page=htsfree-upgrade' ) ); ?>"><?php esc_html_e( 'See plans', 'hack-the-seo' ); ?></a>
 					</div>
 				</div>
 			</div>

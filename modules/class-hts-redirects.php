@@ -88,7 +88,7 @@ class HTSFree_Redirects {
         // Sans ce hook, un article restauré restait 301 (permanente) vers l'archive catégorie
         // créée par on_post_trash : page vivante inaccessible à son URL canonique, désindexation.
         add_action( 'untrashed_post', array( $this, 'on_post_untrash' ) );
-        // v1.1.19 (report du payant 4.1.314) : un contenu publie a une adresse qu'une regle « corbeille »
+        // v1.1.19 : un contenu publie a une adresse qu'une regle « corbeille »
         // ou « changement d'adresse » redirige encore : la regle est desactivee.
         add_action( 'transition_post_status', array( $this, 'liberer_adresse_publiee' ), 10, 3 );
 
@@ -108,6 +108,7 @@ class HTSFree_Redirects {
         add_action( 'wp_ajax_htsfree_redirect_suggest_ai',  array( $this, 'ajax_suggest_ai' ) );
         add_action( 'wp_ajax_htsfree_redirect_bulk',        array( $this, 'ajax_bulk_action' ) );
         add_action( 'wp_ajax_htsfree_redirect_get_data',    array( $this, 'ajax_get_dashboard_data' ) );
+        add_action( 'wp_ajax_htsfree_redirect_rules_page',  array( $this, 'ajax_rules_page' ) ); // v1.1.24
         add_action( 'wp_ajax_htsfree_redirect_search_pages', array( $this, 'ajax_search_pages' ) );
         add_action( 'wp_ajax_htsfree_redirect_run_cleanup', array( $this, 'ajax_run_cleanup' ) ); // v3.6.8
         add_action( 'wp_ajax_htsfree_import_redirect_source', array( $this, 'ajax_import_redirect_source' ) ); // v3.6.9
@@ -367,7 +368,7 @@ class HTSFree_Redirects {
         $redirect = $this->find_redirect_rule( $request_path );
         if ( $redirect ) {
             // v3.32.12 Patch AA — Yield UNIQUEMENT 'import' au plugin externe.
-            // v1.1.19 (report du payant 4.1.296) : une regle « import » cede de nouveau la main a
+            // v1.1.19 : une regle « import » cede de nouveau la main a
             // l'extension de redirection active, SAUF les lignes importees par CSV depuis la 1.1.19
             // (notes « [csv] ... », voir ajax_import_csv()), qui n'existent que chez nous. La 1.1.18
             // ne cedait plus que les notes « [src=... ] » : les copies faites AVANT cette marque (notes
@@ -375,8 +376,17 @@ class HTSFree_Redirects {
             // l'extension ne reconnait pas, et meme apres que le client les avait modifiees ou
             // supprimees dans son extension. Une ligne CSV d'avant la 1.1.19 n'a pas de marque :
             // indiscernable d'une copie ancienne, elle cede comme jusqu'en 1.1.17.
-            if ( 'import' === ( $redirect['origin'] ?? '' ) && 0 !== strpos( (string) ( $redirect['notes'] ?? '' ), '[csv]' ) && $this->get_active_external_redirect_plugin() ) {
+            // v1.1.24 : the rule only yields to the extension IT CAME FROM (« [src=...] » mark), when that
+            // extension is still active with its redirects. Any listed extension used to switch it off.
+            if ( 'import' === ( $redirect['origin'] ?? '' ) && 0 !== strpos( (string) ( $redirect['notes'] ?? '' ), '[csv]' )
+                && $this->extension_d_origine_sert_encore( (string) ( $redirect['notes'] ?? '' ) ) ) {
                 return; // yield to external plugin (règle dupliquée depuis import)
+            }
+
+            // v1.1.24 : a « pattern » rule suggested by the 404 screen only serves addresses WordPress
+            // cannot serve. A live page (post, page, archive) at that address keeps being served.
+            if ( 'pattern' === ( $redirect['origin'] ?? '' ) && ! is_404() ) {
+                return;
             }
 
             // v1.0.9 (BUG 1) — Filet runtime : ne JAMAIS servir une redirection AUTO (cocon,
@@ -385,7 +395,7 @@ class HTSFree_Redirects {
             // obsolète) ou règle importée périmée. La page vivante reste accessible à son URL
             // canonique. Coûte 1 lookup, UNIQUEMENT sur une requête qui a déjà matché une règle. Les
             // règles 'manual' restent honorées (redirection explicite voulue par l'admin).
-            // v1.1.19 (report du payant 4.1.314) : sauf les redirections d'une page concurrente choisies
+            // v1.1.19 : sauf les redirections d'une page concurrente choisies
             // dans l'ecran des conflits (origine « cocon » sans « trashed » dans les notes) : elles
             // visent EXPRES une page encore en ligne. Le filet les ignorait, le choix du client ne
             // faisait donc rien (mesure : 200 au lieu de 301).
@@ -397,7 +407,7 @@ class HTSFree_Redirects {
                 if ( $live_id > 0 ) {
                     $live_post = get_post( $live_id );
                     if ( $live_post && $live_post->post_status === 'publish' ) {
-                        // v1.1.19 (report du payant 4.1.314) : une regle « corbeille » ou « changement
+                        // v1.1.19 : une regle « corbeille » ou « changement
                         // d'adresse » perimee est desactivee une fois (visible dans l'ecran Redirections),
                         // au lieu d'etre ignoree a chaque visite en restant affichee comme active.
                         if ( self::regle_d_adresse_liberee( $redirect ) ) {
@@ -419,7 +429,7 @@ class HTSFree_Redirects {
             $current_path = self::normalize_url( $request_path );
             $target_norm  = self::normalize_url( $target_path );
 
-            // v1.1.18 (report du payant 4.1.136) : une cible sur un AUTRE hote ne boucle pas.
+            // v1.1.18 : une cible sur un AUTRE hote ne boucle pas.
             if ( $target_norm === $current_path && ! self::cible_externe( $target ) ) {
                 if ( function_exists( 'htsfree_add_log' ) ) {
                     htsfree_add_log( 'Redirect loop blocked: ' . $current_path . ' → ' . $target, 'warning', 'redirects' );
@@ -492,9 +502,100 @@ class HTSFree_Redirects {
         }
 
         // v3.6.8: Pass FULL URI (with QS) so should_skip_404 can filter plugin patterns
-        if ( is_404() ) {
+        // v1.1.24 : only a real 404 is logged (WordPress may still redirect this address itself).
+        if ( is_404() && ! self::wordpress_redirigera() ) {
             $this->log_404( $request_uri );
         }
+    }
+
+    /**
+     * v1.1.24 : will WordPress redirect this 404 itself (redirect_canonical, including the guessed
+     * permalink)? Redirects nothing: only asks for the address.
+     *
+     * @return bool
+     */
+    public static function wordpress_redirigera() {
+        if ( ! function_exists( 'redirect_canonical' ) || false === has_action( 'template_redirect', 'redirect_canonical' ) ) {
+            return false;
+        }
+        $cible = redirect_canonical( null, false );
+        if ( is_string( $cible ) && '' !== $cible ) {
+            return true;
+        }
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress core filter, read the same way core does.
+        if ( function_exists( 'redirect_guess_404_permalink' ) && apply_filters( 'do_redirect_guess_404_permalink', true ) ) {
+            $devinee = redirect_guess_404_permalink();
+            if ( is_string( $devinee ) && '' !== $devinee ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * v1.1.24 : is the extension an imported rule came from (« [src=...] » mark) still active with its
+     * redirects? Without a mark, only extensions that keep a list of redirects count.
+     *
+     * @param string $notes
+     * @return bool
+     */
+    private function extension_d_origine_sert_encore( $notes ) {
+        if ( get_option( 'hts_force_disable_manual_redirects', false ) ) {
+            return true;
+        }
+        $actives = self::sources_de_redirections_actives();
+        if ( preg_match( '/^\[src=([a-z0-9_]+)\]/i', (string) $notes, $m ) ) {
+            return isset( $actives[ strtolower( $m[1] ) ] );
+        }
+        $sans_liste = array( '404_to_301' => true, 'all_404_redirect_to_homepage' => true, 'permalink_manager' => true, 'custom_permalinks' => true );
+        if ( array_diff_key( $actives, $sans_liste ) ) {
+            return true;
+        }
+        $declaree = apply_filters( 'htsfree_external_redirect_plugin_detected', null );
+        return is_array( $declaree ) && ! empty( $declaree['label'] );
+    }
+
+    /**
+     * v1.1.24 : active redirect extensions, keyed by their « [src=...] » mark (the one written by the
+     * import wizard). Rank Math only counts when its redirections module is on.
+     *
+     * @return array<string,bool>
+     */
+    private static function sources_de_redirections_actives() {
+        if ( ! function_exists( 'is_plugin_active' ) ) {
+            include_once ABSPATH . 'wp-admin/includes/plugin.php';
+        }
+        $sources = array(
+            'redirection_john_godley'      => array( 'redirection/redirection.php' ),
+            'safe_redirect_manager'        => array( 'safe-redirect-manager/safe-redirect-manager.php' ),
+            'simple_301'                   => array( 'simple-301-redirects/wp-simple-301-redirects.php' ),
+            'webfactory_301'               => array( '301-redirects/301-redirects.php' ),
+            'quick_301'                    => array( 'quick-301-redirects/quick-301-redirects.php' ),
+            '404_to_301'                   => array( '404-to-301/404-to-301.php' ),
+            'all_404_redirect_to_homepage' => array( 'all-404-redirect-to-homepage/all-404-redirect-to-homepage.php' ),
+            'permalink_manager'            => array( 'permalink-manager/permalink-manager.php' ),
+            'custom_permalinks'            => array( 'custom-permalinks/custom-permalinks.php' ),
+            'rank_math'                    => array( 'seo-by-rank-math/rank-math.php', 'seo-by-rank-math-pro/rank-math-pro.php' ),
+            'yoast_premium'                => array( 'wordpress-seo-premium/wp-seo-premium.php' ),
+            'aioseo_pro'                   => array( 'all-in-one-seo-pack-pro/all_in_one_seo_pack.php' ),
+            'seopress'                     => array( 'wp-seopress-pro/seopress-pro.php' ),
+            'seopress_pro'                 => array( 'wp-seopress-pro/seopress-pro.php' ),
+        );
+        $actives = array();
+        foreach ( $sources as $src => $fichiers ) {
+            foreach ( $fichiers as $fichier ) {
+                if ( ! is_plugin_active( $fichier ) ) {
+                    continue;
+                }
+                if ( 'rank_math' === $src && class_exists( '\\RankMath\\Helper' ) && method_exists( '\\RankMath\\Helper', 'is_module_active' )
+                    && ! \RankMath\Helper::is_module_active( 'redirections' ) ) {
+                    continue;
+                }
+                $actives[ $src ] = true;
+                break;
+            }
+        }
+        return $actives;
     }
 
     /**
@@ -1260,7 +1361,7 @@ HTSJS;
         $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) ) : '';
         // v1.1.18 : « wordpress/ » et « hack the seo » = requetes du site vers lui-meme (verification
         // des 404, lecture du HTML) : elles gonflaient le compteur de visites d'une 404.
-        if ( preg_match( '/(curl|postmanruntime|python-requests|go-http-client|axios|wget|headlesschrome|lighthouse|^wordpress\/|hack the seo)/i', $ua ) ) return;
+        if ( preg_match( '/(curl|postmanruntime|python-requests|go-http-client|axios|wget|headlesschrome|lighthouse|^wordpress\/|hack the seo|hts-indexer)/i', $ua ) ) return; // v1.1.24 : + our own page reader
 
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE_404;
@@ -1272,7 +1373,9 @@ HTSJS;
         $ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) ) : '';
 
         // Check AI bots first — these are valuable, always log them
-        $ai_bot_patterns = array( 'gptbot', 'perplexity', 'claudebot', 'cohere', 'googlebot', 'bingbot', 'google-extended' );
+        // v1.1.25 : + les agents qui lisent une page POUR une personne (ChatGPT-User, Claude-User,
+        // OAI-SearchBot, Applebot) : leur « bot » dans le nom les faisait jeter par le filtre generique.
+        $ai_bot_patterns = array( 'gptbot', 'perplexity', 'claudebot', 'cohere', 'googlebot', 'bingbot', 'google-extended', 'chatgpt-user', 'oai-searchbot', 'claude-user', 'claude-searchbot', 'applebot' );
         $is_ai_bot = false;
         foreach ( $ai_bot_patterns as $aip ) {
             if ( strpos( $ua, $aip ) !== false ) {
@@ -1309,7 +1412,15 @@ HTSJS;
         $ua        = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 500 ) : '';
         // v1.1.18 : empreinte salee (wp_hash, cle du site). Un md5 nu d'une adresse IPv4 se
         // retrouve en quelques secondes : ce n'etait pas une donnee anonymisee.
-        $ip_hash   = wp_hash( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) ) ); // Privacy: only store hash
+        // v1.1.25 : derriere Cloudflare, REMOTE_ADDR est l'adresse du relais, partagee par des
+        // milliers de visiteurs : l'empreinte ne distinguait plus personne et un scanner se
+        // confondait avec les clients (voir real_404_sql(), « rafale »). Cloudflare transmet
+        // l'adresse reelle dans CF-Connecting-IP. Elle ne sert qu'a cette empreinte, jamais a
+        // une decision de securite : la falsifier ne donne rien.
+        $ip_brute  = ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] )
+            ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) )
+            : sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ?? '' ) );
+        $ip_hash   = wp_hash( $ip_brute ); // Privacy: only store hash
 
         // Is external referrer?
         $is_external = 0;
@@ -1351,6 +1462,15 @@ HTSJS;
                          WHERE status = 'new' AND hit_count <= 1 AND ( referer IS NULL OR referer = '' )
                          ORDER BY last_seen ASC LIMIT 1"
                     );
+                    // v1.1.24 : hardened. Failing that, the oldest entry seen only ONCE makes room
+                    // (never an entry seen twice or more).
+                    if ( ! $evicted ) {
+                        $evicted = $wpdb->query(
+                            "DELETE FROM {$wpdb->prefix}hts_404_log
+                             WHERE status = 'new' AND hit_count <= 1
+                             ORDER BY last_seen ASC LIMIT 1"
+                        );
+                    }
                     if ( $evicted ) {
                         $cnt = max( 0, (int) $cnt - 1 );
                         set_transient( 'htsfree_404_new_count', $cnt, 300 );
@@ -1371,13 +1491,18 @@ HTSJS;
             // v1.1.18 : une 404 servie prouve qu'aucune regle active ne couvre l'URL : une ligne
             // « redirected » (regle supprimee ou desactivee depuis) repasse « new », sinon elle
             // restait invisible a jamais. last_seen a l'heure du site, comme first_seen.
+            // v1.1.25 : seul le PREMIER visiteur laissait son navigateur dans la ligne. Si Google
+            // ou un assistant IA demande ensuite la meme adresse, on le retient : c'est la preuve
+            // que l'adresse existe ailleurs que dans la tete d'un scanner (voir real_404_sql()).
+            $signe = preg_match( '/googlebot|bingbot|gptbot|chatgpt-user|oai-searchbot|claudebot|claude-user|perplexity|applebot/i', $ua ) ? 1 : 0;
             $wpdb->query( $wpdb->prepare(
                 "UPDATE {$table} SET hit_count = hit_count + 1, last_seen = %s,
                  referer = CASE WHEN %s != '' THEN %s ELSE referer END,
                  is_external = GREATEST(is_external, %d),
+                 user_agent = CASE WHEN %d = 1 AND LOWER(user_agent) NOT REGEXP 'googlebot|bingbot' THEN %s ELSE user_agent END,
                  status = CASE WHEN status = 'redirected' THEN 'new' ELSE status END
                  WHERE id = %d",
-                current_time( 'mysql' ), $referer, $referer, $is_external, $existing
+                current_time( 'mysql' ), $referer, $referer, $is_external, $signe, $ua, $existing
             ) );
         } else {
             $wpdb->insert( $table, array(
@@ -1601,6 +1726,162 @@ HTSJS;
     }
 
     /**
+     * v1.1.24 : base of Dokan vendor pages (« store » by default), lowercase, no surrounding slashes.
+     * Empty string when Dokan is not active.
+     *
+     * @return string
+     */
+    public static function base_fiches_vendeurs() {
+        if ( ! function_exists( 'dokan_get_option' ) ) {
+            return '';
+        }
+        $b = (string) dokan_get_option( 'custom_store_url', 'dokan_general', 'store' );
+        $b = function_exists( 'mb_strtolower' ) ? mb_strtolower( trim( $b ), 'UTF-8' ) : strtolower( trim( $b ) );
+        return trim( $b, '/' );
+    }
+
+    /**
+     * v1.1.24 : is this address a page that EXISTS, but not as published content? A Dokan vendor page
+     * or a private page answers « not found » to logged-out visitors and opens for logged-in members.
+     * Never logged as a 404, never redirected. Filter 'htsfree_page_hors_wordpress' for other extensions.
+     *
+     * @param string $chemin path or full address of the site.
+     * @return string|null reason ('fiche_vendeur', 'contenu_prive', …) or null.
+     */
+    public static function page_hors_wordpress( $chemin ) {
+        static $memo = array();
+        $chemin = trim( (string) $chemin );
+        if ( '' === $chemin ) {
+            return null;
+        }
+        $norm = self::normalize_url( $chemin );
+        $cle  = (int) get_current_blog_id() . '|' . $norm;
+        if ( array_key_exists( $cle, $memo ) ) {
+            return $memo[ $cle ];
+        }
+        $p        = self::chemin_sans_dossier_du_site( $norm );
+        $segments = array_values( array_filter( explode( '/', trim( $p, '/' ) ), 'strlen' ) );
+        $raison   = null;
+        if ( $segments ) {
+            $chemin_page = implode( '/', $segments );
+            if ( count( $segments ) > 1 && function_exists( 'pll_languages_list' ) ) {
+                $langues = (array) pll_languages_list( array( 'fields' => 'slug' ) );
+                if ( in_array( $segments[0], $langues, true ) ) {
+                    array_shift( $segments );
+                }
+            }
+            $fiches = self::base_fiches_vendeurs();
+            if ( '' !== $fiches ) {
+                $nb_base = count( explode( '/', $fiches ) );
+                if ( count( $segments ) > $nb_base && implode( '/', array_slice( $segments, 0, $nb_base ) ) === $fiches ) {
+                    $u = get_user_by( 'slug', (string) $segments[ $nb_base ] );
+                    if ( $u && function_exists( 'dokan_is_user_seller' ) && dokan_is_user_seller( (int) $u->ID ) ) {
+                        $raison = 'fiche_vendeur';
+                    }
+                }
+            }
+            if ( null === $raison && self::contenu_prive_a_cette_adresse( $chemin_page ) ) {
+                $raison = 'contenu_prive';
+            }
+        }
+        $raison = apply_filters( 'htsfree_page_hors_wordpress', $raison, $norm );
+        $raison = ( null === $raison || '' === $raison || ! is_scalar( $raison ) ) ? null : sanitize_key( (string) $raison );
+        if ( count( $memo ) > 500 ) {
+            $memo = array();
+        }
+        $memo[ $cle ] = $raison;
+        return $raison;
+    }
+
+    /**
+     * v1.1.24 : a 404 log line that is a page which exists (vendor page, private page): the line leaves
+     * the log and the message for the administrator is returned. Empty string otherwise (nothing touched).
+     *
+     * @param array $row log line (id, url).
+     * @return string
+     */
+    private static function refus_ligne_hors_wordpress( $row ) {
+        $url    = (string) ( $row['url'] ?? '' );
+        $chemin = wp_parse_url( $url, PHP_URL_PATH ) ?: $url;
+        $raison = '' === trim( (string) $chemin ) ? null : self::page_hors_wordpress( $chemin );
+        if ( null === $raison ) {
+            return '';
+        }
+        global $wpdb;
+        $wpdb->delete( $wpdb->prefix . self::TABLE_404, array( 'id' => (int) ( $row['id'] ?? 0 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- plugin table, single row.
+        delete_transient( 'htsfree_redirect_patterns_cache' );
+        delete_transient( 'htsfree_404_new_count' );
+        if ( 'fiche_vendeur' === $raison ) {
+            return __( 'This address is the page of a vendor of your marketplace. It exists, even if logged-out visitors could not open it: a redirect would close it to the vendor too. Nothing was created. This line was removed from the list of missing pages.', 'hack-the-seo' );
+        }
+        if ( 'contenu_prive' === $raison ) {
+            return __( 'This address is a private page of your site. It exists: only administrators and editors see it. A redirect would send them elsewhere too. Nothing was created. This line was removed from the list of missing pages.', 'hack-the-seo' );
+        }
+        return __( 'This address is a page that exists outside WordPress. It is not a broken page: a redirect would stop it from opening. Nothing was created. This line was removed from the list of missing pages.', 'hack-the-seo' );
+    }
+
+    /**
+     * v1.1.24 : normalized path without the site folder (site installed in a subfolder), starting with /.
+     *
+     * @param string $norm path already passed through normalize_url().
+     * @return string
+     */
+    private static function chemin_sans_dossier_du_site( $norm ) {
+        $p    = '/' . ltrim( (string) $norm, '/' );
+        $base = '/' . trim( strtolower( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ), '/' ) . '/';
+        if ( '//' !== $base && 0 === strpos( $p, $base ) ) {
+            $p = '/' . substr( $p, strlen( $base ) );
+        }
+        return $p;
+    }
+
+    /**
+     * v1.1.24 : does a PRIVATE content have EXACTLY this address? Looked up by name (last segment), then
+     * only the content whose real address (get_permalink) is the requested path is kept. If a PUBLISHED
+     * content has this address, the page opens for everyone: not a private page.
+     *
+     * @param string $chemin_page normalized path without site folder nor surrounding slashes.
+     * @return bool
+     */
+    private static function contenu_prive_a_cette_adresse( $chemin_page ) {
+        global $wpdb;
+        $segs  = explode( '/', (string) $chemin_page );
+        $nom   = sanitize_title_for_query( str_replace( '%20', ' ', rawurlencode( (string) end( $segs ) ) ) );
+        $types = array_values( array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) ) );
+        if ( '' === $nom || ! $types ) {
+            return false;
+        }
+        $marques = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- core posts table; IN() list made of %s placeholders, every value bound via $wpdb->prepare(); memoized by the caller.
+        $lignes  = $wpdb->get_results( $wpdb->prepare(
+            "SELECT ID, post_status FROM {$wpdb->posts} WHERE post_name = %s AND post_status IN ('publish','private') AND post_type IN ({$marques}) ORDER BY ID LIMIT 20",
+            array_merge( array( $nom ), $types )
+        ) );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+        $prive = false;
+        foreach ( (array) $lignes as $l ) {
+            $contenu = get_post( (int) $l->ID );
+            if ( ! $contenu ) {
+                continue;
+            }
+            if ( 'private' === $contenu->post_status ) {
+                // In-memory copy only (nothing written): the address it has for those who can read it.
+                $contenu              = clone $contenu;
+                $contenu->post_status = 'publish';
+            }
+            $adresse = trim( self::chemin_sans_dossier_du_site( self::normalize_url( (string) get_permalink( $contenu ) ) ), '/' );
+            if ( $adresse !== (string) $chemin_page ) {
+                continue;
+            }
+            if ( 'publish' === $l->post_status ) {
+                return false;
+            }
+            $prive = true;
+        }
+        return $prive;
+    }
+
+    /**
      * Check if a URI actually resolves to published content.
      * Catches false 404s caused by Polylang, rewrite conflicts, or taxonomy archives.
      * Uses hts_url_to_postid() + manual slug lookup + taxonomy check.
@@ -1610,6 +1891,10 @@ HTSJS;
      */
     private function url_resolves_to_content( $uri ) {
         global $wpdb;
+
+        // v1.1.24 : a page that exists outside published content (marketplace vendor page, private
+        // page) is not an error, even when it answers « not found » to a logged-out visitor.
+        if ( null !== self::page_hors_wordpress( $uri ) ) return true;
 
         // Negative cache: if we already checked this URI recently and it was a real 404, skip DB queries.
         // Prevents 100s of queries on bot scans hitting the same set of URLs.
@@ -1789,6 +2074,11 @@ HTSJS;
             $target_id = null;
         }
 
+        // v1.1.24 : the homepage is never an automatic target (a mass 301 to it reads as a soft 404).
+        if ( $target_id && self::est_page_accueil( $target_id ) ) {
+            $target_id = null;
+        }
+
         if ( ! $target_id ) return;
 
         // Update 404 log with suggestion
@@ -1950,7 +2240,7 @@ HTSJS;
             $old_path = '/' . $old_slug . '/';
         }
 
-        // v1.1.19 (report du payant 4.1.314) : l'ancienne adresse est deja occupee par un AUTRE
+        // v1.1.19 : l'ancienne adresse est deja occupee par un AUTRE
         // contenu publie : pas de redirection qui le rendrait inaccessible.
         $hts_occupant = self::contenu_publie_a( $old_path, $post_id );
         if ( $hts_occupant ) {
@@ -2061,13 +2351,13 @@ HTSJS;
      * Le filet runtime de handle_request couvre en plus les règles obsolètes non exactes.
      */
     /**
-     * v1.1.19 (report du payant 4.1.314) — Regle posee parce qu'une adresse s'est liberee : mise a la
+     * v1.1.19 — Regle posee parce qu'une adresse s'est liberee : mise a la
      * corbeille (origine « cocon », notes « Post trashed ... », voir on_post_trash) ou changement
      * d'adresse (« slug_change »). Les redirections de pages concurrentes ecrivent aussi « cocon »,
      * mais visent expres une page en ligne : leurs notes ne portent pas « trashed ».
      */
     /**
-     * v1.1.19 (report du payant 4.1.314) — Identifiant du contenu publie dont l'adresse est
+     * v1.1.19 — Identifiant du contenu publie dont l'adresse est
      * EXACTEMENT $path (0 sinon), en ignorant $sauf_id.
      */
     private static function contenu_publie_a( $path, $sauf_id = 0 ) {
@@ -2269,7 +2559,7 @@ HTSJS;
 
         // ── Prevent self-redirect (source = target path) ──
         $target_path = self::normalize_url( wp_parse_url( $target, PHP_URL_PATH ) ?: $target );
-        // v1.1.18 (report du payant 4.1.136) : une cible hors du domaine n'est jamais une auto-redirection.
+        // v1.1.18 : une cible hors du domaine n'est jamais une auto-redirection.
         $cible_hors_site = self::cible_externe( $target );
         if ( $source_clean === $target_path && ! $cible_hors_site ) {
             if ( function_exists( 'htsfree_add_log' ) ) {
@@ -2278,12 +2568,12 @@ HTSJS;
             return 0;
         }
 
-        // ── v1.1.19 (report du payant 4.1.314) — une regle posee par le client (manuelle) ou reprise
+        // ── v1.1.19 — une regle posee par le client (manuelle) ou reprise
         // de son ancienne extension (import) n'est jamais ecrasee par une ecriture automatique. Avant :
         // l'« upsert » plus bas remplacait sa cible sans rien dire (mesure : regle manuelle /x/ vers
         // /cart/, puis ecriture automatique sur /x/ : la regle servait /shop/). Controle AVANT toute
         // autre ecriture : une regle refusee ne doit rien modifier ailleurs.
-        // v1.1.19 (report du payant 4.1.318) — seulement les ecritures AUTOMATIQUES (sans clic) :
+        // v1.1.19 — seulement les ecritures AUTOMATIQUES (sans clic) :
         // changement d'adresse, corbeille, fusion automatique, redirection automatique d'une 404.
         $hts_ecriture_auto = in_array( (string) $origin, array( 'slug_change', 'cannib_merge', 'ai_auto' ), true )
             || ( 'cocon' === (string) $origin && false !== stripos( (string) $notes, 'trashed' ) );
@@ -2495,6 +2785,52 @@ HTSJS;
             return false;
         }
         return strtolower( $hote_cible ) !== strtolower( $hote_site );
+    }
+
+    /**
+     * v1.1.24 : would « source → target » close a loop with the ACTIVE rules (A→B while B→A exists,
+     * or A→B→C→A)? Follows the chain over 5 hops at most (exact, internal rules, 410 excluded),
+     * ignoring rule $id_exclu (the one being edited or re-enabled).
+     *
+     * @param string $source
+     * @param string $target
+     * @param int    $id_exclu
+     * @return bool
+     */
+    private static function boucle_avec_regles_actives( $source, $target, $id_exclu = 0 ) {
+        global $wpdb;
+        if ( '' === trim( (string) $target ) || self::cible_externe( $target ) ) {
+            return false;
+        }
+        $vus  = array( self::normalize_url( $source ) => true );
+        $cour = self::normalize_url( wp_parse_url( $target, PHP_URL_PATH ) ?: $target );
+        for ( $saut = 0; $saut < 5; $saut++ ) {
+            if ( isset( $vus[ $cour ] ) ) {
+                return true;
+            }
+            $vus[ $cour ] = true;
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- plugin table, live state needed.
+            $suite = $wpdb->get_row( $wpdb->prepare(
+                "SELECT target_url, redirect_type FROM {$wpdb->prefix}hts_redirects WHERE source_hash = %s AND enabled = 1 AND is_regex = 0 AND id != %d LIMIT 1",
+                md5( $cour ), (int) $id_exclu
+            ), ARRAY_A );
+            if ( ! $suite || 410 === (int) $suite['redirect_type'] || '' === (string) $suite['target_url'] || self::cible_externe( $suite['target_url'] ) ) {
+                return false;
+            }
+            $cour = self::normalize_url( wp_parse_url( $suite['target_url'], PHP_URL_PATH ) ?: $suite['target_url'] );
+        }
+        return isset( $vus[ $cour ] );
+    }
+
+    /**
+     * v1.1.24 : true when the content is the static front page (never an automatic redirect target).
+     *
+     * @param int $post_id
+     * @return bool
+     */
+    private static function est_page_accueil( $post_id ) {
+        $post_id = (int) $post_id;
+        return $post_id > 0 && 'page' === get_option( 'show_on_front' ) && (int) get_option( 'page_on_front' ) === $post_id;
     }
 
     public static function normalize_url( $url ) {
@@ -2832,7 +3168,7 @@ HTSJS;
                 // Prevent redirect loop
                 $source_path = $regex ? $source : self::normalize_url( $source );
                 $target_path = self::normalize_url( wp_parse_url( $target, PHP_URL_PATH ) ?: $target );
-                // v1.1.18 (report du payant 4.1.136) : une migration de domaine garde le meme chemin.
+                // v1.1.18 : une migration de domaine garde le meme chemin.
                 if ( ! $regex && $source_path === $target_path && ! self::cible_externe( $target ) ) {
                     wp_send_json_error( __( 'Loop detected: source and target are identical', 'hack-the-seo' ) );
                 }
@@ -2992,6 +3328,10 @@ HTSJS;
                     && ! self::cible_externe( $target ) ) {
                     wp_send_json_error( __( 'Loop detected: source and target are identical', 'hack-the-seo' ) );
                 }
+                // v1.1.24 : the new target must not lead back to the source through other active rules.
+                if ( 410 !== $type && ! (int) $old['is_regex'] && self::boucle_avec_regles_actives( $old['source_url'], $target, $id ) ) {
+                    wp_send_json_error( __( 'Loop detected: the destination page already redirects to this address. Edit or disable the other redirect first.', 'hack-the-seo' ) );
+                }
                 $maj = $wpdb->update( $table, array(
                     'target_url'    => 410 === $type ? '' : $target,
                     'redirect_type' => $type,
@@ -3027,8 +3367,13 @@ HTSJS;
 
                 $id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
                 if ( ! $id ) wp_send_json_error( __( 'ID required', 'hack-the-seo' ) );
-                $row = $wpdb->get_row( $wpdb->prepare( "SELECT source_url, enabled FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+                $row = $wpdb->get_row( $wpdb->prepare( "SELECT source_url, target_url, redirect_type, is_regex, enabled FROM {$table} WHERE id = %d", $id ), ARRAY_A );
                 $current = $row ? $row['enabled'] : 0;
+                // v1.1.24 : re-enabling a rule must not close a loop with the active rules.
+                if ( $row && ! $current && 410 !== (int) $row['redirect_type'] && ! (int) $row['is_regex']
+                    && self::boucle_avec_regles_actives( $row['source_url'], $row['target_url'], $id ) ) {
+                    wp_send_json_error( __( 'Loop detected: the destination page already redirects to this address. Edit or disable the other redirect first.', 'hack-the-seo' ) );
+                }
                 $wpdb->update( $table, array( 'enabled' => $current ? 0 : 1 ), array( 'id' => $id ) );
                 wp_cache_delete( 'htsfree_redirect_regex_rules', 'htsfree_redirects' ); delete_transient( 'htsfree_redirect_regex_rules' ); delete_transient( 'htsfree_redirect_patterns_cache' );
                 if ( function_exists('htsfree_add_log') && $row ) {
@@ -3096,6 +3441,9 @@ HTSJS;
 
                 $row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t404} WHERE id = %d", $id ), ARRAY_A );
                 if ( ! $row ) wp_send_json_error( __( '404 not found', 'hack-the-seo' ) );
+                // v1.1.24 : never a redirect on a page that exists (vendor page, private page).
+                $refus_hors_wp = self::refus_ligne_hors_wordpress( $row );
+                if ( '' !== $refus_hors_wp ) wp_send_json_error( $refus_hors_wp );
 
                 $rule_id = $this->add_redirect_rule(
                     wp_parse_url( $row['url'], PHP_URL_PATH ) ?: $row['url'],
@@ -3128,6 +3476,9 @@ HTSJS;
                 $id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
                 $row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$t404} WHERE id = %d", $id ), ARRAY_A );
                 if ( ! $row || ! $row['suggested_target'] ) wp_send_json_error( __( 'No suggestion', 'hack-the-seo' ) );
+                // v1.1.24 : same guard as « Redirect ».
+                $refus_hors_wp = self::refus_ligne_hors_wordpress( $row );
+                if ( '' !== $refus_hors_wp ) wp_send_json_error( $refus_hors_wp );
 
                 $target_url = get_permalink( (int) $row['suggested_target'] );
                 if ( ! $target_url ) wp_send_json_error( __( 'Invalid target', 'hack-the-seo' ) );
@@ -3688,6 +4039,11 @@ HTSJS;
                         }
                         continue;
                     }
+                    // v1.1.24 : an older suggestion pointing to the homepage is not applied in bulk,
+                    // nor a line that is a page which exists (vendor page, private page).
+                    if ( self::est_page_accueil( (int) $row['suggested_target'] ) || '' !== self::refus_ligne_hors_wordpress( $row ) ) {
+                        continue;
+                    }
                     $target_url = get_permalink( (int) $row['suggested_target'] );
                     if ( $target_url ) {
                         $this->add_redirect_rule(
@@ -3716,6 +4072,48 @@ HTSJS;
     /**
      * Get full dashboard data via AJAX.
      */
+    /**
+     * v1.1.24 : one page of 100 rules, with a search over ALL rules (source, target, notes, code).
+     * The screen used to receive only the 100 most recent: beyond that, a rule could not be seen,
+     * edited or deleted.
+     */
+    public function ajax_rules_page() {
+        if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ?? $_REQUEST['nonce'] ?? '' ) ), 'htsfree_admin_nonce' ) ) { wp_send_json_error( __( 'Session expired — reload the page (F5)', 'hack-the-seo' ) ); }
+        if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( 'Permission denied' );
+
+        global $wpdb;
+        $par  = 100;
+        $page = min( 100000, max( 0, isset( $_POST['page'] ) ? (int) $_POST['page'] : 0 ) );
+        $q    = trim( sanitize_text_field( wp_unslash( $_POST['recherche'] ?? '' ) ) );
+        if ( function_exists( 'mb_substr' ) ) { $q = mb_substr( $q, 0, 200 ); }
+
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom plugin table, every value bound via $wpdb->prepare(); paginated admin read.
+        if ( '' !== $q ) {
+            $like  = '%' . $wpdb->esc_like( $q ) . '%';
+            $total = (int) $wpdb->get_var( $wpdb->prepare(
+                "SELECT COUNT(*) FROM {$wpdb->prefix}hts_redirects WHERE ( source_url LIKE %s OR target_url LIKE %s OR notes LIKE %s OR CAST(redirect_type AS CHAR) LIKE %s )",
+                $like, $like, $like, $like
+            ) );
+            $rules = $wpdb->get_results( $wpdb->prepare(
+                "SELECT * FROM {$wpdb->prefix}hts_redirects WHERE ( source_url LIKE %s OR target_url LIKE %s OR notes LIKE %s OR CAST(redirect_type AS CHAR) LIKE %s ) ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
+                $like, $like, $like, $like, $par, $page * $par
+            ), ARRAY_A );
+        } else {
+            $total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}hts_redirects" );
+            $rules = $wpdb->get_results( $wpdb->prepare(
+                "SELECT * FROM {$wpdb->prefix}hts_redirects ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
+                $par, $page * $par
+            ), ARRAY_A );
+        }
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+        wp_send_json_success( array(
+            'rules' => is_array( $rules ) ? $rules : array(),
+            'total' => $total,
+            'page'  => $page,
+        ) );
+    }
+
     public function ajax_get_dashboard_data() {
         if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ?? $_REQUEST['nonce'] ?? '' ) ), 'htsfree_admin_nonce' ) ) { wp_send_json_error( __( 'Session expired — reload the page (F5)', 'hack-the-seo' ) ); }
         if ( ! current_user_can( 'manage_options' ) ) wp_send_json_error( 'Permission denied' );
@@ -3798,19 +4196,27 @@ HTSJS;
         $count   = 0;
         $errors  = 0;
         $max_rows = 2000; // Safety limit to prevent PHP timeout on massive files
+        // v1.1.24 : import in batches of 2,000 lines: the answer says where to resume (« suite »), the
+        // screen sends the same file again from there until the end. « depart » = data lines already read.
+        $csv_lines = array_values( $csv_lines );
+        $depart    = max( 0, absint( wp_unslash( $_POST['depart'] ?? 0 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked at the top of this handler.
+        $suite     = 0;
 
         global $wpdb;
         $table = $wpdb->prefix . self::TABLE_RULES;
 
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom plugin table; the table name is an internal constant and all user values are bound via $wpdb->prepare(). No core API exists for this table; the regex-rules cache is invalidated after the import loop.
-        foreach ( $csv_lines as $csv_line ) {
+        foreach ( $csv_lines as $csv_idx => $csv_line ) {
+            if ( $csv_idx < $depart ) {
+                continue; // v1.1.24 : read by an earlier batch.
+            }
             if ( '' === trim( (string) $csv_line ) ) {
                 continue; // v1.1.18 : une ligne vide n'est pas une erreur.
             }
             $row = str_getcsv( $csv_line, $csv_sep, '"', '\\' );
             if ( $count + $errors >= $max_rows ) {
-                $errors++;
-                break; // Stop processing, inform client
+                $suite = (int) $csv_idx; // v1.1.24 : the next batch resumes here.
+                break;
             }
             if ( count( $row ) < 2 ) { $errors++; continue; }
 
@@ -3904,7 +4310,7 @@ HTSJS;
             /* translators: %d: number of imported redirects. */
             htsfree_add_log( sprintf( __( 'CSV import: %d redirects imported', 'hack-the-seo' ), $count ) . ( $errors ? ' ' . sprintf( /* translators: %d: number of errors. */ __( '(%d errors)', 'hack-the-seo' ), $errors ) : '' ), 'success', 'redirects' );
         }
-        wp_send_json_success( array( 'imported' => $count, 'errors' => $errors ) );
+        wp_send_json_success( array( 'imported' => $count, 'errors' => $errors, 'suite' => $suite ) );
     }
 
     public function ajax_export_csv() {
@@ -3989,13 +4395,91 @@ HTSJS;
      * @return string SQL boolean fragment, safe to inline (no user input).
      */
     public static function real_404_sql( $alias = 'f' ) {
+        global $wpdb;
         $a = preg_replace( '/[^a-z0-9_]/i', '', (string) $alias );
         $p = ( $a === '' ) ? '' : ( $a . '.' );
-        return "( ( {$p}referer IS NOT NULL AND {$p}referer <> '' AND {$p}is_external = 0 ) OR {$p}source = 'gsc' )";
+
+        /*
+         * v1.1.25 : « VRAIE 404 » REVUE (retour d'Eric du 16/12/2026 : « ça affiche tout ou rien »).
+         *
+         * L'ancienne definition n'acceptait QUE le referer interne. Elle cachait donc les vraies
+         * pertes les plus courantes : l'ancienne page que Google revient chercher (Googlebot, sans
+         * referer), le lien d'un autre site (referer externe), l'adresse que des visitants tapent
+         * ou gardent en favori. Et le bouton « tout afficher » montrait a l'inverse tout le bruit.
+         *
+         * Une 404 est maintenant reelle si l'un de ces signaux la porte :
+         *   1. un lien INTERNE y mene (referer du site) ;
+         *   2. Google ou Bing l'ont demandee (ils ne crawlent que des adresses trouvees quelque part) ;
+         *   3. un lien EXTERNE y mene, hors rafale de scanner ;
+         *   4. un assistant IA l'a demandee 3 fois ou plus (opportunite GEO, comme le badge) ;
+         *   5. elle a ete vue 2 fois ou plus, hors chemin de sonde et hors rafale de scanner.
+         *
+         * RAFALE DE SCANNER : une meme adresse IP (empreinte) qui fait naitre 6 nouvelles 404 ou
+         * plus dans la meme heure, sans lien interne. Un visiteur ne fait pas ca ; un scanner le
+         * fait toujours. La fenetre d'une heure evite de condamner l'IP partagee d'un proxy
+         * (Cloudflare non configure) dont les visiteurs arrivent etales dans le temps.
+         * Comme le payant (4.1.531) : seules les lignes nees dans l'heure de la rafale sont
+         * ecartees. La meme adresse, une autre heure, compte comme un visiteur ordinaire.
+         *
+         * Aucune colonne ajoutee : tout se lit sur la table existante (partagee avec le payant).
+         * Pas de « % » dans ce fragment : il passe parfois par $wpdb->prepare().
+         */
+        $moteur  = "LOWER({$p}user_agent) REGEXP 'googlebot|bingbot'";
+        $ia      = "LOWER({$p}user_agent) REGEXP 'gptbot|chatgpt-user|oai-searchbot|claudebot|claude-user|perplexity|google-extended|applebot'";
+        $sonde   = "LOWER({$p}url) REGEXP '^/(login|log-in|signin|sign-in|signup|register|admin|user|users|dashboard|portal|owa|autodiscover|remote|api|cgi|backup|backups|db|database|demo|test|tests|dev|cms|panel|cpanel|webmail|phpinfo|auth|oauth|ajax|config|install|setup|private|secret|uploads|assets|static|images|img|js|css)(/|$)'";
+        // Empreintes en rafale calculees une fois (cles_rafale()), puis passees en liste fixe.
+        $cles    = self::cles_rafale();
+        $rafale  = empty( $cles ) ? '0'
+            : "( MD5( CONCAT( FLOOR( UNIX_TIMESTAMP( {$p}first_seen ) / 3600 ), '|', {$p}ip_hash ) ) IN ('" . implode( "','", $cles ) . "') )";
+        $ref_int = "( {$p}referer IS NOT NULL AND {$p}referer <> '' AND {$p}is_external = 0 )";
+        $ref_ext = "( {$p}referer IS NOT NULL AND {$p}referer <> '' AND {$p}is_external = 1 )";
+
+        return "( {$ref_int} OR {$p}source = 'gsc' OR {$moteur}"
+            . " OR ( {$ia} AND {$p}hit_count >= 3 )"
+            . " OR ( NOT {$rafale} AND ( {$ref_ext} OR ( {$p}hit_count >= 2 AND NOT {$sonde} ) ) ) )";
+    }
+
+    /** Empreintes en rafale pour la requete PHP en cours. */
+    private static $cles_rafale = null;
+
+    /**
+     * Rafales : MD5 de « heure|ip_hash » pour chaque heure ou une meme empreinte d'adresse a fait
+     * naitre 6 lignes ou plus sans lien interne.
+     * Une requete de regroupement, gardee en memoire et 10 minutes en transient.
+     * Hexadecimal seulement : s'insere tel quel dans le fragment SQL.
+     *
+     * @return string[]
+     */
+    public static function cles_rafale() {
+        if ( null !== self::$cles_rafale ) {
+            return self::$cles_rafale;
+        }
+        $cache = get_transient( 'htsfree_404_rafales' );
+        if ( is_array( $cache ) ) {
+            self::$cles_rafale = $cache;
+            return $cache;
+        }
+        global $wpdb;
+        $t404 = $wpdb->prefix . self::TABLE_404;
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom plugin table; the table name is an internal constant and the query has no user input. Cached just below (transient, 10 min).
+        $cles = (array) $wpdb->get_col(
+            "SELECT MD5( CONCAT( FLOOR( UNIX_TIMESTAMP( first_seen ) / 3600 ), '|', ip_hash ) ) AS k
+             FROM {$t404}
+             WHERE ip_hash <> '' AND NOT ( referer IS NOT NULL AND referer <> '' AND is_external = 0 )
+             GROUP BY k HAVING COUNT(*) >= 6
+             ORDER BY COUNT(*) DESC LIMIT 5000"
+        );
+        // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        self::$cles_rafale = array_values( array_filter( $cles, function ( $k ) {
+            return (bool) preg_match( '/^[0-9a-f]{32}$/', (string) $k );
+        } ) );
+        set_transient( 'htsfree_404_rafales', self::$cles_rafale, 10 * MINUTE_IN_SECONDS );
+        return self::$cles_rafale;
     }
 
     public static function get_dashboard_data( $offset = 0, $hide_bots = true ) {
         global $wpdb;
+        delete_transient( 'htsfree_404_badge' ); // Le badge suit les chiffres de cet ecran.
         $t404  = $wpdb->prefix . self::TABLE_404;
         $trule = $wpdb->prefix . self::TABLE_RULES;
 
@@ -4242,7 +4726,7 @@ HTSJS;
             }
             if ( $item['suggested_target'] ) {
                 $sugg_post = get_post( (int) $item['suggested_target'] );
-                if ( $sugg_post && $sugg_post->post_status === 'publish' ) {
+                if ( $sugg_post && $sugg_post->post_status === 'publish' && ! self::est_page_accueil( $sugg_post->ID ) ) { // v1.1.24 : never the homepage
                     $item['suggested_title'] = $sugg_post->post_title;
                     $item['suggested_url']   = get_permalink( $sugg_post );
                     $target_clicks = (int) get_post_meta( $sugg_post->ID, '_hts_gsc_clicks', true );
@@ -4428,6 +4912,7 @@ HTSJS;
             'stats'    => $stats,
             'top_404s' => $top_404s,
             'rules'    => $rules,
+            'rules_total' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}hts_redirects" ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- v1.1.24 : real total (the list holds 100).
             'patterns' => $patterns,
             'health'   => $health,
         );
@@ -4437,6 +4922,11 @@ HTSJS;
      * Quick stats for sidebar badge.
      */
     public static function get_pending_count( $internal_only = false ) {
+        // Demande a chaque page de l'admin : 5 minutes de memoire, effacee par l'ecran des 404.
+        $memo = get_transient( 'htsfree_404_badge' );
+        if ( false !== $memo ) {
+            return (int) $memo;
+        }
         global $wpdb;
         $t404 = $wpdb->prefix . self::TABLE_404;
 
@@ -4456,6 +4946,7 @@ HTSJS;
         $where = "status IN ('new','suggested') AND " . self::real_404_sql( '' );
         $count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$t404} WHERE {$where}" ); // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$where} is a hardcoded SQL fragment from self::real_404_sql() (referer/is_external/source conditions, zero input); table var is $wpdb->prefix . class constant.
         // phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+        set_transient( 'htsfree_404_badge', $count, 5 * MINUTE_IN_SECONDS );
         return $count;
     }
 

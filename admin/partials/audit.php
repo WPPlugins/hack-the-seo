@@ -24,11 +24,11 @@
  *   - HERO « N actions vous attendent » : compteur RÉEL agrégé localement
  *     + anneau Visibilité = moyenne réelle des scores (HTS_Global_Score).
  *   - Sous-nav 4 onglets façon payant : Recommandations (RÉEL) ·
- *     Impact (teaser Pro : l'avant/après mesuré exige Search Console) ·
+ *     Impact (teaser Ultra : l'avant/après mesuré exige Search Console) ·
  *     Historique (RÉEL : journal local hts_activity_logs filtré actions,
- *     lecture seule + bandeau Pro honnête : le rollback en un clic n'existe
- *     que dans Pro, aucun faux bouton désactivé côté gratuit) ·
- *     À venir (teaser Pro : file de pose automatique du workflow).
+ *     lecture seule + bandeau Ultra honnête : le rollback en un clic n'existe
+ *     que dans Ultra, aucun faux bouton désactivé côté gratuit) ·
+ *     À venir (teaser Ultra : file de pose automatique du workflow).
  *   - RECOMMANDATIONS : cartes-accordéon PAR PAGE (pastille de priorité,
  *     badge type, badge « N actions », signaux réels, paire d'anneaux
  *     score actuel → score projeté, chevron), une ligne par correction
@@ -39,7 +39,7 @@
  *     (éditeur de la page, écran Redirections, écran Cannibalisation,
  *     écran Santé, médiathèque). Rien n'est verrouillé côté diagnostic
  *     ni côté correction manuelle (Guideline 5 wp.org).
- *   - Pro = UNIQUEMENT l'automatisation et la mesure : bouton « Apply »
+ *   - Ultra = UNIQUEMENT l'automatisation et la mesure : bouton « Apply »
  *     un-clic montré sur UN exemple (cadenas + badge PRO, CTA
  *     htsfree-upgrade), mur « Apply every fix in one click », onglets
  *     Impact / À venir en pro_wall. Jamais de fausse donnée lisible,
@@ -574,7 +574,7 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 	</div>
 	<?php endif; ?>
 
-	<?php // ── AVANT-GOÛT PRO : appliquer toutes les corrections d'un coup ── ?>
+	<?php // ── AVANT-GOÛT ULTRA : appliquer toutes les corrections d'un coup ── ?>
 	<?php
 	HTSFree_DS::out( HTSFree_DS::pro_wall( array(
 		'title'    => __( 'Apply every fix in one click', 'hack-the-seo' ),
@@ -589,7 +589,7 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 <?php endif; ?>
 </div>
 
-<?php // ═══ ONGLET 2 : IMPACT (teaser Pro honnête : la mesure exige Search Console) ═══ ?>
+<?php // ═══ ONGLET 2 : IMPACT (teaser Ultra honnête : la mesure exige Search Console) ═══ ?>
 <div id="hts-tab-impact" style="display:<?php echo 'impact' === $hts_active_tab ? 'block' : 'none'; ?>;margin-top:18px">
 	<?php
 	// L'avant/après mesuré du payant (courbe 90 j, clics Google, marqueurs de
@@ -598,8 +598,8 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 	// flouté générique + cadenas + CTA, jamais un chiffre présenté comme réel.
 	HTSFree_DS::out( HTSFree_DS::pro_wall( array(
 		'title'    => __( 'Measure the real impact of every action', 'hack-the-seo' ),
-		'desc'     => __( 'Before/after on your Google clicks for each applied fix: a 90-day curve per page, Google update markers and an expected trajectory. Requires Google Search Console, included with Pro.', 'hack-the-seo' ),
-		'button'   => __( 'See the Pro plan', 'hack-the-seo' ),
+		'desc'     => __( 'Before/after on your Google clicks for each applied fix: a 90-day curve per page, Google update markers and an expected trajectory. Requires Google Search Console, included with Ultra.', 'hack-the-seo' ),
+		'button'   => __( 'See plans', 'hack-the-seo' ),
 		'subtitle' => __( 'The action list and manual fixes stay free.', 'hack-the-seo' ),
 		'url'      => $hts_upgrade_url,
 		'preview'  => true,
@@ -665,7 +665,7 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 	// dans le code du gratuit : aucune fonction n'est verrouillée, donc
 	// aucun faux bouton « rollback » désactivé sur les lignes du journal.
 	// Simple bandeau descriptif + CTA vers l'offre, même patron visuel que
-	// les items Pro discrets du dashboard (cadenas + badge ULTRA : palier Ultra).
+	// les items Ultra discrets du dashboard (cadenas + badge ULTRA : palier Ultra).
 	?>
 	<div class="hts-ds-card" style="margin-top:14px">
 		<div class="hts-ds-card__body" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
@@ -686,7 +686,7 @@ HTSFree_DS::out( HTSFree_DS::tab_bar(
 	</div>
 </div>
 
-<?php // ═══ ONGLET 4 : À VENIR (teaser Pro : file de pose automatique) ═══ ?>
+<?php // ═══ ONGLET 4 : À VENIR (teaser Ultra : file de pose automatique) ═══ ?>
 <div id="hts-tab-journal" style="display:<?php echo 'journal' === $hts_active_tab ? 'block' : 'none'; ?>;margin-top:18px">
 	<?php
 	// La file de pose du payant (drip quotidien + lots observés 21 jours)

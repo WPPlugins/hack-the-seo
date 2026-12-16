@@ -24,12 +24,9 @@
  * - REEL, jamais verrouille : tout wp_hts_crawls (robots IA/SEO, timeline,
  *   pages scannees) et tout wp_hts_visits (visites referees IA, sources,
  *   articles cites, engagement temps/scroll), stale_posts, insights.
- * - TEASER Pro honnete : la carte Google Search Console reprend la coquille
- *   pixel du payant mais aucun chiffre n'y est presente comme une mesure :
- *   badge « Example » + phrase d'explication VISIBLES pres des chiffres
- *   d'illustration (bloc aria-hidden, opacite reduite), badge Pro et lien
- *   « See plans » vers htsfree-upgrade. La serie Google du chart reste une chip
- *   verrouillee vers htsfree-upgrade, aucune fausse barre. Jamais de
+ * - Google : 1.1.22 retire la carte Google Search Console d'illustration (le
+ *   gratuit n'a pas cette connexion). La serie Google du chart reste une chip
+ *   verrouillee « Ultra » vers htsfree-upgrade, aucune fausse barre. Jamais de
  *   « Coming soon » ni « Unlock ».
  *
  * Cet ecran est en LECTURE SEULE : periode via liens ?days (pas de nonce :
@@ -531,7 +528,7 @@ if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section
 
 <?php else : ?>
 
-	<?php // ══ 3. CHART : passages robots IA jour par jour (REEL). Serie Google = chip Pro verrouillee (meme gabarit que le bouton Google du payant), aucune fausse barre. ══ ?>
+	<?php // ══ 3. CHART : passages robots IA jour par jour (REEL). Serie Google = chip Ultra verrouillee (meme gabarit que le bouton Google du payant), aucune fausse barre. ══ ?>
 	<div class="hts-ds-card" style="padding:22px 24px;margin-bottom:20px">
 		<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px">
 			<span style="font-size:14px;font-weight:700;color:var(--hts-text)">
@@ -547,7 +544,7 @@ if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section
 				<a href="<?php echo esc_url( $hts_upgrade_url ); ?>"
 					title="<?php esc_attr_e( 'Google clicks day by day come from Search Console and are available with a Hack The SEO subscription.', 'hack-the-seo' ); ?>"
 					style="display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;background:var(--hts-accent-bg);font-size:11px;font-weight:600;color:var(--hts-accent);text-decoration:none">
-					<?php HTSFree_DS::out( htsfree_google_g( 12 ) ); ?> <?php esc_html_e( 'Google', 'hack-the-seo' ); ?><?php HTSFree_DS::out( HTSFree_DS::pro_badge() ); ?>
+					<?php HTSFree_DS::out( htsfree_google_g( 12 ) ); ?> <?php esc_html_e( 'Google', 'hack-the-seo' ); ?><?php HTSFree_DS::out( HTSFree_DS::ultra_badge() ); ?>
 				</a>
 				<button type="button" id="hts-toggle-ia" style="display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:6px;border:none;background:var(--hts-geo-soft);cursor:pointer;font-family:var(--hts-font);font-size:11px;font-weight:600;color:var(--hts-geo);transition:all .15s">
 					<?php HTSFree_DS::out( HTSFree_DS::icon( 'bot', 12, 'var(--hts-geo)' ) ); ?> <?php esc_html_e( 'AI', 'hack-the-seo' ); ?>
@@ -583,6 +580,14 @@ if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section
 		<?php endif; ?>
 	</div>
 
+	<?php
+	// v1.1.24 : partager ses chiffres (bouche-a-oreille). Seulement s'il y a
+	// quelque chose a montrer ; garde d'existence comme tout appel croise.
+	if ( $hts_chart_sum > 0 && class_exists( 'HTSFree_Share' ) ) {
+		HTSFree_Share::carte( $hts_chart_sum, $hts_period_long[ $hts_days ], $hts_ai_bots );
+	}
+	?>
+
 	<?php if ( 0 === $hts_crawl_total ) : ?>
 	<?php // Aide « verifier tout de suite » : uniquement tant qu'aucun crawl n'est enregistre. ?>
 	<div class="hts-ds-card" style="margin-bottom:16px">
@@ -601,48 +606,12 @@ if ( class_exists( 'HTSFree_Optin' ) && method_exists( 'HTSFree_Optin', 'section
 	</div>
 	<?php endif; ?>
 
-	<?php // ══ 4 + 5. Carte Google (coquille pixel du payant en TEASER Pro honnete : badge Example + phrase visibles, chiffres d'illustration aria-hidden, lien See plans) et carte Visibilite IA (REELLE). ══ ?>
-	<div class="hts-via-grid-2" style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
-
-		<div class="hts-ds-card" style="padding:22px 24px 0;display:flex;flex-direction:column;overflow:hidden">
-			<?php // Entete VISIBLE, meme gabarit que le payant (logo 20 + « Google » 14/700 + badge statut) : ici badge Pro + tag Example + lien See plans. ?>
-			<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px">
-				<?php HTSFree_DS::out( htsfree_google_g( 20 ) ); ?>
-				<span style="font-size:14px;font-weight:700;color:var(--hts-text)"><?php esc_html_e( 'Google', 'hack-the-seo' ); ?></span>
-				<?php HTSFree_DS::out( HTSFree_DS::pro_badge( 'margin-left:0;' ) ); ?>
-				<span style="font-size:9px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--hts-caution-bg);color:var(--hts-caution);text-transform:uppercase;letter-spacing:.04em"><?php esc_html_e( 'Example', 'hack-the-seo' ); ?></span>
-				<a href="<?php echo esc_url( $hts_upgrade_url ); ?>" style="margin-left:auto;font-size:12px;font-weight:600;color:var(--hts-accent);text-decoration:none"><?php esc_html_e( 'See plans', 'hack-the-seo' ); ?></a>
-			</div>
-			<?php
-			// Coquille KPI 2x2 du payant, en ILLUSTRATION : bloc aria-hidden
-			// (les lecteurs d'ecran recoivent la phrase ci-dessus, pas les faux
-			// chiffres) et opacite reduite pour marquer l'apercu a l'oeil.
-			$hts_gsc_demo  = array(
-				array( __( 'Clicks', 'hack-the-seo' ), number_format_i18n( 194 ), 'var(--hts-accent)' ),
-				array( __( 'Impressions', 'hack-the-seo' ), number_format_i18n( 69756 ), 'var(--hts-text)' ),
-				array( __( 'Avg. position', 'hack-the-seo' ), number_format_i18n( 27.4, 1 ), 'var(--hts-success)' ),
-				array( __( 'Avg. CTR', 'hack-the-seo' ), number_format_i18n( 0.28, 2 ) . '%', 'var(--hts-text)' ),
-			);
-			$hts_gsc_shell = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">';
-			foreach ( $hts_gsc_demo as $hts_g ) {
-				$hts_gsc_shell .= '<div style="padding:10px 12px;border-radius:var(--hts-radius-sm);background:var(--hts-surface)">'
-					. '<div style="font-size:10px;color:var(--hts-text-3);margin-bottom:2px">' . esc_html( $hts_g[0] ) . '</div>'
-					. '<div style="font-size:20px;font-weight:800;color:' . esc_attr( $hts_g[2] ) . ';letter-spacing:-.03em">' . esc_html( $hts_g[1] ) . '</div></div>';
-			}
-			$hts_gsc_shell .= '</div>';
-			?>
-			<div aria-hidden="true" style="opacity:.6"><?php HTSFree_DS::out( $hts_gsc_shell ); ?></div>
-			<?php // Phrase VISIBLE juste sous les chiffres : jamais presentes comme une mesure. ?>
-			<div style="font-size:10px;font-style:italic;color:var(--hts-text-3);line-height:1.5;margin:-4px 0 10px">
-				<?php esc_html_e( 'Example figures shown for illustration. Connect Search Console with the Pro plan to see your real data.', 'hack-the-seo' ); ?>
-			</div>
-			<div style="flex:1"></div>
-			<?php
-			// Sparkline d'illustration (30 points plausibles), meme moteur de
-			// rendu et meme position bord a bord que le payant. aria-hidden aussi.
-			?>
-			<div aria-hidden="true" style="opacity:.6;line-height:0"><?php HTSFree_DS::out( htsfree_bleed_spark( array( 4, 5, 3, 6, 8, 5, 3, 4, 7, 6, 9, 7, 5, 5, 7, 8, 11, 8, 6, 6, 9, 10, 8, 7, 9, 11, 13, 10, 8, 12 ), 'var(--hts-accent)', 50 ) ); ?></div>
-		</div>
+	<?php
+	// ══ 4 + 5. Carte Visibilite IA (REELLE). 1.1.22 : la carte Google de demo
+	// (chiffres d'illustration) est retiree, le gratuit n'a pas la connexion
+	// Search Console. La grille passe a une colonne. ══
+	?>
+	<div class="hts-via-grid-2" style="display:grid;grid-template-columns:1fr;gap:16px;margin-bottom:20px">
 
 		<?php // Visibilite IA : pipeline visites local, meme rendu que le payant, prouve par le dashboard. ?>
 		<div class="hts-ds-card" style="padding:22px 24px 0;background:linear-gradient(180deg,var(--hts-geo-soft),var(--hts-bg));border:1px solid var(--hts-geo-border);display:flex;flex-direction:column;overflow:hidden">

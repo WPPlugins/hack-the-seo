@@ -477,7 +477,7 @@ CSS
 		// Support options array as first argument
 		if ( is_array( $content_or_opts ) ) {
 			$opts = $content_or_opts;
-			$title         = $opts['title']    ?? __( 'Pro feature', 'hack-the-seo' );
+			$title         = $opts['title']    ?? __( 'Available in Ultra', 'hack-the-seo' );
 			$desc          = $opts['desc']     ?? '';
 			$button        = $opts['button']   ?? __( 'See plans', 'hack-the-seo' );
 			$subtitle      = $opts['subtitle'] ?? '';
@@ -486,11 +486,11 @@ CSS
 			$content       = '';
 		} else {
 			$content = $content_or_opts;
-			$title   = __( 'Pro feature', 'hack-the-seo' );
-			/* translators: %s: the name of the Pro feature. $desc is escaped downstream via esc_html(), so we do not escape here (avoids double-escaping). */
+			$title   = __( 'Available in Ultra', 'hack-the-seo' );
+			/* translators: %s: the name of the paid feature. $desc is escaped downstream via esc_html(), so we do not escape here (avoids double-escaping). */
 			$desc    = $feature_label ? sprintf( __( '%s is available with a Hack The SEO subscription.', 'hack-the-seo' ), $feature_label ) : '';
 			$button  = __( 'See plans', 'hack-the-seo' );
-			$subtitle = __( 'From €99/month', 'hack-the-seo' );
+			$subtitle = __( 'From €249/month excl. VAT', 'hack-the-seo' );
 			if ( empty( $upgrade_url ) ) {
 				$upgrade_url = admin_url( 'admin.php?page=htsfree-upgrade' );
 			}
@@ -546,12 +546,11 @@ CSS
 	}
 
 	/**
-	 * Pro Badge — Small inline "PRO" label for menus and buttons.
+	 * Former "PRO" badge. 1.1.22: Pro is no longer sold, so this is now an
+	 * alias of ultra_badge() and never prints "PRO" again.
 	 */
 	public static function pro_badge( $style = '' ) {
-		return '<span style="display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;'
-			. 'background:linear-gradient(135deg,#f59e0b,#f97316);color:#fff;font-size:9px;font-weight:700;'
-			. 'letter-spacing:.04em;margin-left:6px;vertical-align:middle;line-height:1.4;' . $style . '">PRO</span>';
+		return self::ultra_badge( $style );
 	}
 
 	public static function ultra_badge( $style = '' ) {

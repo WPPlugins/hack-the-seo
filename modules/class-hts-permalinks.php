@@ -813,9 +813,22 @@ class HTSFree_Permalinks {
 
     public static function schedule_flush() {
         update_option( 'htsfree_permalinks_flush_needed', '1' );
-        if ( function_exists( 'rocket_clean_domain' ) ) rocket_clean_domain();
-        if ( function_exists( 'wp_cache_clear_cache' ) ) wp_cache_clear_cache();
-        if ( function_exists( 'w3tc_flush_all' ) ) w3tc_flush_all();
+        // v1.1.24 : one attempt per cache extension (LiteSpeed too); an error in one does not stop the others.
+        $purgeurs = array(
+            function () { if ( function_exists( 'rocket_clean_domain' ) ) rocket_clean_domain(); },
+            function () { if ( function_exists( 'wp_cache_clear_cache' ) ) wp_cache_clear_cache(); },
+            function () { if ( function_exists( 'w3tc_flush_all' ) ) w3tc_flush_all(); },
+            function () { do_action( 'litespeed_purge_all' ); }, // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own public hook.
+        );
+        foreach ( $purgeurs as $purgeur ) {
+            try {
+                $purgeur();
+            } catch ( \Throwable $e ) {
+                if ( function_exists( 'htsfree_add_log' ) ) {
+                    htsfree_add_log( 'Cache purge error: ' . $e->getMessage(), 'warning', 'permalinks' );
+                }
+            }
+        }
     }
 
     public static function maybe_flush() {

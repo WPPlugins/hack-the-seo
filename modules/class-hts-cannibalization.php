@@ -1617,6 +1617,8 @@ class HTSFree_Cannibalization {
             $eligible = false; // série de sessions ≠ doublons
         } elseif ( $this->url_is_redirected( $post_id, $url ) ) {
             $eligible = false; // déjà résolue (301 active)
+        } elseif ( self::page_masquee( $post_id ) ) {
+            $eligible = false; // v1.1.24 : page hidden from Google, outside the analysis (its pairs stay stored)
         }
         // v4.0.128 — les pages NAVIGATIONNELLES/importantes (home/menu/tarifs/landing) ne sont
         // PLUS exclues ici : les drop dissolvait le groupe et MASQUAIT la cannibalisation. Elles
@@ -2071,6 +2073,36 @@ class HTSFree_Cannibalization {
      *                    (chaque score relit le contenu des deux articles) serait un coût
      *                    caché sur une simple visite d'écran. Le recalcul appartient au scan.
      */
+    /**
+     * v1.1.24 : is this page hidden from Google (noindex)? Such a page is not part of the analysis:
+     * its stored pairs are kept as they are (status included), only not shown nor counted, and
+     * come back if the page is indexed again.
+     *
+     * @param int $post_id
+     * @return bool
+     */
+    private static function page_masquee( $post_id ) {
+        return class_exists( 'HTSFree_Robots' ) && method_exists( 'HTSFree_Robots', 'is_noindex' ) && HTSFree_Robots::is_noindex( (int) $post_id );
+    }
+
+    /**
+     * v1.1.24 : stored pairs without those touching a page hidden from Google. For display only,
+     * never saved back. Total recounted; shape kept.
+     *
+     * @return array
+     */
+    public function get_pairs_visibles() {
+        $data = $this->get_pairs();
+        if ( empty( $data['pairs'] ) ) {
+            return $data;
+        }
+        $data['pairs'] = array_values( array_filter( $data['pairs'], function ( $p ) {
+            return ! self::page_masquee( (int) ( $p['post_a'] ?? 0 ) ) && ! self::page_masquee( (int) ( $p['post_b'] ?? 0 ) );
+        } ) );
+        $data['total'] = count( $data['pairs'] );
+        return $data;
+    }
+
     public function get_pairs() {
         $data = get_option( self::PAIRS_OPTION, array( 'pairs' => array(), 'total' => 0 ) );
         if ( ! is_array( $data ) ) {

@@ -625,7 +625,7 @@ class HTSFree_Impact_Tracker {
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public anonymous tracking beacon (wp_ajax_nopriv); a nonce is unusable behind page caches. Protected by same-origin check + per-IP rate limit + published-post check; values sanitized (absint/esc_url_raw).
         $post_id      = isset( $_POST['post_id'] )      ? absint( $_POST['post_id'] )      : 0;
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public anonymous tracking beacon (wp_ajax_nopriv); a nonce is unusable behind page caches. Protected by same-origin check + per-IP rate limit + published-post check; values sanitized (absint/esc_url_raw).
-        $active_time  = isset( $_POST['active_time'] )  ? absint( $_POST['active_time'] )  : 0;
+        $active_time  = isset( $_POST['active_time'] )  ? min( 3600, absint( $_POST['active_time'] ) ) : 0; // v1.1.24 : capped at one hour.
         // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Public anonymous tracking beacon (wp_ajax_nopriv); a nonce is unusable behind page caches. Protected by same-origin check + per-IP rate limit + published-post check; values sanitized (absint/esc_url_raw).
         $scroll_depth = isset( $_POST['scroll_depth'] ) ? min( 100, absint( $_POST['scroll_depth'] ) ) : 0;
         // is_scalar obligatoire : posté sous la forme referrer[]=x, wp_unslash()
@@ -637,8 +637,9 @@ class HTSFree_Impact_Tracker {
         // Durci : le beacon n'est enqueue que sur des posts publiés ; on refuse
         // ici tout post_id qui n'est pas un contenu publié (brouillon, privé,
         // corbeille, inexistant) au lieu du simple get_post() d'origine.
+        // v1.1.24 : only content WordPress shows to the public (published and of a viewable type).
         $post = $post_id ? get_post( $post_id ) : null;
-        if ( ! $post || $post->post_status !== 'publish' ) {
+        if ( ! $post || ! is_post_publicly_viewable( $post ) ) {
             wp_send_json_error( 'invalid_post' );
         }
 
@@ -646,6 +647,10 @@ class HTSFree_Impact_Tracker {
         $ip_hash       = wp_hash( $this->get_visitor_ip() . '|' . $post_id ); // v1.1.18 : empreinte salee.
         $transient_key = 'htsfree_vrl_' . substr( $ip_hash, 0, 16 );
         if ( get_transient( $transient_key ) ) {
+            // v1.1.24 : updates have their own hourly budget, like inserts.
+            if ( ! $this->consume_write_budget( 'maj' ) ) {
+                wp_send_json_error( 'busy' );
+            }
             $this->update_engagement( $post_id, $referrer, $active_time, $scroll_depth );
             wp_send_json_success( 'updated' );
         }
@@ -688,7 +693,7 @@ class HTSFree_Impact_Tracker {
      *
      * @return bool true si l'écriture est autorisée (le compteur est alors consommé).
      */
-    private function consume_write_budget() {
+    private function consume_write_budget( $nature = 'ins' ) {
         /**
          * Nombre maximum de visites enregistrées par heure, tous visiteurs confondus.
          *
@@ -699,7 +704,7 @@ class HTSFree_Impact_Tracker {
             $cap = 2000;
         }
 
-        $key   = 'htsfree_vbudget_' . gmdate( 'YmdH' );
+        $key   = 'htsfree_vbudget_' . gmdate( 'YmdH' ) . ( 'ins' === $nature ? '' : '_' . $nature );
         $count = (int) get_transient( $key );
         if ( $count >= $cap ) {
             return false;
@@ -802,7 +807,7 @@ class HTSFree_Impact_Tracker {
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom plugin table; the interpolated name is $wpdb->prefix plus an internal fixed literal and every user value is bound via $wpdb->prepare(). No core API exists for this table and row caching is not applicable to these on-demand admin reads.
         $totals = $wpdb->get_row( $wpdb->prepare( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$table} is $wpdb->prefix . 'hts_visits' (fixed literal).
             "SELECT COUNT(*) AS total_visits, SUM(is_ai) AS ai_visits,
-                    AVG(active_time) AS avg_active_time, AVG(scroll_depth) AS avg_scroll_depth
+                    AVG(LEAST(active_time, 3600)) AS avg_active_time, AVG(scroll_depth) AS avg_scroll_depth
             FROM {$table} WHERE post_id = %d", $post_id
         ) );
 
@@ -1128,7 +1133,7 @@ class HTSFree_Impact_Tracker {
         // ── 1. KPI d'engagement ──
         // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom plugin tables; every interpolated name is $wpdb->prefix plus an internal fixed literal, the IN() list uses %s placeholders generated from a fixed post-type list, and all user values are bound via $wpdb->prepare(). No core API exists for these tables; results are already cached in a transient by the caller so per-row caching is not applicable.
         $eng = $wpdb->get_row( $wpdb->prepare( // phpcs:ignore PluginCheck.Security.DirectDB.UnescapedDBParameter -- {$vt} is $wpdb->prefix . 'hts_visits' (fixed literal).
-            "SELECT AVG(active_time) AS avg_time, AVG(scroll_depth) AS avg_scroll, COUNT(*) AS total
+            "SELECT AVG(LEAST(active_time, 3600)) AS avg_time, AVG(scroll_depth) AS avg_scroll, COUNT(*) AS total
              FROM {$vt} WHERE visited_at > %s",
             $cutoff
         ) );
@@ -1184,7 +1189,7 @@ class HTSFree_Impact_Tracker {
 
         // ── 5. Articles les plus engageants (min 3 visites) ──
         $top_engaged = $wpdb->get_results( $wpdb->prepare(
-            "SELECT post_id, AVG(active_time) AS avg_time, AVG(scroll_depth) AS avg_scroll,
+            "SELECT post_id, AVG(LEAST(active_time, 3600)) AS avg_time, AVG(scroll_depth) AS avg_scroll,
                     COUNT(*) AS visits, SUM(is_ai) AS ai_visits
              FROM {$vt}
              WHERE visited_at > %s

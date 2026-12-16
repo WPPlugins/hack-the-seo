@@ -24,7 +24,7 @@
  *      phrase + 5 KPI : 4 chiffres RÉELS locaux (SSOT = _hts_global_score via
  *      HTS_Global_Score::get_distribution() + helper canonique
  *      hts_free_pages_under_50(), les MÊMES chiffres que le dashboard) + 1
- *      tuile « Groups detected » verrouillée Pro (cadenas, jamais un faux
+ *      tuile « Groups detected » verrouillée Ultra (cadenas, jamais un faux
  *      nombre, tuile NON cliquable : aucun lien commercial dans le hero).
  *   B. « Your content groups » DIRECTEMENT sous le hero : la seule valeur
  *      gratuite et concrète de l'écran vient en premier (vraies catégories,
@@ -35,8 +35,8 @@
  *      dégradé par score + glow + anneau HTS_DS::ring = VRAIE moyenne
  *      _hts_global_score des pages de la catégorie (count_ring neutre si non
  *      scorée) ; BODY 4 métriques : Pages = RÉEL net, Densité / Sans lien / Liens
- *      = moteur Pro → illustrations FIXES floutées .hts-free-blur5 + aria-hidden
- *      + voile « Pro preview » (jamais un faux chiffre lisible).
+ *      = moteur Ultra → illustrations FIXES floutées .hts-free-blur5 + aria-hidden
+ *      + voile « Ultra preview » (jamais un faux chiffre lisible).
  *      « Non classé » (default_category) = DERNIÈRE carte discrète « À classer »
  *      (border dashed + opacity .7 + chip caution, exact payant NC), jamais en tête,
  *      jamais le pilier du graphe, non cliquable.
@@ -51,7 +51,7 @@
  *      Meshing / Continuous updates) : une phrase courte par étape, AUCUN badge
  *      de palier par carte, AUCUN bouton. Les paliers HONNÊTES tiennent sur UNE
  *      ligne discrète sous la grille : détection / regroupement / mises à jour
- *      continues = Pro, rédaction + maillage 1 clic = Ultra. AUCUNE promesse de
+ *      continues = Ultra, rédaction + maillage 1 clic = Ultra. AUCUNE promesse de
  *      résultat trafic/position (readme free + guideline wp.org).
  *   F. CTA FINAL UNIQUE « Build my cocoons » : carte DS propre, SANS flou,
  *      2 phrases, UN SEUL bouton d'upgrade = le seul lien commercial de la
@@ -518,9 +518,9 @@ if ( ! function_exists( 'htsfree_cocoon_groups' ) ) {
 if ( ! function_exists( 'htsfree_cocoon_card_metrics' ) ) {
 	/**
 	 * Rangée BODY des 4 métriques de carte (port exact du payant) :
-	 * Densité / Sans lien / Liens = moteur Pro → illustrations FIXES (34% / 1 /
+	 * Densité / Sans lien / Liens = moteur Ultra → illustrations FIXES (34% / 1 /
 	 * 12, jamais une fausse variation par catégorie) floutées .hts-free-blur5 +
-	 * aria-hidden="true" + voile « Pro preview » (illisibles humain ET lecteur
+	 * aria-hidden="true" + voile « Ultra preview » (illisibles humain ET lecteur
 	 * d'écran : personne ne peut les prendre pour des données). Pages = RÉEL net.
 	 *
 	 * @param int $pages Nombre réel de posts publiés de la catégorie.
@@ -547,12 +547,12 @@ if ( ! function_exists( 'htsfree_cocoon_card_metrics' ) ) {
 		$h .= '<div style="position:absolute;left:0;top:0;bottom:14px;width:75%;display:flex;align-items:center;justify-content:center;pointer-events:none">'
 			. '<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:12px;background:var(--hts-bg);border:1px solid var(--hts-geo-border);font-size:9px;font-weight:700;color:var(--hts-geo-text);box-shadow:0 1px 4px rgba(0,0,0,.08)">'
 			. htsfree_lock_svg( 10, 'var(--hts-geo-text)' )
-			. esc_html__( 'Pro preview', 'hack-the-seo' )
+			. esc_html__( 'Ultra preview', 'hack-the-seo' )
 			. '</span></div>';
 		$h .= '</div>';
 		$h .= '<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:var(--hts-geo-soft);font-size:10px;color:var(--hts-geo-text);line-height:1.45;display:flex;gap:6px;align-items:flex-start">'
 			. '<span style="flex-shrink:0;margin-top:1px">' . HTSFree_DS::icon( 'info', 11, 'var(--hts-geo-text)' ) . '</span>'
-			. '<span>' . esc_html__( 'Density and link metrics are measured by the Pro engine. Ultra inserts the links for you, in one click.', 'hack-the-seo' ) . '</span></div>';
+			. '<span>' . esc_html__( 'Density and link metrics are measured by Ultra, which also inserts the links for you, in one click.', 'hack-the-seo' ) . '</span></div>';
 		return $h;
 	}
 }
@@ -680,9 +680,9 @@ $hts_cc_js_payload = array(
 	'i18n'   => array(
 		'pillar'    => __( 'Pillar', 'hack-the-seo' ),
 		'notScored' => __( 'Not scored yet', 'hack-the-seo' ),
-		'proposed'  => __( 'Proposed link (Pro)', 'hack-the-seo' ),
+		'proposed'  => __( 'Proposed link (Ultra)', 'hack-the-seo' ),
 		/* translators: map legend entry for the illustrative page-to-page mesh. Keep the translation under 18 characters: the legend sits on a fixed 820-unit-wide map and a longer label is cut off by the right edge. */
-		'mesh'      => __( 'Example mesh (Pro)', 'hack-the-seo' ),
+		'mesh'      => __( 'Example mesh (Ultra)', 'hack-the-seo' ),
 		// Deux aria-labels : le maillage est conditionnel, la description
 		// accessible ne doit pas promettre un trait qui n'est pas dessiné.
 		'aria'      => __( 'Cocoon graph preview: one pillar and its satellite pages, with proposed internal links from each page to the pillar', 'hack-the-seo' ),
@@ -703,7 +703,7 @@ $hts_cc_inline_css = <<<'HTSCSS'
 /* Grille de cartes-catégorie : mêmes règles que le payant (.hts-cocon-grid). */
 .hts-cocon-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:900px){.hts-cocon-grid{grid-template-columns:1fr}}
-/* Flou « démo / aperçu Pro » : chiffres jamais présentés comme réels. */
+/* Flou « démo / aperçu Ultra » : chiffres jamais présentés comme réels. */
 .hts-free-blur5{filter:blur(5px);-webkit-user-select:none;user-select:none;pointer-events:none}
 /* Carte active = catégorie affichée dans le graphe. */
 .hts-free-card-active{outline:2px solid var(--hts-geo);outline-offset:2px}
@@ -738,10 +738,10 @@ htsfree_inline_css( $hts_cc_inline_css );
 				<div style="font-size:9px;color:rgba(255,255,255,.35);font-weight:600;text-transform:uppercase;margin-top:2px"><?php esc_html_e( 'Categories', 'hack-the-seo' ); ?></div>
 			</div>
 			<?php // Tuile verrouillée NON cliquable : zéro lien commercial dans le hero. ?>
-			<div style="text-align:center;padding:10px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14)" title="<?php esc_attr_e( 'Semantic group detection runs on the Pro engine.', 'hack-the-seo' ); ?>">
+			<div style="text-align:center;padding:10px 8px;border-radius:10px;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.14)" title="<?php esc_attr_e( 'Semantic group detection is part of Ultra.', 'hack-the-seo' ); ?>">
 				<div style="display:flex;align-items:center;justify-content:center;gap:6px;height:26px">
 					<?php HTSFree_DS::out( htsfree_lock_svg( 15, 'rgba(255,255,255,.75)' ) ); ?>
-					<span style="font-size:12px;font-weight:800;color:rgba(255,255,255,.75);letter-spacing:.04em">PRO</span>
+					<span style="font-size:12px;font-weight:800;color:rgba(255,255,255,.75);letter-spacing:.04em">ULTRA</span>
 				</div>
 				<div style="font-size:9px;color:rgba(255,255,255,.35);font-weight:600;text-transform:uppercase;margin-top:2px"><?php esc_html_e( 'Groups detected', 'hack-the-seo' ); ?></div>
 			</div>
@@ -774,7 +774,7 @@ htsfree_inline_css( $hts_cc_inline_css );
       // pages, vrais scores locaux : la preuve que l'outil fonctionne). ═══ ?>
 <?php HTSFree_DS::out( HTSFree_DS::section_title(
 	__( 'Your content groups', 'hack-the-seo' ),
-	__( 'A preview built from your real categories, your real pages and their real local scores. Group detection, meshing and writing run on the Pro engine.', 'hack-the-seo' )
+	__( 'A preview built from your real categories, your real pages and their real local scores. Group detection, meshing and writing are part of Ultra.', 'hack-the-seo' )
 ) ); ?>
 
 <div style="margin-top:14px"></div>
@@ -797,7 +797,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 			$hts_cc_c_avg   = $hts_cc_cat['avg'];
 			$hts_cc_c_pages = (int) $hts_cc_cat['pages'];
 			// Couleur + dégradé d'en-tête par score (seuils payants 75/50) ;
-			// catégorie non scorée → violet Pro (jamais un score inventé).
+			// catégorie non scorée → violet Ultra (jamais un score inventé).
 			if ( null === $hts_cc_c_avg ) {
 				$hts_cc_c_col  = 'var(--hts-geo,#7c3aed)';
 				$hts_cc_c_grad = 'linear-gradient(160deg,var(--hts-geo-soft,rgba(124,58,237,.08)) 0%,var(--hts-surface) 40%,var(--hts-bg) 100%)';
@@ -859,7 +859,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 						<?php endif; ?>
 					</div>
 				</div>
-				<?php // BODY payant : 4 métriques (Pages = RÉEL net ; Densité / Sans lien / Liens = flouté Pro). ?>
+				<?php // BODY payant : 4 métriques (Pages = RÉEL net ; Densité / Sans lien / Liens = flouté Ultra). ?>
 				<div style="background:var(--hts-bg);padding:14px 20px 16px">
 					<?php HTSFree_DS::out( htsfree_cocoon_card_metrics( $hts_cc_c_pages ) ); ?>
 				</div>
@@ -908,7 +908,7 @@ htsfree_inline_css( $hts_cc_inline_css );
       // re-rendu client pour SA catégorie (window._htsFreeGroups, zéro AJAX). ═══ ?>
 <?php HTSFree_DS::out( HTSFree_DS::section_title(
 	__( 'The cocoon map', 'hack-the-seo' ),
-	__( 'The same view as the Pro module, drawn with your pages. Click a card above to draw its category. Colours match the real score: green above 75, orange 50 to 74, red below 50.', 'hack-the-seo' )
+	__( 'The same view as in Ultra, drawn with your pages. Click a card above to draw its category. Colours match the real score: green above 75, orange 50 to 74, red below 50.', 'hack-the-seo' )
 ) ); ?>
 
 <div style="margin-top:14px"></div>
@@ -984,7 +984,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 				<?php endif; ?>
 				<span style="display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;background:rgba(139,124,246,.16);font-size:11px;font-weight:600;color:#B9AFFB">
 					<?php HTSFree_DS::out( htsfree_lock_svg( 11, '#B9AFFB' ) ); ?>
-					<?php esc_html_e( 'Pro preview', 'hack-the-seo' ); ?>
+					<?php esc_html_e( 'Ultra preview', 'hack-the-seo' ); ?>
 				</span>
 			</div>
 		</div>
@@ -1070,7 +1070,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 				}
 				echo '<text x="' . esc_attr( sprintf( '%.1F', $hts_cc_cx ) ) . '" y="' . esc_attr( sprintf( '%.1F', $hts_cc_cy + 52 ) ) . '" text-anchor="middle" style="font-size:12px;font-weight:600;fill:rgba(255,255,255,.7)">' . esc_html( $hts_cc_plbl ) . '</text>';
 
-				// ── Légende : pastilles de score réel + lien proposé (Pro). ──
+				// ── Légende : pastilles de score réel + lien proposé (Ultra). ──
 				$hts_cc_lx     = 30;
 				$hts_cc_ly     = 540;
 				$hts_cc_legend = array(
@@ -1081,7 +1081,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 				if ( $hts_cc_unscored > 0 ) {
 					$hts_cc_legend[] = array( 'dot', 'var(--hts-accent)', __( 'Not scored yet', 'hack-the-seo' ) );
 				}
-				$hts_cc_legend[] = array( 'dash', 'var(--hts-geo)', __( 'Proposed link (Pro)', 'hack-the-seo' ) );
+				$hts_cc_legend[] = array( 'dash', 'var(--hts-geo)', __( 'Proposed link (Ultra)', 'hack-the-seo' ) );
 				// Entrée de maillage : poussée UNIQUEMENT si au moins un segment
 				// a réellement été dessiné. Le libellé dit « Example » parce que
 				// les paires tracées sont les voisins sur l'anneau, et cet ordre
@@ -1090,7 +1090,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 				// choisirait. Le gratuit n'a pas les données pour promettre plus.
 				if ( $hts_cc_mesh_n > 0 ) {
 					/* translators: map legend entry for the illustrative page-to-page mesh. Keep the translation under 18 characters: the legend sits on a fixed 820-unit-wide map and a longer label is cut off by the right edge. */
-					$hts_cc_legend[] = array( 'mesh', 'var(--hts-geo)', __( 'Example mesh (Pro)', 'hack-the-seo' ) );
+					$hts_cc_legend[] = array( 'mesh', 'var(--hts-geo)', __( 'Example mesh (Ultra)', 'hack-the-seo' ) );
 				}
 				foreach ( $hts_cc_legend as $hts_cc_li ) {
 					if ( 'dot' === $hts_cc_li[0] ) {
@@ -1124,7 +1124,7 @@ htsfree_inline_css( $hts_cc_inline_css );
 		<?php if ( $hts_cc_demo ) : ?>
 			<?php esc_html_e( 'Example cocoon. Publish a few pages and this map is drawn from your real pages and their real scores.', 'hack-the-seo' ); ?>
 		<?php else : ?>
-			<?php esc_html_e( 'Drawn from your real pages and their real local content scores. Group detection and the creation of these links are part of Pro.', 'hack-the-seo' ); ?>
+			<?php esc_html_e( 'Drawn from your real pages and their real local content scores. Group detection and the creation of these links are part of Ultra.', 'hack-the-seo' ); ?>
 		<?php endif; ?>
 	</div>
 
@@ -1288,9 +1288,9 @@ htsfree_inline_css( $hts_cc_inline_css );
 		var lx = 30, ly = 540, unscored = parseInt(g.unscored, 10) || 0;
 		var legend = [['dot', 'var(--hts-success)', '> 75'], ['dot', 'var(--hts-caution)', '50-74'], ['dot', 'var(--hts-danger)', '< 50']];
 		if (unscored > 0) { legend.push(['dot', 'var(--hts-accent)', i18n.notScored || 'Not scored yet']); }
-		legend.push(['dash', 'var(--hts-geo)', i18n.proposed || 'Proposed link (Pro)']);
+		legend.push(['dash', 'var(--hts-geo)', i18n.proposed || 'Proposed link (Ultra)']);
 		/* Entrée de maillage : UNIQUEMENT si au moins un segment a été dessiné. */
-		if (mesh.length > 0) { legend.push(['mesh', 'var(--hts-geo)', i18n.mesh || 'Example mesh (Pro)']); }
+		if (mesh.length > 0) { legend.push(['mesh', 'var(--hts-geo)', i18n.mesh || 'Example mesh (Ultra)']); }
 		for (i = 0; i < legend.length; i++) {
 			if (legend[i][0] === 'dot') {
 				inner.appendChild(htsFreeSvgEl('circle', { cx: (lx + 5).toFixed(1), cy: ly, r: '5', fill: legend[i][1] }));
@@ -1337,7 +1337,7 @@ HTSJS;
 <?php // ═══ BLOC E : LE PROCESS EN 5 ÉTAPES, allégé (une phrase courte par
       // étape, AUCUN badge de palier par carte, AUCUN bouton). Les paliers
       // honnêtes tiennent sur UNE ligne discrète sous la grille : détection /
-      // regroupement / mises à jour continues = Pro, rédaction + maillage
+      // regroupement / mises à jour continues = Ultra, rédaction + maillage
       // 1 clic = Ultra. Aucun chiffre de résultat. ═══ ?>
 <?php HTSFree_DS::out( HTSFree_DS::section_title(
 	__( 'What the cocoon engine does for you', 'hack-the-seo' ),
@@ -1388,7 +1388,7 @@ $hts_cc_steps = array(
 	<?php endforeach; ?>
 </div>
 
-<div style="margin-top:10px;font-size:11px;color:var(--hts-text-3)"><?php esc_html_e( 'Detection, semantic grouping and continuous updates ship with Pro. Article writing and one-click meshing ship with Ultra.', 'hack-the-seo' ); ?></div>
+<div style="margin-top:10px;font-size:11px;color:var(--hts-text-3)"><?php esc_html_e( 'Detection, semantic grouping, continuous updates, article writing and one-click meshing ship with Ultra.', 'hack-the-seo' ); ?></div>
 
 <div style="margin-top:32px"></div>
 
@@ -1396,9 +1396,9 @@ $hts_cc_steps = array(
       // bouton d'upgrade (le seul lien commercial de toute la page). ═══ ?>
 <div class="hts-ds-card" style="padding:32px 24px;text-align:center">
 	<div style="font-size:18px;font-weight:800;color:var(--hts-text)"><?php esc_html_e( 'Build my cocoons', 'hack-the-seo' ); ?></div>
-	<p style="max-width:560px;margin:10px auto 0;font-size:13px;line-height:1.6;color:var(--hts-text-2)"><?php esc_html_e( 'Pro detects your pillars, groups your pages by meaning and keeps the map up to date. Ultra also writes the missing articles and inserts the internal links in one click.', 'hack-the-seo' ); ?></p>
+	<p style="max-width:560px;margin:10px auto 0;font-size:13px;line-height:1.6;color:var(--hts-text-2)"><?php esc_html_e( 'Ultra detects your pillars, groups your pages by meaning and keeps the map up to date. It also writes the missing articles and inserts the internal links in one click.', 'hack-the-seo' ); ?></p>
 	<a href="<?php echo esc_url( $hts_cc_upgrade_url ); ?>" style="display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:10px 22px;border-radius:10px;background:var(--hts-geo);color:#fff;font-size:13px;font-weight:700;text-decoration:none;font-family:var(--hts-font)">
-		<?php esc_html_e( 'See Pro and Ultra plans', 'hack-the-seo' ); ?>
+		<?php esc_html_e( 'See plans', 'hack-the-seo' ); ?>
 		<?php HTSFree_DS::out( HTSFree_DS::icon( 'chevron-right', 14, '#fff' ) ); ?>
 	</a>
 </div>

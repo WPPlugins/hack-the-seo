@@ -97,7 +97,7 @@ $cb_nonce = wp_create_nonce( 'htsfree_admin_nonce' );
 $cb_ajax  = admin_url( 'admin-ajax.php' );
 
 $cb            = new HTSFree_Cannibalization();
-$cb_pairs_raw  = $cb->get_pairs();
+$cb_pairs_raw  = $cb->get_pairs_visibles(); // v1.1.24 : without pages hidden from Google (pairs stay stored)
 $cb_groups_raw = $cb->get_groups();
 
 // Paires réellement AFFICHABLES (pages toujours publiées, non exclues, non redirigées).

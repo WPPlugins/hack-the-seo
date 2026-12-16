@@ -26,8 +26,8 @@ class HTSFree_Builder_Detector {
 
         // Elementor
         $el_mode = get_post_meta( $post_id, '_elementor_edit_mode', true );
-        $el_data = get_post_meta( $post_id, '_elementor_data', true );
-        if ( $el_mode === 'builder' || ! empty( $el_data ) ) return self::ELEMENTOR;
+        // v1.1.24 : Elementor data without the "builder" mode = page no longer built with Elementor, judged on post_content below.
+        if ( $el_mode === 'builder' ) return self::ELEMENTOR;
 
         // Divi
         $divi_use = get_post_meta( $post_id, '_et_pb_use_builder', true );

@@ -515,6 +515,10 @@ class HTSFree_On_Page_Score {
     /* ═══ HELPERS ═══ */
 
     private function get_focus_keyword( $post_id ) {
+        // v1.1.24 : meme mot-cle fiable que le score des metas (voir HTSFree_Search_Data).
+        if ( class_exists( 'HTSFree_Search_Data' ) ) {
+            return HTSFree_Search_Data::reliable_keyword( $post_id );
+        }
         $kw = get_post_meta( $post_id, '_hts_focus_keyword', true );
         if ( ! $kw ) $kw = get_post_meta( $post_id, '_hts_api_keyword', true );
         if ( ! $kw ) $kw = get_post_meta( $post_id, 'rank_math_focus_keyword', true );

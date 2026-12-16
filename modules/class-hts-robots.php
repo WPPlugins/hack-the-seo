@@ -36,7 +36,8 @@ class HTSFree_Robots {
     // v1.1.14 : '2026-09-23' — la mise a niveau retire aussi les deux regles
     // qui bloquaient CSS et JavaScript, et regroupe les robots d'IA dans le
     // groupe principal, voir upgrade_stored_robotstxt().
-    const AI_BLOCK_REV        = '2026-09-23';
+    // v1.1.24 : '2026-12-15' — rejoue la mise a niveau pour retirer la regle du cache.
+    const AI_BLOCK_REV        = '2026-12-15';
     const OPTION_AI_BLOCK_REV = 'htsfree_robots_ai_block_rev';
 
     // v1.0.0 — robots.txt VIRTUEL SEUL. Le sous-système « robots.txt physique »
@@ -63,7 +64,7 @@ class HTSFree_Robots {
      */
     public static function maybe_init_archive_defaults() {
         /*
-         * v1.1.16 (report du payant 4.1.104) — la pagination n'est PLUS mise en
+         * v1.1.16 — la pagination n'est PLUS mise en
          * noindex d'office. Google demande de laisser indexables les pages 2, 3...
          * d'une archive : ce sont elles qui menent aux contenus anciens. Un noindex
          * y est traite a terme comme un nofollow, et les contenus profonds finissent
@@ -224,6 +225,10 @@ class HTSFree_Robots {
 
         // High traffic
         $clicks = (int) get_post_meta( $pid, '_hts_gsc_clicks', true );
+        if ( ! $clicks && class_exists( 'HTSFree_Search_Data' ) ) {
+            $hts_sc = HTSFree_Search_Data::page_data( $pid );
+            $clicks = (int) ( $hts_sc['clicks'] ?? 0 );
+        }
         /* translators: %d: number of clicks. */
         if ( $clicks >= 50 ) return array( true, sprintf( __( 'High traffic (%d clicks)', 'hack-the-seo' ), $clicks ) );
 
@@ -256,7 +261,7 @@ class HTSFree_Robots {
             elseif ( function_exists( 'is_tax' ) && is_tax( 'product_cat' ) ) {
                 $pc_term = get_queried_object();
                 if ( $pc_term && isset( $pc_term->count ) && (int) $pc_term->count === 0 ) {
-                    // v1.1.18 (report du payant 4.1.138) : le compteur ne voit que les
+                    // v1.1.18 : le compteur ne voit que les
                     // produits rattaches DIRECTEMENT. Une categorie parente (produits dans
                     // les sous-categories) ou depubliee quelques semaines tombait a 0 et
                     // passait en noindex alors que le sitemap la publie. Noindex seulement
@@ -295,7 +300,7 @@ class HTSFree_Robots {
                 }
             }
 
-            // v1.1.18 (report du payant 4.1.130) : site masque = noindex, nofollow.
+            // v1.1.18 : site masque = noindex, nofollow.
             $dirs = self::appliquer_reglage_visibilite( $dirs );
 
             if ( ! empty( $dirs ) ) {
@@ -323,7 +328,7 @@ class HTSFree_Robots {
         if ( in_array( 'noindex', $directives, true ) ) {
             list( $prot, ) = self::is_protected( $post_id );
             if ( $prot ) {
-                // v1.1.18 (report du payant 4.1.129) : le filet reste AU RENDU, la
+                // v1.1.18 : le filet reste AU RENDU, la
                 // suppression part. Une simple vue de page effacait la meta en base
                 // (page de menu desindexee volontairement, noindex importe) : le
                 // reglage du proprietaire est conserve, seul l'affichage l'ignore.
@@ -331,7 +336,7 @@ class HTSFree_Robots {
             }
         }
 
-        // v1.1.18 (report du payant 4.1.130) : site masque = noindex, nofollow, sans max-*.
+        // v1.1.18 : site masque = noindex, nofollow, sans max-*.
         $directives = self::appliquer_reglage_visibilite( $directives );
 
         if ( ! empty( $directives ) ) {
@@ -345,7 +350,7 @@ class HTSFree_Robots {
             add_filter( 'wp_robots', '__return_empty_array', 9999 );
             echo '<meta name="robots" content="' . esc_attr( implode( ', ', $directives ) ) . '">' . "\n";
         } else {
-            // v1.1.18 (report du payant 4.1.130) : sur un site masque, on ne touche a
+            // v1.1.18 : sur un site masque, on ne touche a
             // rien (« max-image-preview » y serait une invitation a indexer).
             if ( ! get_option( 'blog_public' ) ) {
                 return;
@@ -360,7 +365,7 @@ class HTSFree_Robots {
     }
 
     /**
-     * v1.1.18 (report du payant 4.1.130) : « Demander aux moteurs de ne pas indexer
+     * v1.1.18 : « Demander aux moteurs de ne pas indexer
      * ce site » a le dernier mot.
      *
      * Le cœur applique ce reglage par wp_robots_noindex(), accroche a « wp_robots ».
@@ -529,6 +534,16 @@ class HTSFree_Robots {
         $gsc_impr   = (int) get_post_meta($post_id,'_hts_gsc_impressions',true);
         $gsc_ctr    = (float) get_post_meta($post_id,'_hts_gsc_ctr',true);
         $gsc_pos    = (float) get_post_meta($post_id,'_hts_gsc_position',true);
+        // v1.1.24 : chiffres de la Search Console importes par l'administrateur (ecran Titres).
+        if ( ! $gsc_impr && class_exists( 'HTSFree_Search_Data' ) ) {
+            $hts_sc = HTSFree_Search_Data::page_data( $post_id );
+            if ( ! empty( $hts_sc['impressions'] ) ) {
+                $gsc_clicks = (int) $hts_sc['clicks'];
+                $gsc_impr   = (int) $hts_sc['impressions'];
+                $gsc_ctr    = (float) $hts_sc['ctr'];
+                $gsc_pos    = (float) $hts_sc['position'];
+            }
+        }
 
         // ── Priority 1: THIN CONTENT → Rewrite ──
         if ( $wc > 0 && $wc < 300 ) {
@@ -863,7 +878,15 @@ class HTSFree_Robots {
         foreach ( array( "\r\n", "\n" ) as $eol ) {
             $old = $eol . 'Disallow: /wp-includes/' . $eol . 'Disallow: /wp-content/plugins/' . $eol . 'Disallow: /wp-content/cache/';
             if ( false !== strpos( $content, $old ) ) {
-                return str_replace( $old, $eol . 'Disallow: /wp-content/cache/', $content );
+                $content = str_replace( $old, $eol . 'Disallow: /wp-content/cache/', $content );
+            }
+            // v1.1.24 : la regle du cache part aussi. Les extensions de
+            // cache (WP Rocket, Autoptimize, W3 Total Cache, WP Fastest Cache) rangent sous
+            // /wp-content/cache/ le CSS et le JS minifies : Google rendait la page sans mise en
+            // forme. Seule la suite exacte du generateur est retiree (regle suivie de /wp-json/).
+            $cache = $eol . 'Disallow: /wp-content/cache/' . $eol . 'Disallow: /wp-json/';
+            if ( false !== strpos( $content, $cache ) ) {
+                $content = str_replace( $cache, $eol . 'Disallow: /wp-json/', $content );
             }
         }
         return $content;
@@ -1014,7 +1037,8 @@ class HTSFree_Robots {
         // extensions : Google rendait la page sans styles ni scripts (evaluation
         // mobile ratee, LCP et CLS faux, contenu injecte en JS invisible, alerte
         // « Ressources bloquees » dans la Search Console).
-        $lines[] = 'Disallow: /wp-content/cache/';
+        // v1.1.24 : « Disallow: /wp-content/cache/ » retiree pour la meme raison (CSS et JS
+        // minifies des extensions de cache), et des textes deja enregistres par remove_blocked_assets().
         $lines[] = 'Disallow: /wp-json/';
         $lines[] = 'Disallow: /feed/';
         $lines[] = 'Disallow: /comments/feed/';

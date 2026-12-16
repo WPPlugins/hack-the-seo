@@ -50,6 +50,8 @@ class HTSFree_Abilities {
 			self::NS . '/llmstxt-get',
 			self::NS . '/page-markdown',
 			self::NS . '/site-health',
+			// v1.1.24 : titres et descriptions a revoir (lecture seule).
+			self::NS . '/titles-to-review',
 		);
 	}
 
@@ -82,6 +84,7 @@ class HTSFree_Abilities {
 			self::NS . '/site-health',
 			self::NS . '/site-global-score',
 			self::NS . '/cannibalization-pairs',
+			self::NS . '/titles-to-review',
 		);
 		return in_array( (string) $id, $site, true ) ? 'manage_options' : 'edit_posts';
 	}
@@ -421,6 +424,54 @@ class HTSFree_Abilities {
 				'permission_callback' => array( $this, 'can_read_site_data' ),
 				'meta'                => $this->readonly_meta(),
 			)
+		);
+
+		htsfree_wp_recent(
+			'wp_register_ability',
+			self::NS . '/titles-to-review',
+			array(
+				'label'               => __( 'Titles and descriptions to review', 'hack-the-seo' ),
+				'description'         => __( 'Published pages whose Google title or meta description can win more clicks, most useful first: each with its current title and description, the problems found, and the imported Search Console figures when the administrator added them (views, clicks, position, main search). Read only.', 'hack-the-seo' ),
+				'category'            => $analysis,
+				'input_schema'        => $this->no_input_schema(),
+				'execute_callback'    => array( $this, 'exec_titles_to_review' ),
+				'permission_callback' => array( $this, 'can_read_site_data' ),
+				'meta'                => $this->readonly_meta(),
+			)
+		);
+	}
+
+	/**
+	 * v1.1.24 — titres et descriptions a revoir (50 premieres pages).
+	 *
+	 * @return array|WP_Error
+	 */
+	public function exec_titles_to_review() {
+		if ( ! class_exists( 'HTSFree_Search_Data' ) ) {
+			return new WP_Error( 'hts_module_missing', __( 'This module is not available.', 'hack-the-seo' ) );
+		}
+		$list    = HTSFree_Search_Data::review_list( true );
+		$summary = HTSFree_Search_Data::summary();
+		$pages   = array();
+		foreach ( array_slice( $list['items'], 0, 50 ) as $it ) {
+			$pages[] = array(
+				'post_id'     => (int) $it['post_id'],
+				'url'         => $it['url'],
+				'title'       => $it['title'],
+				'description' => $it['desc'],
+				'problems'    => wp_list_pluck( $it['issues'], 'text' ),
+				'impressions' => (int) $it['impressions'],
+				'clicks'      => (int) $it['clicks'],
+				'position'    => (float) $it['position'],
+				'main_search' => $it['query'],
+			);
+		}
+		return array(
+			'checked'              => (int) $list['scanned'],
+			'to_review'            => count( $list['items'] ),
+			'returned'             => count( $pages ),
+			'search_console_data'  => ! empty( $summary['imported_at'] ) ? gmdate( 'Y-m-d', (int) $summary['imported_at'] ) : null,
+			'pages'                => $pages,
 		);
 	}
 
@@ -822,6 +873,14 @@ class HTSFree_Abilities {
 	/**
 	 * Score GEO d'une page.
 	 *
+	 * 1.1.22 : l'outil lisait la meta _hts_geo_score, que le gratuit n'ecrit
+	 * jamais (seul le plugin payant la pose, avec son propre calcul) : il
+	 * repondait « pas encore de score » sur toutes les pages et renvoyait vers
+	 * un panneau qui ne la remplissait pas. Le score est maintenant calcule a la
+	 * volee par les controles GEO du panneau SEO (le meme chiffre que le
+	 * panneau affiche), en lecture seule : rien n'est ecrit, et la meta du
+	 * payant n'est jamais touchee.
+	 *
 	 * @param mixed $input Entrée.
 	 * @return array|WP_Error
 	 */
@@ -830,14 +889,26 @@ class HTSFree_Abilities {
 		if ( is_wp_error( $post ) ) {
 			return $post;
 		}
-		$score = get_post_meta( $post->ID, '_hts_geo_score', true );
-		return array(
+		$out = array(
 			'post_id' => (int) $post->ID,
 			'title'   => (string) get_the_title( $post ),
-			'score'   => ( '' === $score || null === $score ) ? null : (int) $score,
-			'state'   => ( '' === $score || null === $score ) ? 'not_computed' : 'computed',
-			'note'    => ( '' === $score || null === $score ) ? __( 'This page has no GEO score yet. Open it in the SEO panel to compute one.', 'hack-the-seo' ) : '',
+			'score'   => null,
+			'state'   => 'not_available',
+			'note'    => '',
 		);
+		if ( ! class_exists( 'HTSFree_SEO_Panel' ) ) {
+			$out['note'] = __( 'The GEO score is not available: the SEO analysis module is not loaded on this site.', 'hack-the-seo' );
+			return $out;
+		}
+		$analysis = ( new HTSFree_SEO_Panel() )->run_checks( $post->ID );
+		if ( ! empty( $analysis['exempt'] ) || ! isset( $analysis['geo_score'] ) ) {
+			$out['note'] = __( 'The GEO score is not available for this page: the free plugin does not score WooCommerce product pages, because their text comes from WooCommerce and not from the editor.', 'hack-the-seo' );
+			return $out;
+		}
+		$out['score'] = (int) $analysis['geo_score'];
+		$out['state'] = 'computed';
+		$out['note']  = __( 'Computed now from the GEO checks of the SEO panel, out of 100. Open the page in the editor to see each check and what to fix.', 'hack-the-seo' );
+		return $out;
 	}
 
 	/**

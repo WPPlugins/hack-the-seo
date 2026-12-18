@@ -30,6 +30,13 @@ class HTSFree_Migration_Wizard {
     const BATCH_SIZE      = 100;
     const NONCE           = 'htsfree_migration_nonce';
 
+    /**
+     * v1.1.25 : champs repris d'une autre extension qui restent des COPIES (cible => cle source).
+     * Tant que la copie n'est pas retouchee dans ce plugin, un changement fait dans l'extension
+     * d'origine la met a jour (voir suivre_source()).
+     */
+    const META_COPIES     = '_htsfree_copies_import';
+
     /* ═══════════════════════════════════════════════════
      *  META KEY MAPPING — Competitor → HTS
      * ═══════════════════════════════════════════════════ */
@@ -443,6 +450,7 @@ class HTSFree_Migration_Wizard {
             }
 
             update_post_meta( $post_id, $target_key, wp_slash( $hts_value ) ); // v1.1.19 : update_post_meta retire un niveau d'antislash
+            self::marquer_copie( $post_id, $target_key, $source_key ); // v1.1.25
             $imported++;
         }
 
@@ -1128,6 +1136,146 @@ class HTSFree_Migration_Wizard {
         return array( 'remises' => $remises, 'gardees' => $gardees );
     }
 
+    /* ═══════════════════════════════════════════════════
+     *  v1.1.25 — SUIVI DES VALEURS REPRISES
+     *
+     *  L'assistant recopie titre, description et textes de partage d'une autre extension.
+     *  Ensuite, ce plugin lisait toujours SA copie en premier : un titre modifie dans Yoast
+     *  (ou Rank Math, SEOPress, AIOSEO) n'apparaissait plus sur la page tant qu'on ne le
+     *  ressaisissait pas ici. Desormais une copie suit l'original jusqu'a ce qu'on la
+     *  retouche dans ce plugin : la saisie faite ici reste prioritaire.
+     * ═══════════════════════════════════════════════════ */
+
+    /**
+     * Cles sources suivies => cle de ce plugin. Textes seulement (titre, description, partage).
+     *
+     * @return array
+     */
+    public static function champs_suivis() {
+        static $carte = null;
+        if ( null !== $carte ) {
+            return $carte;
+        }
+        $carte = array();
+        foreach ( self::$meta_map as $champs ) {
+            foreach ( array( 'meta_title', 'meta_desc', 'og_title', 'og_desc', 'tw_title', 'tw_desc' ) as $type ) {
+                if ( isset( $champs[ $type ] ) ) {
+                    $carte[ $champs[ $type ]['source'] ] = $champs[ $type ]['target'];
+                }
+            }
+        }
+        // AIOSEO 4 recopie aussi ses textes de carte X dans ces metadonnees.
+        $carte['_aioseo_twitter_title']       = '_hts_twitter_title';
+        $carte['_aioseo_twitter_description'] = '_hts_twitter_description';
+        return $carte;
+    }
+
+    /** Accroches posees a chaque requete (une extension peut enregistrer hors administration). */
+    public static function suivre_les_sources() {
+        add_action( 'added_post_meta',  array( __CLASS__, 'source_ajoutee' ), 10, 4 );
+        add_action( 'update_post_meta', array( __CLASS__, 'source_modifiee' ), 10, 4 );
+        add_action( 'delete_post_meta', array( __CLASS__, 'source_effacee' ), 10, 4 );
+    }
+
+    /** @internal */
+    public static function source_ajoutee( $meta_id, $post_id, $meta_key, $meta_value ) {
+        self::suivre_source( $post_id, $meta_key, '', $meta_value );
+    }
+
+    /** @internal Appelee AVANT l'ecriture : get_post_meta() rend encore l'ancienne valeur. */
+    public static function source_modifiee( $meta_id, $post_id, $meta_key, $meta_value ) {
+        if ( ! is_string( $meta_key ) || ! isset( self::champs_suivis()[ $meta_key ] ) ) {
+            return;
+        }
+        self::suivre_source( $post_id, $meta_key, get_post_meta( (int) $post_id, $meta_key, true ), $meta_value );
+    }
+
+    /** @internal Appelee AVANT l'effacement. */
+    public static function source_effacee( $meta_ids, $post_id, $meta_key, $meta_value ) {
+        if ( ! is_string( $meta_key ) || ! isset( self::champs_suivis()[ $meta_key ] ) ) {
+            return;
+        }
+        self::suivre_source( $post_id, $meta_key, get_post_meta( (int) $post_id, $meta_key, true ), '' );
+    }
+
+    /**
+     * Met la copie a jour si elle suit encore l'original.
+     *
+     * Une copie suit l'original si l'import l'a marquee comme telle, ou, pour un import fait
+     * avant la 1.1.25 (sans marque), si elle est encore identique a l'ancienne valeur source.
+     * Une valeur saisie dans ce plugin ne bouge jamais.
+     */
+    private static function suivre_source( $post_id, $meta_key, $ancienne, $nouvelle ) {
+        $carte = self::champs_suivis();
+        if ( ! is_string( $meta_key ) || ! isset( $carte[ $meta_key ] ) ) {
+            return;
+        }
+        $post_id = (int) $post_id;
+        if ( $post_id <= 0 || wp_is_post_revision( $post_id ) ) {
+            return;
+        }
+        $cible  = $carte[ $meta_key ];
+        $copies = get_post_meta( $post_id, self::META_COPIES, true );
+        if ( ! is_array( $copies ) ) {
+            $copies = array();
+        }
+        $actuelle = (string) get_post_meta( $post_id, $cible, true );
+
+        if ( ! isset( $copies[ $cible ] ) || $copies[ $cible ] !== $meta_key ) {
+            if ( isset( $copies[ $cible ] ) ) {
+                return; // Copie d'une autre extension : elle suit celle-la.
+            }
+            $ancienne = is_scalar( $ancienne ) ? self::texte_importe( (string) $ancienne ) : '';
+            if ( '' === $actuelle || '' === $ancienne || $actuelle !== $ancienne ) {
+                return; // Saisie propre a ce plugin, ou rien a suivre.
+            }
+            $copies[ $cible ] = $meta_key;
+            update_post_meta( $post_id, self::META_COPIES, $copies );
+        }
+
+        $nouvelle = is_scalar( $nouvelle ) ? self::texte_importe( (string) $nouvelle ) : '';
+        if ( $nouvelle === $actuelle ) {
+            return;
+        }
+        if ( '' === $nouvelle ) {
+            delete_post_meta( $post_id, $cible );
+        } else {
+            update_post_meta( $post_id, $cible, wp_slash( $nouvelle ) );
+        }
+    }
+
+    /** Marque une valeur que l'assistant vient de recopier. */
+    private static function marquer_copie( $post_id, $cible, $source ) {
+        if ( ! in_array( $cible, self::champs_suivis(), true ) ) {
+            return;
+        }
+        $copies = get_post_meta( (int) $post_id, self::META_COPIES, true );
+        if ( ! is_array( $copies ) ) {
+            $copies = array();
+        }
+        $copies[ $cible ] = $source;
+        update_post_meta( (int) $post_id, self::META_COPIES, $copies );
+    }
+
+    /**
+     * La valeur vient d'etre saisie dans ce plugin : elle ne suit plus l'autre extension.
+     *
+     * @param int    $post_id Contenu.
+     * @param string $cible   Cle de ce plugin (_hts_meta_title, ...).
+     */
+    public static function oublier_copie( $post_id, $cible ) {
+        $copies = get_post_meta( (int) $post_id, self::META_COPIES, true );
+        if ( ! is_array( $copies ) || ! isset( $copies[ $cible ] ) ) {
+            return;
+        }
+        unset( $copies[ $cible ] );
+        if ( empty( $copies ) ) {
+            delete_post_meta( (int) $post_id, self::META_COPIES );
+        } else {
+            update_post_meta( (int) $post_id, self::META_COPIES, $copies );
+        }
+    }
+
     private static function convert_meta_value( $value, $type, $plugin_slug ) {
         switch ( $type ) {
             case 'string':
@@ -1248,6 +1396,11 @@ class HTSFree_Migration_Wizard {
             $valeur = in_array( $data_type, array( 'canonical', 'og_image' ), true ) ? esc_url_raw( $valeur ) : self::texte_importe( $valeur ); // v1.1.19 : garde les variables « %… »
             if ( '' === $valeur ) { $skipped++; continue; }
             update_post_meta( $pid, $cible, wp_slash( $valeur ) ); // v1.1.19 : wp_slash
+            // v1.1.25 : AIOSEO recopie ces colonnes dans des metadonnees : la copie les suit.
+            $hts_sources_aioseo = array( 'title' => '_aioseo_title', 'description' => '_aioseo_description', 'og_title' => '_aioseo_og_title', 'og_description' => '_aioseo_og_description', 'twitter_title' => '_aioseo_twitter_title', 'twitter_description' => '_aioseo_twitter_description' );
+            if ( isset( $hts_sources_aioseo[ $colonne ] ) ) {
+                self::marquer_copie( $pid, $cible, $hts_sources_aioseo[ $colonne ] );
+            }
             $imported++;
         }
         return array( 'imported' => $imported, 'skipped' => $skipped, 'done' => count( $rows ) < self::BATCH_SIZE );

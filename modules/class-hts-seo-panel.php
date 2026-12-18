@@ -1151,6 +1151,12 @@ HTSCSS;
 
         wp_nonce_field( self::NONCE, '_hts_seo_panel_nonce' );
         $d = $this->get_post_data( $post );
+        // v1.1.25 : valeurs affichees a l'ouverture. A l'enregistrement, un champ que
+        // l'utilisateur n'a pas touche n'est pas reecrit : il n'efface donc plus une valeur
+        // que Yoast (ou Rank Math, SEOPress, AIOSEO) vient de mettre a jour dans la meme requete.
+        foreach ( array( 'meta_title', 'meta_desc', 'og_title', 'og_desc', 'tw_title', 'tw_desc' ) as $hts_champ ) {
+            echo '<input type="hidden" name="hts_initial[' . esc_attr( $hts_champ ) . ']" value="' . esc_attr( (string) $d[ $hts_champ ] ) . '">';
+        }
         $analysis = $this->run_checks( $post->ID );
         $score = $analysis['score'];
         $is_front_page = ( (int) get_option( 'page_on_front' ) === $post->ID && get_option( 'show_on_front' ) === 'page' );
@@ -2150,8 +2156,8 @@ HTSJS;
         if ( ! isset( $_POST['post_ID'] ) || (int) $_POST['post_ID'] !== (int) $post_id ) return;
 
         $this->sm( $post_id, '_hts_focus_keyword', sanitize_text_field( wp_unslash( $_POST['hts_focus_keyword'] ?? '' ) ) );
-        $this->sm( $post_id, '_hts_meta_title', sanitize_text_field( wp_unslash( $_POST['hts_meta_title'] ?? '' ) ) );
-        $this->sm( $post_id, '_hts_meta_description', sanitize_textarea_field( wp_unslash( $_POST['hts_meta_description'] ?? '' ) ) );
+        $this->sm_texte( $post_id, '_hts_meta_title', 'hts_meta_title', 'meta_title', false );
+        $this->sm_texte( $post_id, '_hts_meta_description', 'hts_meta_description', 'meta_desc', true );
         $this->sm( $post_id, '_hts_pillar', ! empty( $_POST['hts_pillar'] ) ? '1' : '' );
         if ( isset( $_POST['hts_content_lang'] ) ) {
             $allowed_langs = array( 'fr','en','es','de','it','pt','nl','ja','zh','ar','ru','ko','pl','sv','tr' );
@@ -2160,11 +2166,11 @@ HTSJS;
                 $this->sm( $post_id, '_hts_content_lang', $lang );
             }
         }
-        $this->sm( $post_id, '_hts_og_title', sanitize_text_field( wp_unslash( $_POST['hts_og_title'] ?? '' ) ) );
-        $this->sm( $post_id, '_hts_og_description', sanitize_textarea_field( wp_unslash( $_POST['hts_og_description'] ?? '' ) ) );
+        $this->sm_texte( $post_id, '_hts_og_title', 'hts_og_title', 'og_title', false );
+        $this->sm_texte( $post_id, '_hts_og_description', 'hts_og_description', 'og_desc', true );
         $this->sm( $post_id, '_hts_og_image', esc_url_raw( wp_unslash( $_POST['hts_og_image'] ?? '' ) ) );
-        $this->sm( $post_id, '_hts_twitter_title', sanitize_text_field( wp_unslash( $_POST['hts_twitter_title'] ?? '' ) ) );
-        $this->sm( $post_id, '_hts_twitter_description', sanitize_textarea_field( wp_unslash( $_POST['hts_twitter_description'] ?? '' ) ) );
+        $this->sm_texte( $post_id, '_hts_twitter_title', 'hts_twitter_title', 'tw_title', false );
+        $this->sm_texte( $post_id, '_hts_twitter_description', 'hts_twitter_description', 'tw_desc', true );
 
         $robots = array();
         if ( ! empty( $_POST['hts_noindex'] ) ) $robots[] = 'noindex';
@@ -2206,6 +2212,34 @@ HTSJS;
             delete_post_meta( $post_id, '_hts_combined_score' );
         } else {
             update_post_meta( $post_id, '_hts_combined_score', (int) $a['score'] );
+        }
+    }
+
+    /**
+     * v1.1.25 : enregistre un texte du panneau (titre, description, partage).
+     *
+     * Champ inchange depuis l'ouverture : rien n'est reecrit (la valeur a pu etre mise a jour
+     * entre-temps par le suivi d'une autre extension). Champ modifie : la saisie est
+     * enregistree et ne suit plus l'autre extension. Sans la valeur d'ouverture (formulaire
+     * d'une version anterieure), comportement d'avant.
+     * Appelee depuis save(), apres la verification du jeton.
+     */
+    private function sm_texte( $id, $key, $champ, $initial, $multiligne ) {
+        // phpcs:disable WordPress.Security.NonceVerification.Missing -- Jeton verifie dans save(), seul appelant.
+        $brut = wp_unslash( $_POST[ $champ ] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nettoye juste en dessous.
+        $val  = $multiligne ? sanitize_textarea_field( $brut ) : sanitize_text_field( $brut );
+        if ( isset( $_POST['hts_initial'] ) && is_array( $_POST['hts_initial'] ) && isset( $_POST['hts_initial'][ $initial ] ) ) {
+            $ouverture = wp_unslash( $_POST['hts_initial'][ $initial ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Nettoye juste en dessous.
+            $ouverture = $multiligne ? sanitize_textarea_field( $ouverture ) : sanitize_text_field( $ouverture );
+            if ( $ouverture === $val ) {
+                return;
+            }
+        }
+        // phpcs:enable WordPress.Security.NonceVerification.Missing
+        $avant = (string) get_post_meta( $id, $key, true );
+        $this->sm( $id, $key, $val );
+        if ( $val !== $avant && class_exists( 'HTSFree_Migration_Wizard' ) && method_exists( 'HTSFree_Migration_Wizard', 'oublier_copie' ) ) {
+            HTSFree_Migration_Wizard::oublier_copie( $id, $key );
         }
     }
 

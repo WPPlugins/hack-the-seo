@@ -4,7 +4,7 @@ Tags: aeo, robots txt, indexnow, hreflang, noindex
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.24
+Stable tag: 1.1.25
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -456,6 +456,9 @@ The free version is not a trial and does not expire. If you ever move to the com
 
 == Changelog ==
 
+= 1.1.25 =
+* Fix: titles, descriptions and social texts brought over from Yoast, Rank Math, SEOPress or All in One SEO by the import assistant now follow the changes you make in that plugin afterwards. Before, the page kept the imported copy until you typed the new text again in Hack The SEO. A text you change in Hack The SEO stays yours and is never overwritten.
+
 = 1.1.24 =
 * Added: a Titles & descriptions screen. It lists the published pages whose Google title or meta description can win more clicks, the most useful first: titles too short or too long, duplicates, missing descriptions, and a declared keyword missing from the title. It works without any connection.
 * Added: you can import your Search Console export (the ZIP file Google gives you, or a CSV). The file is read on your site and discarded; only the figures per page are kept, and nothing is sent anywhere. The list then also shows the pages Google displays but people skip, the main search of each page, and the searches that have no page of their own. A button deletes the imported data.
@@ -509,6 +512,9 @@ The free version is not a trial and does not expire. If you ever move to the com
 Older versions: see changelog.txt in the plugin folder, the complete record back to 1.0.0.
 
 == Upgrade Notice ==
+
+= 1.1.25 =
+Titles and descriptions imported from Yoast, Rank Math, SEOPress or All in One SEO now follow the changes you make in that plugin.
 
 = 1.1.24 =
 New Titles & descriptions screen, useful without any connection, with an optional local import of your Search Console export. Honest keyword checks, robots.txt no longer blocks the cache folder, and many fixes. Also brings the 1.1.22 and 1.1.23 changes.

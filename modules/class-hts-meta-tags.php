@@ -2427,6 +2427,16 @@ HTSJS;
             $desc = $this->clean_truncate_meta( $desc, 155 );
         }
 
+        // v1.1.25 : une valeur retouchee ici ne suit plus l'extension d'ou elle a ete reprise.
+        if ( class_exists( 'HTSFree_Migration_Wizard' ) && method_exists( 'HTSFree_Migration_Wizard', 'oublier_copie' ) ) {
+            if ( $title !== (string) get_post_meta( $post_id, '_hts_meta_title', true ) ) {
+                HTSFree_Migration_Wizard::oublier_copie( $post_id, '_hts_meta_title' );
+            }
+            if ( $desc !== (string) get_post_meta( $post_id, '_hts_meta_description', true ) ) {
+                HTSFree_Migration_Wizard::oublier_copie( $post_id, '_hts_meta_description' );
+            }
+        }
+
         if ( $title ) update_post_meta( $post_id, '_hts_meta_title', $title );
         else delete_post_meta( $post_id, '_hts_meta_title' );
 
